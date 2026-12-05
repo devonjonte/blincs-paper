@@ -964,14 +964,25 @@ function renderMain() {
       const bw = (isPre || isPostPre) ? "1.6" : gs.width;
       const dash = (isPre || isPostPre) ? "4,3" : (prim.genAge ? gs.dash : (prim.dash || "none"));
       const d = `M ${xfn(prev.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(cur.val).toFixed(1)}`;
+      // Generous invisible 10px hit target so hovering any line shows the algorithm tooltip cleanly
+      const hit = svgEl("path", {
+        d, fill: "none", stroke: "transparent", "stroke-width": "10",
+        style: "cursor:pointer"
+      });
+      const segEv = prev.ev;
+      const onEnter = e => { setHover(prim.id); showTT(e, prim, segEv); };
+      const onLeave = () => { hideTT(); setHover(null); };
+      hit.addEventListener("mouseenter", onEnter);
+      hit.addEventListener("mousemove", moveTT);
+      hit.addEventListener("mouseleave", onLeave);
+      sg.appendChild(hit);
+
       const path = svgEl("path", {
         d, fill: "none", stroke: col, "stroke-width": bw, class: "series-line",
         "stroke-dasharray": dash,
-        style: "cursor:pointer"
+        style: "cursor:pointer; pointer-events:none"
       });
       path.dataset.baseWidth = bw;
-      path.addEventListener("mouseenter", () => setHover(prim.id));
-      path.addEventListener("mouseleave", () => setHover(null));
       sg.appendChild(path);
     }
 
