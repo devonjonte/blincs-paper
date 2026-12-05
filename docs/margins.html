@@ -653,7 +653,7 @@ const PRIMITIVES = [
       { yr: 2001, broken: 0, full: 80, label: "Published (FIPS 180-2)", comp: "—", status: "design", note: "80 compression steps." },
       { yr: 2008, broken: 24, full: 80, label: "Sanadhya & Sarkar (2008)", comp: "Practical, tiny M", status: "reviewed", note: "24-step practical std-IV collision." },
       { yr: 2015, broken: 31, full: 80, label: "Dobraunig, Eichlseder & Mendel (ASIACRYPT 2015)", comp: "Low T, tiny M (28 prac.)", status: "reviewed", note: "31-step std-IV collision." },
-      { yr: 2026, broken: 39, full: 80, label: "Porechna et al. (arXiv:2611.38903)", comp: "T ≈ 2^101, tiny M", status: "preprint", note: "2026 preprint: 39-step 2-block std-IV collision." }
+      { yr: 2026, broken: 39, full: 80, label: "Li et al. (2026/1120) / Porechna et al. (arXiv:2611.38903)", comp: "T ≈ 2^178 → 2^101, tiny M", status: "preprint", note: "First 39-step std-IV collision by Li et al. (ePrint 2026/1120, T=2^178, negligible M), improved to T≈2^101 by Porechna et al. (arXiv:2611.38903)." }
     ]
   },
   {
@@ -701,7 +701,7 @@ const PRIMITIVES = [
       { yr: 2008, broken: 24, full: 64, label: "Sanadhya–Sarkar / Nikolić–Biryukov (2008)", comp: "T ≈ 2^28.5, tiny M", status: "reviewed", note: "24-step practical std-IV collision." },
       { yr: 2011, broken: 27, full: 64, label: "Mendel, Nad & Schläffer (ASIACRYPT 2011)", comp: "Practical, tiny M", status: "reviewed", note: "27-step practical std-IV collision." },
       { yr: 2013, broken: 31, full: 64, label: "Mendel, Nad & Schläffer (EUROCRYPT 2013)", comp: "T ≈ 2^65.5 (31 prac. 2024)", status: "reviewed", note: "31-step std-IV collision." },
-      { yr: 2026, broken: 39, full: 64, label: "Goldzweig (38 exec.) / Porechna et al. (39)", comp: "38s: 53 GPU-hr; 39s: T=2^98.7, M=1 MiB", status: "preprint", note: "2026 preprints (ePrint 2026/2913 & arXiv:2611.38903)." }
+      { yr: 2026, broken: 39, full: 64, label: "Li et al. (38) / Goldzweig (38 exec.) / Gong & Porechna (39)", comp: "38s: 2^104.3 → 53 GPU-hr; 39s: T=2^98.7, M=1 MiB", status: "preprint", note: "2026 preprints: Li et al. (ePrint 2026/1120: 36s practical + first 38s at 2^104.3, negligible M), Goldzweig (ePrint 2026/2913: 38s executed), Gong et al. (ePrint 2026/2867) & Porechna et al. (arXiv:2611.38903: 39s)." }
     ]
   },
 
