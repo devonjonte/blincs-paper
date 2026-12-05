@@ -641,6 +641,20 @@ const PRIMITIVES = [
     ]
   },
   {
+    id: "tiger", name: "Tiger", family: "hash", unit: "R", full: 24, pub: 1996, defaultOn: false,
+    events: [
+      { yr: 1996, broken: 0, full: 24, label: "Published (Anderson & Biham, FSE 1996)", comp: "—", status: "design", note: "24 rounds (3 passes × 8 rounds, 192-bit)." },
+      { yr: 2006, broken: 19, full: 24, label: "Kelsey & Lucks (FSE 2006) / Mendel et al. (2006)", comp: "T ≈ 2^62, tiny M (19 R)", status: "reviewed", note: "19-round collision on Tiger (5 rounds unbroken; 0.26 headroom)." }
+    ]
+  },
+  {
+    id: "gost94", name: "GOST R 34.11-94", family: "hash", unit: "R", full: 32, pub: 1994, defaultOn: false,
+    events: [
+      { yr: 1994, broken: 0, full: 32, label: "Published (GOST R 34.11-94)", comp: "—", status: "design", note: "32-round cipher-based 256-bit hash." },
+      { yr: 2008, broken: 16, full: 32, label: "Mendel et al. (ASIACRYPT 2008)", comp: "Full 32 R collision T=2^105, M=2^70 (T×M > 2^128); 16 R low-M", status: "reviewed", note: "Full-round theoretical collision exceeds T × M < 2^128; reduced-round low-M reach ~16 R." }
+    ]
+  },
+  {
     id: "sha256", name: "SHA-256", family: "hash", unit: "st", full: 64, pub: 2001, defaultOn: true,
     events: [
       { yr: 2001, broken: 0, full: 64, label: "Published (FIPS 180-2)", comp: "—", status: "design", note: "64 compression steps." },
@@ -653,6 +667,13 @@ const PRIMITIVES = [
   },
 
   // ---- SYMMETRIC CIPHERS ----
+  {
+    id: "cast5", name: "CAST5 (CAST-128)", family: "cipher", unit: "R", full: 16, pub: 1996, dash: "2,3", defaultOn: false,
+    events: [
+      { yr: 1996, broken: 0, full: 16, label: "Published (Adams, RFC 2144)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 128-bit key)." },
+      { yr: 2003, broken: 6, full: 16, label: "Wang et al. (2003, 6 R linear/differential)", comp: "T ≈ 2^54, low M", status: "reviewed", note: "6-round key recovery (64-bit block birthday limits practical use)." }
+    ]
+  },
   {
     id: "blowfish", name: "Blowfish", family: "cipher", unit: "R", full: 16, pub: 1993, dash: "2,3", defaultOn: false,
     events: [
@@ -690,8 +711,85 @@ const PRIMITIVES = [
       { yr: 2012, broken: 6, full: 8.5, label: "Khovratovich et al. (EUROCRYPT 2012)", comp: "T ≈ 2^126, tiny M (narrow biclique)", status: "reviewed", note: "6-round key recovery on IDEA." }
     ]
   },
+  {
+    id: "gost89", name: "GOST 28147-89", family: "cipher", unit: "R", full: 32, pub: 1989, endYr: 2011, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1989, broken: 0, full: 32, label: "Published (GOST 28147-89)", comp: "—", status: "design", note: "32 Feistel rounds (64-bit block, 256-bit key)." },
+      { yr: 2011, broken: 32, full: 32, label: "Isobe (FSE 2011) / Dinur–Dunkelman–Shamir (2012)", comp: "T ≈ 2^224, M ≈ 2^32 (full 32 R)", status: "broken", note: "Full 32-round single-key recovery (reflection-MITM)." }
+    ]
+  },
+  {
+    id: "rc4", name: "RC4", family: "cipher", unit: "st", full: 1, pub: 1987, endYr: 2001, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1987, broken: 0, full: 1, label: "Designed (Rivest, 1987)", comp: "—", status: "design", note: "Stream cipher (256-byte state)." },
+      { yr: 2001, broken: 1, full: 1, label: "Fluhrer–Mantin–Shamir (2001) / AlFardan et al. (2013)", comp: "Practical keystream bias (2^24–2^26)", status: "broken", note: "Full practical biases & WEP/TLS plaintext recovery." }
+    ]
+  },
+  {
+    id: "a51", name: "A5/1", family: "cipher", unit: "st", full: 1, pub: 1987, endYr: 2000, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1987, broken: 0, full: 1, label: "Designed for GSM (1987)", comp: "—", status: "design", note: "64-bit LFSR stream cipher." },
+      { yr: 2000, broken: 1, full: 1, label: "Biryukov, Shamir & Wagner (FSE 2000)", comp: "Real-time practical key recovery", status: "broken", note: "Full practical key recovery in seconds on a PC." }
+    ]
+  },
+  {
+    id: "3des", name: "3DES", family: "cipher", unit: "R", full: 48, pub: 1978, dash: "2,3", defaultOn: false,
+    events: [
+      { yr: 1978, broken: 0, full: 48, label: "Triple-DES (Tuchman, 1978)", comp: "—", status: "design", note: "48 Feistel rounds (3 × 16-round DES, 64-bit block, 112-bit effective key)." },
+      { yr: 2016, broken: 16, full: 48, label: "Bhargavan & Leurent (CCS 2016, Sweet32)", comp: "T ≈ 2^32 blocks (64-bit birthday)", status: "reviewed", note: "Practical 64-bit block birthday attack in TLS; NIST deprecated 3DES." }
+    ]
+  },
+  {
+    id: "des", name: "DES", family: "cipher", unit: "R", full: 16, pub: 1977, endYr: 1998, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1977, broken: 0, full: 16, label: "Published (FIPS 46, 1977)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 56-bit key)." },
+      { yr: 1993, broken: 16, full: 16, label: "Matsui (EUROCRYPT 1993, linear) / EFF Deep Crack (1998)", comp: "T ≈ 2^43 linear; 56-hour brute force (1998)", status: "broken", note: "Full 16-round linear cryptanalysis (1993) and practical 56-bit key recovery (1998)." }
+    ]
+  },
 
   // ---- FALLEN HASH FUNCTIONS ----
+  {
+    id: "snefru2", name: "Snefru-2", family: "fallen", unit: "R", full: 16, pub: 1990, endYr: 1990.8, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1990, broken: 0, full: 16, label: "Published (Merkle, 1990: 2 passes)", comp: "—", status: "design", note: "2-pass Snefru (128-bit)." },
+      { yr: 1990.8, broken: 16, full: 16, label: "Biham & Shamir (CRYPTO 1990)", comp: "Practical (~2^13)", status: "broken", note: "Full practical differential collision." }
+    ]
+  },
+  {
+    id: "ripemd", name: "RIPEMD", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 2004.5, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1990, broken: 0, full: 48, label: "Published (RIPE consortium, 1990)", comp: "—", status: "design", note: "48 steps (dual MD4 branch, 128-bit)." },
+      { yr: 2004.5, broken: 48, full: 48, label: "Wang et al. (EUROCRYPT 2005 / 2004)", comp: "Practical (~2^18)", status: "broken", note: "Full 48-step practical collision." }
+    ]
+  },
+  {
+    id: "md2", name: "MD2", family: "fallen", unit: "R", full: 18, pub: 1989, endYr: 2004.4, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1989, broken: 0, full: 18, label: "Published (Rivest, RFC 1319)", comp: "—", status: "design", note: "18-round 128-bit hash." },
+      { yr: 2004.4, broken: 18, full: 18, label: "Muller (ASIACRYPT 2004) / Knudsen–Mathiassen (2009)", comp: "T ≈ 2^63.3 (full 18 R)", status: "broken", note: "Full 18-round collision attack on MD2." }
+    ]
+  },
+  {
+    id: "merkle_dmdes", name: "Merkle (DM-DES)", family: "fallen", unit: "R", full: 16, pub: 1989, endYr: 1998, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1989, broken: 0, full: 16, label: "Merkle Davies–Meyer DES (CRYPTO 1989)", comp: "—", status: "design", note: "112-bit hash built from 16-round DES." },
+      { yr: 1998, broken: 16, full: 16, label: "DES 56-bit key break (EFF Deep Crack, 1998)", comp: "T ≈ 2^56 (practical)", status: "broken", note: "Underlying DES 56-bit key broken practically." }
+    ]
+  },
+  {
+    id: "merkle_cbcdes", name: "Merkle (CBC-DES)", family: "fallen", unit: "R", full: 16, pub: 1979, endYr: 1989, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1979, broken: 0, full: 16, label: "Merkle CBC-DES (1979)", comp: "—", status: "design", note: "64-bit hash built from DES." },
+      { yr: 1989, broken: 16, full: 16, label: "64-bit birthday collision (2^32)", comp: "Practical (~2^32)", status: "broken", note: "64-bit output trivially vulnerable to birthday collisions." }
+    ]
+  },
+  {
+    id: "rabin_des", name: "Rabin (DES)", family: "fallen", unit: "R", full: 16, pub: 1978, endYr: 1985, dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1978, broken: 0, full: 16, label: "Rabin DES hash (1978)", comp: "—", status: "design", note: "64-bit hash built from DES." },
+      { yr: 1985, broken: 16, full: 16, label: "Yuval birthday / MITM collision (2^32)", comp: "Practical (~2^32)", status: "broken", note: "64-bit output trivially vulnerable to meet-in-the-middle & birthday collisions." }
+    ]
+  },
   {
     id: "md4", name: "MD4", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 1995, dash: "4,3", defaultOn: true,
     events: [
@@ -867,9 +965,11 @@ function renderMain() {
   svg.innerHTML = "";
   const colors = colorMap();
 
+  const checkedPrims = PRIMITIVES.filter(p => state.checked.has(p.id));
+  const minPub = checkedPrims.length ? Math.min(...checkedPrims.map(p => p.pub)) : 1990;
   const W = 1040, H = 440;
   const x0 = 58, x1 = 845, y0 = 24, y1 = 374;
-  const minYr = 1990, maxYr = 2027.2;
+  const minYr = minPub < 1990 ? 1975 : 1990, maxYr = 2027.2;
   const maxU = 5.0;
   const xfn = yr => x0 + (yr - minYr) / (maxYr - minYr) * (x1 - x0);
   const yfn = v => y1 - (Math.min(v, maxU) / maxU) * (y1 - y0);
@@ -921,13 +1021,12 @@ function renderMain() {
   // Year ticks below baseline strip (y = y1 + 32)
   const yAxis = y1 + 32;
   svg.appendChild(svgEl("line", { x1: x0, y1: yAxis, x2: x1, y2: yAxis, stroke: "#d1d5db", "stroke-width": 0.9 }));
-  for (let yr = 1990; yr <= 2025; yr += 5) {
+  for (let yr = minYr; yr <= 2025; yr += 5) {
     const xx = xfn(yr);
     svg.appendChild(svgEl("line", { x1: xx, y1: yAxis, x2: xx, y2: yAxis + 4, stroke: "#9ca3af", "stroke-width": 0.9 }));
     svg.appendChild(svgEl("text", { x: xx, y: yAxis + 15, "text-anchor": "middle", fill: "#6b7280", "font-size": 10.3 }, String(yr)));
   }
 
-  const checkedPrims = PRIMITIVES.filter(p => state.checked.has(p.id));
   const byId = Object.fromEntries(checkedPrims.map(p => [p.id, p]));
 
   // Lineage baton-pass & branch connectors + small open hand-off circles (ARX + Keccak/Sponge lineages)
