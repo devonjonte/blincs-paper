@@ -223,12 +223,41 @@
   #tooltip .tt-meta { color: #d1d5db; font-size: 11.2px; }
 
   /* Section heads */
+  .sec-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 26px 0 4px;
+  }
+  .sec-row .sec-head { margin: 0; }
   .sec-head {
     font-family: Georgia, "Times New Roman", serif;
     font-size: 16.5px;
     font-weight: 600;
     margin: 26px 0 4px;
   }
+  .view-seg {
+    display: inline-flex;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .view-seg button {
+    border: 0;
+    background: transparent;
+    padding: 2.5px 9px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+    border-right: 1px solid #e5e7eb;
+  }
+  .view-seg button:last-child { border-right: 0; }
+  .view-seg button.active { background: #111827; color: #fff; font-weight: 600; }
+  .view-seg button:hover:not(.active) { background: #f3f4f6; }
   .sec-sub {
     font-size: 12.2px;
     color: var(--faint);
@@ -326,6 +355,13 @@
   </p>
 
   <div class="chart-section">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+      <span style="font-family:Georgia,serif; font-size:15px; font-weight:600;" id="panel-a-title">A. Combined Timeline (Headroom Above 0)</span>
+      <div class="view-seg" id="view-a-seg">
+        <button data-val="headroom" class="active" type="button">Headroom (don’t hit floor)</button>
+        <button data-val="ceilatk" type="button">Ceiling vs. Attack (don’t hit ceiling)</button>
+      </div>
+    </div>
     <svg id="main-chart" class="main-svg" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="chart-foot">
       <label class="chk">
@@ -361,9 +397,15 @@
     <div class="dir-grid" id="dir-grid"></div>
   </div>
 
-  <div class="sec-head">B. Ceiling vs. Valid Attack Reach (Shown Primitives, Shared 0–5 Scale)</div>
-  <p class="sec-sub">
-    Each card shows the full-design ceiling (solid) and valid attack reach (dashed red), both divided by today’s best valid attack reach (<code>1.0</code>).
+  <div class="sec-row">
+    <div class="sec-head" id="panel-b-title">B. Ceiling vs. Valid Attack Reach (Shown Primitives, Shared 0–5 Scale)</div>
+    <div class="view-seg" id="view-b-seg">
+      <button data-val="ceilatk" class="active" type="button">Ceiling vs. Attack</button>
+      <button data-val="headroom" type="button">Headroom</button>
+    </div>
+  </div>
+  <p class="sec-sub" id="panel-b-sub">
+    Each card shows the full-design ceiling (solid) and valid attack reach (red), both divided by today’s best valid attack reach (<code>1.0</code>).
   </p>
   <div class="multiples" id="multiples-grid"></div>
 
@@ -835,6 +877,8 @@ const state = {
   checked: new Set(PRIMITIVES.filter(p => p.defaultOn).map(p => p.id)),
   query: "",
   sortBy: "year", // "year" (newest first) | "headroom" | "name"
+  viewA: "headroom", // "headroom" | "ceilatk"
+  viewB: "ceilatk",  // "ceilatk" | "headroom"
   hoverId: null
 };
 
@@ -1005,31 +1049,46 @@ function renderMain() {
     fill: "#64748b", "font-size": 9.3, "font-weight": 600
   }, "SHA-3 comp. (2007–12)"));
 
-  // Top horizontal unit label (Tufte style) + minimal 2-item vertical-cause key (no box)
-  svg.appendChild(svgEl("text", { x: x0, y: 13, fill: "#4b5563", "font-size": 10.8, "font-weight": 600 }, "Headroom (multiples of today's best valid attack; 0 = broken)"));
-  // Key: solid crimson vertical + dot = new attack; dotted grey vertical + hollow circle = designer round cut
+  const isCeilA = state.viewA === "ceilatk";
+  document.getElementById("panel-a-title").textContent = isCeilA
+    ? "A. Combined Timeline (Ceiling vs. Attack Reach)"
+    : "A. Combined Timeline (Headroom Above 0)";
+
+  // Top horizontal unit label (Tufte style) + minimal 2-item key (no box)
+  svg.appendChild(svgEl("text", { x: x0, y: 13, fill: "#4b5563", "font-size": 10.8, "font-weight": 600 },
+    isCeilA
+      ? "Rounds ÷ today's best valid attack (upper = design ceiling; lower red = rising attacks)"
+      : "Headroom (multiples of today's best valid attack; 0 = broken)"));
   const kx1 = x1 - 318, kx2 = x1 - 148;
-  svg.appendChild(svgEl("line", { x1: kx1, y1: 5, x2: kx1, y2: 14, stroke: "#dc2626", "stroke-width": 2.4 }));
-  svg.appendChild(svgEl("circle", { cx: kx1, cy: 14, r: 3.0, fill: "#dc2626" }));
-  svg.appendChild(svgEl("text", { x: kx1 + 7, y: 13, fill: "#991b1b", "font-size": 10.2, "font-weight": 600 }, "new attack (same primitive)"));
-  svg.appendChild(svgEl("line", { x1: kx2, y1: 5, x2: kx2, y2: 14, stroke: "#9ca3af", "stroke-width": 1.3, "stroke-dasharray": "2,2" }));
-  svg.appendChild(svgEl("circle", { cx: kx2, cy: 14, r: 3.1, fill: "#fffffe", stroke: "#6b7280", "stroke-width": 1.3 }));
-  svg.appendChild(svgEl("text", { x: kx2 + 7, y: 13, fill: "#4b5563", "font-size": 10.2, "font-weight": 500 }, "designer cut (successor)"));
+  if (isCeilA) {
+    svg.appendChild(svgEl("line", { x1: kx1 - 4, y1: 10, x2: kx1 + 10, y2: 10, stroke: "#dc2626", "stroke-width": 2.0, "stroke-dasharray": "4,2" }));
+    svg.appendChild(svgEl("text", { x: kx1 + 14, y: 13, fill: "#991b1b", "font-size": 10.2, "font-weight": 600 }, "rising attacks (reach 1.0)"));
+    svg.appendChild(svgEl("line", { x1: kx2, y1: 10, x2: kx2 + 14, y2: 10, stroke: "#0f766e", "stroke-width": 2.3 }));
+    svg.appendChild(svgEl("text", { x: kx2 + 18, y: 13, fill: "#374151", "font-size": 10.2, "font-weight": 500 }, "design ceiling"));
+  } else {
+    svg.appendChild(svgEl("line", { x1: kx1, y1: 5, x2: kx1, y2: 14, stroke: "#dc2626", "stroke-width": 2.4 }));
+    svg.appendChild(svgEl("circle", { cx: kx1, cy: 14, r: 3.0, fill: "#dc2626" }));
+    svg.appendChild(svgEl("text", { x: kx1 + 7, y: 13, fill: "#991b1b", "font-size": 10.2, "font-weight": 600 }, "new attack (same primitive)"));
+    svg.appendChild(svgEl("line", { x1: kx2, y1: 5, x2: kx2, y2: 14, stroke: "#9ca3af", "stroke-width": 1.3, "stroke-dasharray": "2,2" }));
+    svg.appendChild(svgEl("circle", { cx: kx2, cy: 14, r: 3.1, fill: "#fffffe", stroke: "#6b7280", "stroke-width": 1.3 }));
+    svg.appendChild(svgEl("text", { x: kx2 + 7, y: 13, fill: "#4b5563", "font-size": 10.2, "font-weight": 500 }, "designer cut (successor)"));
+  }
 
   // Horizontal hairlines
   [0, 1, 2, 3, 4, 5].forEach(v => {
     const yy = yfn(v);
+    const isRef = isCeilA ? v === 1 : v === 0;
     svg.appendChild(svgEl("line", {
       x1: x0, y1: yy, x2: x1, y2: yy,
-      stroke: v === 0 ? "#b91c1c" : "#e5e7eb",
-      "stroke-width": v === 0 ? 1.15 : 0.85,
-      "stroke-dasharray": v === 0 ? "4,3" : "none"
+      stroke: isRef ? "#b91c1c" : "#e5e7eb",
+      "stroke-width": isRef ? 1.15 : 0.85,
+      "stroke-dasharray": isRef ? "4,3" : "none"
     }));
     svg.appendChild(svgEl("text", {
       x: x0 - 7, y: yy + 3.5, "text-anchor": "end",
-      fill: v === 0 ? "#991b1b" : "#4b5563", "font-size": 10.5,
-      "font-weight": v === 0 ? 600 : 400
-    }, v === 0 ? "0 broken" : `${v}.0`));
+      fill: isRef ? "#991b1b" : "#4b5563", "font-size": 10.5,
+      "font-weight": isRef ? 600 : 400
+    }, isCeilA ? (v === 1 ? "1.0 atk" : `${v}.0`) : (v === 0 ? "0 broken" : `${v}.0`)));
   });
 
   // Year ticks below baseline strip (y = y1 + 32)
@@ -1043,7 +1102,21 @@ function renderMain() {
 
   const byId = Object.fromEntries(checkedPrims.map(p => [p.id, p]));
 
-  // Lineage baton-pass & branch connectors + small open hand-off circles (ARX + Keccak/Sponge lineages)
+  function getMainPts(prim) {
+    if (!isCeilA) return getSeriesPoints(prim);
+    const evs = getEvents(prim);
+    if (!evs.length) return [];
+    const den = bestAttackToday(prim);
+    const pts = evs.map(e => ({ yr: e.yr, val: e.full / den, atkVal: e.broken / den, ev: e }));
+    const endYr = prim.endYr || 2026.4;
+    if (pts[pts.length - 1].yr < endYr) {
+      const lp = pts[pts.length - 1];
+      pts.push({ yr: endYr, val: lp.val, atkVal: lp.atkVal, ev: lp.ev, synthetic: true });
+    }
+    return pts;
+  }
+
+  // Lineage baton-pass & branch connectors + small open hand-off circles (ARX + Keccak lineages)
   function valAtYr(pts, yr) {
     let v = pts[0].val;
     for (const p of pts) { if (p.yr <= yr) v = p.val; }
@@ -1055,8 +1128,8 @@ function renderMain() {
     ["sha3", "shake128", "atB"], ["sha3", "k12", "atB"], ["sha3", "turboshake128", "atB"], ["sha3", "minishake128", "atB"]
   ].forEach(([aId, bId, mode]) => {
     if (byId[aId] && byId[bId]) {
-      const pA = getSeriesPoints(byId[aId]);
-      const pB = getSeriesPoints(byId[bId]);
+      const pA = getMainPts(byId[aId]);
+      const pB = getMainPts(byId[bId]);
       if (pA.length && pB.length) {
         const ptB = pB[0];
         const ptA = mode === "start" ? pA[0] : (mode === "atB" ? { yr: ptB.yr, val: valAtYr(pA, ptB.yr) } : pA[pA.length - 1]);
@@ -1123,12 +1196,32 @@ function renderMain() {
   ];
 
   checkedPrims.forEach(prim => {
-    const pts = getSeriesPoints(prim);
+    const pts = getMainPts(prim);
     if (!pts.length) return;
     const col = colors[prim.id];
     const gs = GEN_STYLE[Math.min(prim.genAge || 0, GEN_STYLE.length - 1)];
     const sg = svgEl("g", { class: "series-group", opacity: gs.opacity });
     sg.dataset.id = prim.id;
+
+    // In Ceiling vs. Attack mode, also draw this primitive's rising crimson attack line underneath!
+    if (isCeilA) {
+      let dAtk = `M ${xfn(pts[0].yr).toFixed(1)} ${yfn(pts[0].atkVal).toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        dAtk += ` L ${xfn(pts[i].yr).toFixed(1)} ${yfn(pts[i - 1].atkVal).toFixed(1)} L ${xfn(pts[i].yr).toFixed(1)} ${yfn(pts[i].atkVal).toFixed(1)}`;
+      }
+      const aHit = svgEl("path", { d: dAtk, fill: "none", stroke: "transparent", "stroke-width": 10, class: "tt-target", style: "cursor:pointer" });
+      const lastEv = pts[pts.length - 1].ev;
+      const onAtkHover = e => { e.stopPropagation(); setHover(prim.id); showTT(e, prim, lastEv); };
+      aHit.addEventListener("mouseenter", onAtkHover);
+      aHit.addEventListener("mousemove", moveTT);
+      aHit.addEventListener("mouseleave", () => { hideTT(); setHover(null); });
+      aHit.addEventListener("click", onAtkHover);
+      sg.appendChild(aHit);
+      sg.appendChild(svgEl("path", {
+        d: dAtk, fill: "none", stroke: "#dc2626", "stroke-width": "1.5",
+        "stroke-dasharray": "4,2.5", opacity: 0.78, style: "pointer-events:none"
+      }));
+    }
 
     for (let i = 1; i < pts.length; i++) {
       const prev = pts[i - 1], cur = pts[i];
@@ -1558,6 +1651,14 @@ function renderMultiples() {
     });
   });
 
+  const isHeadroomB = state.viewB === "headroom";
+  document.getElementById("panel-b-title").textContent = isHeadroomB
+    ? "B. Individual Headroom Curves (Shown Primitives, Shared 0–5 Scale)"
+    : "B. Ceiling vs. Valid Attack Reach (Shown Primitives, Shared 0–5 Scale)";
+  document.getElementById("panel-b-sub").innerHTML = isHeadroomB
+    ? "Each card shows remaining headroom above <code>0</code> (broken), with crimson vertical drops for new attacks and grey dotted cuts for designer reductions."
+    : "Each card shows the full-design ceiling (solid) and valid attack reach (red), both divided by today’s best valid attack reach (<code>1.0</code>).";
+
   cards.forEach(p => {
     const card = document.createElement("div");
     card.className = "sm-card";
@@ -1573,8 +1674,9 @@ function renderMultiples() {
 
     [0, 1, 2, 3, 4, 5].forEach(tv => {
       const yy = yfn(tv);
-      if (tv > 0) svg.appendChild(svgEl("line", { x1: x0, y1: yy, x2: x1, y2: yy, stroke: tv === 1 ? "#fecaca" : "#f1f5f9", "stroke-width": tv === 1 ? 1.1 : 0.85 }));
-      svg.appendChild(svgEl("text", { x: x0 - 5, y: yy + 3.2, "text-anchor": "end", fill: tv === 1 ? "#b91c1c" : "#6b7280", "font-size": 9 }, `${tv}.0`));
+      const isRef = isHeadroomB ? tv === 0 : tv === 1;
+      if (tv > 0 || isHeadroomB) svg.appendChild(svgEl("line", { x1: x0, y1: yy, x2: x1, y2: yy, stroke: isRef ? "#fecaca" : "#f1f5f9", "stroke-width": isRef ? 1.1 : 0.85 }));
+      svg.appendChild(svgEl("text", { x: x0 - 5, y: yy + 3.2, "text-anchor": "end", fill: isRef ? "#b91c1c" : "#6b7280", "font-size": 9 }, `${tv}.0`));
     });
     svg.appendChild(svgEl("line", { x1: x0, y1: y1, x2: x1, y2: y1, stroke: "#9ca3af", "stroke-width": 0.9 }));
     [1990, 2000, 2010, 2020, 2026].forEach(yr => {
@@ -1583,61 +1685,101 @@ function renderMultiples() {
       svg.appendChild(svgEl("text", { x: xx, y: y1 + 13, "text-anchor": "middle", fill: "#6b7280", "font-size": 9 }, String(yr)));
     });
 
-    // Shade the headroom band between each generation's ceiling and attack floor (squeezed from ABOVE = designer cut; from BELOW = new attack!)
-    p.ceilSegs.forEach((cSeg, idx) => {
-      const aSeg = p.atkSegs[idx];
-      if (!aSeg || !cSeg.length || !aSeg.length) return;
-      // Build step polygon tracing ceiling left->right then attack right->left
-      const topPts = [];
-      for (let i = 0; i < cSeg.length; i++) {
-        if (i > 0) topPts.push([cSeg[i][0], cSeg[i - 1][1]]);
-        topPts.push(cSeg[i]);
+    if (isHeadroomB) {
+      // Headroom ("don't hit floor") mode on Panel B: plot (ceil - atk) with crimson attack verticals & grey dotted designer cuts
+      const hSegs = p.ceilSegs.map((cSeg, idx) => {
+        const aSeg = p.atkSegs[idx];
+        return cSeg.map((pt, j) => [pt[0], Math.max(0, pt[1] - (aSeg[j] ? aSeg[j][1] : 0))]);
+      });
+      for (let i = 1; i < hSegs.length; i++) {
+        const prevEnd = hSegs[i - 1][hSegs[i - 1].length - 1];
+        const nextStart = hSegs[i][0];
+        svg.appendChild(svgEl("line", {
+          x1: xfn(prevEnd[0]), y1: yfn(prevEnd[1]),
+          x2: xfn(nextStart[0]), y2: yfn(nextStart[1]),
+          stroke: "#9ca3af", "stroke-width": 1.1, "stroke-dasharray": "2,2"
+        }));
+        svg.appendChild(svgEl("circle", {
+          cx: xfn(nextStart[0]).toFixed(1), cy: yfn(nextStart[1]).toFixed(1), r: 2.5,
+          fill: "#fffffe", stroke: "#6b7280", "stroke-width": 1.1
+        }));
       }
-      const botPts = [];
-      for (let i = 0; i < aSeg.length; i++) {
-        if (i > 0) botPts.push([aSeg[i][0], aSeg[i - 1][1]]);
-        botPts.push(aSeg[i]);
+      hSegs.forEach(seg => {
+        for (let i = 1; i < seg.length; i++) {
+          const xA = xfn(seg[i - 1][0]).toFixed(1), xB = xfn(seg[i][0]).toFixed(1);
+          const yA = yfn(seg[i - 1][1]).toFixed(1), yB = yfn(seg[i][1]).toFixed(1);
+          svg.appendChild(svgEl("path", { d: `M ${xA} ${yA} L ${xB} ${yA}`, fill: "none", stroke: p.col, "stroke-width": 2.0 }));
+          if (Math.abs(seg[i][1] - seg[i - 1][1]) > 1e-4) {
+            const isDrop = seg[i][1] < seg[i - 1][1];
+            svg.appendChild(svgEl("path", {
+              d: `M ${xB} ${yA} L ${xB} ${yB}`, fill: "none",
+              stroke: isDrop ? "#dc2626" : "#9ca3af",
+              "stroke-width": isDrop ? 2.1 : 1.1,
+              "stroke-dasharray": isDrop ? "none" : "2,2"
+            }));
+          }
+        }
+      });
+      if (p.brokenPt) svg.appendChild(makeBoom(xfn(p.brokenPt[0]), yfn(0), 0.65));
+      const lastH = Math.max(0, p.lastC - p.lastA);
+      svg.appendChild(svgEl("text", {
+        x: x1 - 4, y: Math.min(y1 - 8, Math.max(y0 + 11, yfn(lastH) - 6)),
+        "text-anchor": "end", fill: p.col, "font-size": 10, "font-weight": 700
+      }, p.gapTxt));
+    } else {
+      // Ceiling vs. Attack ("don't hit ceiling") mode on Panel B
+      p.ceilSegs.forEach((cSeg, idx) => {
+        const aSeg = p.atkSegs[idx];
+        if (!aSeg || !cSeg.length || !aSeg.length) return;
+        const topPts = [];
+        for (let i = 0; i < cSeg.length; i++) {
+          if (i > 0) topPts.push([cSeg[i][0], cSeg[i - 1][1]]);
+          topPts.push(cSeg[i]);
+        }
+        const botPts = [];
+        for (let i = 0; i < aSeg.length; i++) {
+          if (i > 0) botPts.push([aSeg[i][0], aSeg[i - 1][1]]);
+          botPts.push(aSeg[i]);
+        }
+        botPts.reverse();
+        const poly = [...topPts, ...botPts].map(pt => `${xfn(pt[0]).toFixed(1)},${yfn(pt[1]).toFixed(1)}`).join(" ");
+        svg.appendChild(svgEl("polygon", { points: poly, fill: p.col, opacity: 0.11 }));
+      });
+      for (let i = 1; i < p.ceilSegs.length; i++) {
+        const prevEnd = p.ceilSegs[i - 1][p.ceilSegs[i - 1].length - 1];
+        const nextStart = p.ceilSegs[i][0];
+        svg.appendChild(svgEl("line", {
+          x1: xfn(prevEnd[0]), y1: yfn(prevEnd[1]),
+          x2: xfn(nextStart[0]), y2: yfn(nextStart[1]),
+          stroke: "#9ca3af", "stroke-width": 1.1, "stroke-dasharray": "2,2"
+        }));
+        svg.appendChild(svgEl("circle", {
+          cx: xfn(nextStart[0]).toFixed(1), cy: yfn(nextStart[1]).toFixed(1), r: 2.5,
+          fill: "#fffffe", stroke: "#6b7280", "stroke-width": 1.1
+        }));
       }
-      botPts.reverse();
-      const poly = [...topPts, ...botPts].map(pt => `${xfn(pt[0]).toFixed(1)},${yfn(pt[1]).toFixed(1)}`).join(" ");
-      svg.appendChild(svgEl("polygon", { points: poly, fill: p.col, opacity: 0.11 }));
-    });
+      p.ceilSegs.forEach(seg => {
+        svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: p.col, "stroke-width": 2.0 }));
+      });
+      p.atkSegs.forEach((seg, idx) => {
+        svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: "#dc2626", "stroke-width": 1.7 }));
+        if (p.atkSegs.length > 1 && idx < p.atkSegs.length - 1) {
+          const endPt = seg[seg.length - 1];
+          svg.appendChild(svgEl("circle", { cx: xfn(endPt[0]).toFixed(1), cy: yfn(endPt[1]).toFixed(1), r: 2.2, fill: "#dc2626" }));
+        }
+        if (p.atkSegs.length > 1 && idx > 0) {
+          const stPt = seg[0];
+          svg.appendChild(svgEl("circle", { cx: xfn(stPt[0]).toFixed(1), cy: yfn(stPt[1]).toFixed(1), r: 2.4, fill: "#fffffe", stroke: "#dc2626", "stroke-width": 1.2 }));
+        }
+      });
+      if (p.brokenPt) svg.appendChild(makeBoom(xfn(p.brokenPt[0]), yfn(p.brokenPt[1]), 0.65));
 
-    // Subtle dotted hand-off lines between ceiling segments; attack segments stay cleanly disconnected (stop in midair, start fresh!)
-    for (let i = 1; i < p.ceilSegs.length; i++) {
-      const prevEnd = p.ceilSegs[i - 1][p.ceilSegs[i - 1].length - 1];
-      const nextStart = p.ceilSegs[i][0];
-      svg.appendChild(svgEl("line", {
-        x1: xfn(prevEnd[0]), y1: yfn(prevEnd[1]),
-        x2: xfn(nextStart[0]), y2: yfn(nextStart[1]),
-        stroke: "#9ca3af", "stroke-width": 1.1, "stroke-dasharray": "2,2"
-      }));
-      svg.appendChild(svgEl("circle", {
-        cx: xfn(nextStart[0]).toFixed(1), cy: yfn(nextStart[1]).toFixed(1), r: 2.5,
-        fill: "#fffffe", stroke: "#6b7280", "stroke-width": 1.1
-      }));
+      const yLbl = (p.lastC - p.lastA) > 0.9 ? (yfn(p.lastC) + yfn(p.lastA)) / 2 + 3 : yfn(p.lastC) - 6;
+      svg.appendChild(svgEl("text", {
+        x: x1 - 4, y: Math.min(y1 - 6, Math.max(y0 + 11, yLbl)),
+        "text-anchor": "end", fill: p.col, "font-size": 10, "font-weight": 700
+      }, p.gapTxt));
     }
-    p.ceilSegs.forEach(seg => {
-      svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: p.col, "stroke-width": 2.0 }));
-    });
-    p.atkSegs.forEach((seg, idx) => {
-      svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: "#dc2626", "stroke-width": 1.7 }));
-      if (p.atkSegs.length > 1 && idx < p.atkSegs.length - 1) {
-        const endPt = seg[seg.length - 1];
-        svg.appendChild(svgEl("circle", { cx: xfn(endPt[0]).toFixed(1), cy: yfn(endPt[1]).toFixed(1), r: 2.2, fill: "#dc2626" }));
-      }
-      if (p.atkSegs.length > 1 && idx > 0) {
-        const stPt = seg[0];
-        svg.appendChild(svgEl("circle", { cx: xfn(stPt[0]).toFixed(1), cy: yfn(stPt[1]).toFixed(1), r: 2.4, fill: "#fffffe", stroke: "#dc2626", "stroke-width": 1.2 }));
-      }
-    });
-    if (p.brokenPt) svg.appendChild(makeBoom(xfn(p.brokenPt[0]), yfn(p.brokenPt[1]), 0.65));
-
-    const yLbl = (p.lastC - p.lastA) > 0.9 ? (yfn(p.lastC) + yfn(p.lastA)) / 2 + 3 : yfn(p.lastC) - 6;
-    svg.appendChild(svgEl("text", {
-      x: x1 - 4, y: Math.min(y1 - 6, Math.max(y0 + 11, yLbl)),
-      "text-anchor": "end", fill: p.col, "font-size": 10, "font-weight": 700
-    }, p.gapTxt));
 
     card.appendChild(svg);
     grid.appendChild(card);
@@ -1720,6 +1862,22 @@ document.getElementById("btn-all").addEventListener("click", () => {
 document.getElementById("btn-none").addEventListener("click", () => {
   state.checked = new Set();
   renderAll();
+});
+document.querySelectorAll("#view-a-seg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#view-a-seg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.viewA = btn.dataset.val;
+    renderMain();
+  });
+});
+document.querySelectorAll("#view-b-seg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#view-b-seg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.viewB = btn.dataset.val;
+    renderMultiples();
+  });
 });
 document.querySelectorAll(".dir-sort button").forEach(btn => {
   btn.addEventListener("click", () => {
