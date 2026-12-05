@@ -701,11 +701,11 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "md5", name: "MD5", family: "fallen", unit: "st", full: 64, pub: 1992, endYr: 2004, dash: "4,3", defaultOn: true,
+    id: "md5", name: "MD5", family: "fallen", unit: "st", full: 64, pub: 1992, endYr: 2004.65, dash: "4,3", defaultOn: true,
     events: [
       { yr: 1992, broken: 0, full: 64, label: "Published (Rivest, RFC 1321)", comp: "—", status: "design", note: "64 compression steps." },
       { yr: 1996, broken: 48, full: 64, label: "Dobbertin (1996 compress)", comp: "Practical (partial)", status: "reviewed", note: "Compression-function collision." },
-      { yr: 2004, broken: 64, full: 64, label: "Wang et al. (CRYPTO 2004)", comp: "Practical (~2^39 → 2^16)", status: "broken", note: "Full 64-step practical std-IV collision." }
+      { yr: 2004.65, broken: 64, full: 64, label: "Wang et al. (CRYPTO Aug 2004)", comp: "Practical (~2^39 → 2^16)", status: "broken", note: "Full 64-step practical std-IV collision." }
     ]
   },
   {
@@ -716,10 +716,10 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "haval", name: "HAVAL-256-3", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004, dash: "4,3", defaultOn: true,
+    id: "haval", name: "HAVAL-256-3", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004.2, dash: "4,3", defaultOn: true,
     events: [
       { yr: 1992, broken: 0, full: 96, label: "Published (Zheng, Pieprzyk, Seberry)", comp: "—", status: "design", note: "96 steps (3-pass variant)." },
-      { yr: 2004, broken: 96, full: 96, label: "Wang et al. (CRYPTO 2004)", comp: "Practical (~2^7)", status: "broken", note: "Full 96-step practical collision." }
+      { yr: 2004.2, broken: 96, full: 96, label: "Wang et al. (2004)", comp: "Practical (~2^7)", status: "broken", note: "Full 96-step practical collision." }
     ]
   },
   {
@@ -940,6 +940,7 @@ function renderMain() {
 
   const rightLabels = [];
   const fallenLabels = [];
+  const placedBooms = [];
 
   // Progressive line-style demotion by generational age: 0 = solid, 1 = long dash, 2 = short dash, 3+ = fine dots
   const GEN_STYLE = [
@@ -991,7 +992,15 @@ function renderMain() {
       const isBrk = p.ev.status === "broken";
       let node;
       if (isBrk) {
-        node = makeBoom(xfn(p.yr), yfn(p.val), 0.72);
+        let bx = xfn(p.yr), by = yfn(p.val);
+        // Gently separate closely clustered crash starbursts so every single explosion is distinctly visible
+        const nearby = placedBooms.filter(b => Math.abs(b.x - bx) < 14).length;
+        if (nearby > 0) {
+          by -= nearby * 9.5;
+          bx += (nearby % 2 === 1 ? -2.5 : 2.5);
+        }
+        placedBooms.push({ x: bx, y: by });
+        node = makeBoom(bx, by, 0.72);
       } else {
         node = svgEl("circle", {
           cx: xfn(p.yr).toFixed(1), cy: yfn(p.val).toFixed(1),
