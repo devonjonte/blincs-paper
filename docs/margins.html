@@ -977,10 +977,10 @@ function renderMain() {
 
     for (let i = 1; i < pts.length; i++) {
       const prev = pts[i - 1], cur = pts[i];
-      const isPre = cur.ev.status === "preprint" && !cur.synthetic;
-      const isPostPre = cur.synthetic && cur.ev.status === "preprint";
-      const bw = (isPre || isPostPre) ? "1.6" : gs.width;
-      const dash = (isPre || isPostPre) ? "4,3" : (prim.genAge ? gs.dash : (prim.dash || "none"));
+      const isPreChange = (cur.ev.status === "preprint" && !cur.synthetic && cur.val !== prev.val);
+      const isPostPre = (cur.synthetic && cur.ev.status === "preprint" && i >= 2 && pts[i - 1].val !== pts[i - 2].val);
+      const bw = (isPreChange || isPostPre) ? "1.7" : gs.width;
+      const dash = (isPreChange || isPostPre) ? "4,3" : (prim.genAge ? gs.dash : (prim.dash || "none"));
       const d = `M ${xfn(prev.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(cur.val).toFixed(1)}`;
       // Generous invisible 10px hit target so hovering any line shows the algorithm tooltip cleanly
       const hit = svgEl("path", {
