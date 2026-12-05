@@ -362,7 +362,7 @@
         <button data-val="ceilatk" type="button">Ceiling vs. Attack (don’t hit ceiling)</button>
       </div>
     </div>
-    <svg id="main-chart" class="main-svg" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="main-chart" class="main-svg" viewBox="0 0 1040 452" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="chart-foot">
       <span>Dashed 2026 drops &amp; hollow circles = 2026 preprints · Hover or tap any line, drop, or dot for details</span>
       <span>Click any algorithm or family header below to toggle</span>
@@ -603,14 +603,14 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1,
+    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1, refDenom: 10,
     events: [
       { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "—", status: "design", note: "16 blank rounds, descended from Panama; direct ancestor of Keccak." },
       { yr: 2008, broken: 16, full: 16, label: "Fuhr & Leurent (FSE 2009 / 2008, full 32-bit collision)", comp: "T ≈ 2^11 (32-bit); 2^352 (64-bit)", status: "broken", note: "Full collision on 32-bit RadioGatún (2008); superseded by Keccak." }
     ]
   },
   {
-    id: "panama", name: "Panama", family: "keccak", unit: "st", full: 32, pub: 1998, endYr: 2006, nextId: "radiogatun", defaultOn: false, genAge: 2,
+    id: "panama", name: "Panama", family: "keccak", unit: "st", full: 32, pub: 1998, endYr: 2006, nextId: "radiogatun", defaultOn: false, genAge: 2, refDenom: 16,
     events: [
       { yr: 1998, broken: 0, full: 32, label: "Published (Daemen & Clapp, FSE 1998)", comp: "—", status: "design", note: "32 blank-pull rounds; ancestor of RadioGatún and Keccak." },
       { yr: 2001, broken: 32, full: 32, label: "Rijmen et al. (FSE 2001) / Daemen & Van Assche (FSE 2007)", comp: "T ≈ 2^82 (2001) → Practical 2^6 (2007)", status: "broken", note: "Full collision attack on Panama hash; led to RadioGatún (2006) and Keccak (2008)." }
@@ -795,7 +795,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "ripemd", name: "RIPEMD", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 2004.5, dash: "4,3", defaultOn: false,
+    id: "ripemd", name: "RIPEMD", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 2004.5, dash: "4,3", defaultOn: false, refDenom: 39,
     events: [
       { yr: 1990, broken: 0, full: 48, label: "Published (RIPE consortium, 1990)", comp: "—", status: "design", note: "48 steps (dual MD4 branch, 128-bit)." },
       { yr: 2004.5, broken: 48, full: 48, label: "Wang et al. (EUROCRYPT 2005 / 2004)", comp: "Practical (~2^18)", status: "broken", note: "Full 48-step practical collision." }
@@ -830,7 +830,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "md4", name: "MD4", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 1995, dash: "4,3", defaultOn: true,
+    id: "md4", name: "MD4", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 1995, dash: "4,3", defaultOn: true, refDenom: 39,
     events: [
       { yr: 1990, broken: 0, full: 48, label: "Published (Rivest, 1990)", comp: "—", status: "design", note: "48 compression steps." },
       { yr: 1991, broken: 32, full: 48, label: "den Boer & Bosselaers (CRYPTO 1991)", comp: "Practical (32 st)", status: "reviewed", note: "Practical collision on 32 of 48 steps." },
@@ -838,7 +838,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "md5", name: "MD5", family: "fallen", unit: "st", full: 64, pub: 1992, endYr: 2004.65, dash: "4,3", defaultOn: true,
+    id: "md5", name: "MD5", family: "fallen", unit: "st", full: 64, pub: 1992, endYr: 2004.65, dash: "4,3", defaultOn: true, refDenom: 39,
     events: [
       { yr: 1992, broken: 0, full: 64, label: "Published (Rivest, RFC 1321)", comp: "—", status: "design", note: "64 compression steps." },
       { yr: 1996, broken: 48, full: 64, label: "Dobbertin (1996 compress)", comp: "Practical (partial)", status: "reviewed", note: "Compression-function collision." },
@@ -846,21 +846,21 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "sha0", name: "SHA-0", family: "fallen", unit: "st", full: 80, pub: 1993, endYr: 1998, dash: "4,3", defaultOn: true,
+    id: "sha0", name: "SHA-0", family: "fallen", unit: "st", full: 80, pub: 1993, endYr: 1998, dash: "4,3", defaultOn: true, refDenom: 39,
     events: [
       { yr: 1993, broken: 0, full: 80, label: "Published (FIPS 180)", comp: "—", status: "design", note: "80 steps (withdrawn for SHA-1)." },
       { yr: 1998, broken: 80, full: 80, label: "Chabaud & Joux (CRYPTO 1998)", comp: "T ≈ 2^61 (2004 practical: 2^39)", status: "broken", note: "Full 80-step theoretical collision (1998); executed practically by Joux et al. in 2004." }
     ]
   },
   {
-    id: "haval", name: "HAVAL-256-3", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004.2, dash: "4,3", defaultOn: true,
+    id: "haval", name: "HAVAL-256-3", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004.2, dash: "4,3", defaultOn: true, refDenom: 39,
     events: [
       { yr: 1992, broken: 0, full: 96, label: "Published (Zheng, Pieprzyk, Seberry)", comp: "—", status: "design", note: "96 steps (3-pass variant)." },
       { yr: 2004.2, broken: 96, full: 96, label: "Wang et al. (2004)", comp: "Practical (~2^7)", status: "broken", note: "Full 96-step practical collision." }
     ]
   },
   {
-    id: "sha1", name: "SHA-1", family: "fallen", unit: "st", full: 80, pub: 1995, endYr: 2005, dash: "4,3", defaultOn: true,
+    id: "sha1", name: "SHA-1", family: "fallen", unit: "st", full: 80, pub: 1995, endYr: 2005, dash: "4,3", defaultOn: true, refDenom: 39,
     events: [
       { yr: 1995, broken: 0, full: 80, label: "Published (FIPS 180-1)", comp: "—", status: "design", note: "80 compression steps." },
       { yr: 2004, broken: 40, full: 80, label: "Biham & Chen (CRYPTO 2004)", comp: "Practical (40 st)", status: "reviewed", note: "Neutral-bits collision on 40 steps." },
@@ -883,6 +883,7 @@ function getEvents(prim) {
   return prim.events.filter(e => state.preprints || e.status !== "preprint");
 }
 function bestAttackToday(prim) {
+  if (prim.refDenom) return prim.refDenom;
   const evs = getEvents(prim);
   return Math.max(...evs.map(e => e.broken), 1);
 }
@@ -967,7 +968,7 @@ function moveTT(evt) {
 function hideTT() { tt.style.opacity = 0; }
 // Dismiss tooltip on mobile when tapping outside an interactive SVG target
 document.addEventListener("click", e => {
-  if (!e.target.closest || !e.target.closest("#main-chart .tt-target")) hideTT();
+  if (!e.target.closest || !e.target.closest(".tt-target")) hideTT();
 });
 
 function svgEl(tag, attrs = {}, text = null) {
@@ -1022,8 +1023,8 @@ function renderMain() {
 
   const checkedPrims = PRIMITIVES.filter(p => state.checked.has(p.id));
   const minPub = checkedPrims.length ? Math.min(...checkedPrims.map(p => p.pub)) : 1990;
-  const W = 1040, H = 440;
-  const x0 = 58, x1 = 845, y0 = 24, y1 = 374;
+  const W = 1040, H = 452;
+  const x0 = 58, x1 = 845, y0 = 36, y1 = 386;
   const minYr = minPub < 1990 ? 1975 : 1990, maxYr = 2027.2;
   const maxU = 5.0;
   const xfn = yr => x0 + (yr - minYr) / (maxYr - minYr) * (x1 - x0);
@@ -1041,9 +1042,10 @@ function renderMain() {
       stroke: "#cbd5e1", "stroke-width": 0.85, "stroke-dasharray": "2,3"
     }));
   });
+  // Place SHA-3 band label cleanly ABOVE the 5.0 top line so no curve ever collides with it
   svg.appendChild(svgEl("text", {
-    x: ((sha3X0 + sha3X1) / 2).toFixed(1), y: y0 + 11, "text-anchor": "middle",
-    fill: "#64748b", "font-size": 9.3, "font-weight": 600
+    x: ((sha3X0 + sha3X1) / 2).toFixed(1), y: y0 - 6, "text-anchor": "middle",
+    fill: "#64748b", "font-size": 9.5, "font-weight": 600
   }, "SHA-3 comp. (2007–12)"));
 
   const isCeilA = state.viewA === "ceilatk";
@@ -1051,17 +1053,19 @@ function renderMain() {
     ? "A. Combined Timeline (Ceiling vs. Attack Reach)"
     : "A. Combined Timeline (Headroom Above 0)";
 
-  // Top horizontal unit label (Tufte style) + minimal 2-item key (no box)
+  // Top horizontal unit label (Tufte style) + minimal 2-item key (no box) + right-gutter column header
   svg.appendChild(svgEl("text", { x: x0, y: 13, fill: "#4b5563", "font-size": 10.8, "font-weight": 600 },
     isCeilA
-      ? "Rounds ÷ today's best valid attack (upper = design ceiling; lower red = rising attacks)"
+      ? "Rounds ÷ today's best valid attack (solid = design ceiling; dashed = rising attacks)"
       : "Headroom (multiples of today's best valid attack; 0 = broken)"));
-  const kx1 = x1 - 318, kx2 = x1 - 148;
+  svg.appendChild(svgEl("text", { x: W - 4, y: 13, "text-anchor": "end", fill: "#6b7280", "font-size": 10.2, "font-weight": 600 },
+    isCeilA ? "Ceiling" : "Headroom"));
+  const kx1 = x1 - 310, kx2 = x1 - 142;
   if (isCeilA) {
-    svg.appendChild(svgEl("line", { x1: kx1 - 4, y1: 10, x2: kx1 + 10, y2: 10, stroke: "#dc2626", "stroke-width": 2.0, "stroke-dasharray": "4,2" }));
-    svg.appendChild(svgEl("text", { x: kx1 + 14, y: 13, fill: "#991b1b", "font-size": 10.2, "font-weight": 600 }, "rising attacks (reach 1.0)"));
-    svg.appendChild(svgEl("line", { x1: kx2, y1: 10, x2: kx2 + 14, y2: 10, stroke: "#0f766e", "stroke-width": 2.3 }));
-    svg.appendChild(svgEl("text", { x: kx2 + 18, y: 13, fill: "#374151", "font-size": 10.2, "font-weight": 500 }, "design ceiling"));
+    svg.appendChild(svgEl("line", { x1: kx1 - 2, y1: 10, x2: kx1 + 14, y2: 10, stroke: "#374151", "stroke-width": 2.2 }));
+    svg.appendChild(svgEl("text", { x: kx1 + 18, y: 13, fill: "#374151", "font-size": 10.2, "font-weight": 600 }, "design ceiling (solid)"));
+    svg.appendChild(svgEl("line", { x1: kx2, y1: 10, x2: kx2 + 16, y2: 10, stroke: "#374151", "stroke-width": 1.8, "stroke-dasharray": "4,2.5" }));
+    svg.appendChild(svgEl("text", { x: kx2 + 20, y: 13, fill: "#4b5563", "font-size": 10.2, "font-weight": 500 }, "rising attacks (dashed)"));
   } else {
     svg.appendChild(svgEl("line", { x1: kx1, y1: 5, x2: kx1, y2: 14, stroke: "#dc2626", "stroke-width": 2.4 }));
     svg.appendChild(svgEl("circle", { cx: kx1, cy: 14, r: 3.0, fill: "#dc2626" }));
@@ -1200,7 +1204,7 @@ function renderMain() {
     const sg = svgEl("g", { class: "series-group", opacity: gs.opacity });
     sg.dataset.id = prim.id;
 
-    // In Ceiling vs. Attack mode, also draw this primitive's rising crimson attack line underneath!
+    // In Ceiling vs. Attack mode, draw this primitive's rising attack line in its OWN family hue (dashed) so every attack pairs visually with its ceiling!
     if (isCeilA) {
       let dAtk = `M ${xfn(pts[0].yr).toFixed(1)} ${yfn(pts[0].atkVal).toFixed(1)}`;
       for (let i = 1; i < pts.length; i++) {
@@ -1214,10 +1218,12 @@ function renderMain() {
       aHit.addEventListener("mouseleave", () => { hideTT(); setHover(null); });
       aHit.addEventListener("click", onAtkHover);
       sg.appendChild(aHit);
-      sg.appendChild(svgEl("path", {
-        d: dAtk, fill: "none", stroke: "#dc2626", "stroke-width": "1.5",
-        "stroke-dasharray": "4,2.5", opacity: 0.78, style: "pointer-events:none"
-      }));
+      const aPath = svgEl("path", {
+        d: dAtk, fill: "none", stroke: col, "stroke-width": "1.6", class: "series-line",
+        "stroke-dasharray": "4,2.5", opacity: 0.82, style: "pointer-events:none"
+      });
+      aPath.dataset.baseWidth = "1.6";
+      sg.appendChild(aPath);
     }
 
     for (let i = 1; i < pts.length; i++) {
@@ -1300,10 +1306,12 @@ function renderMain() {
     pts.filter(p => !p.synthetic).forEach((p, idx) => {
       const isPre = p.ev.status === "preprint";
       const isBrk = p.ev.status === "broken";
-      const isAtk = p.ev.status === "reviewed" || (isPre && idx > 0 && p.val < pts[idx - 1].val);
+      const isAtk = p.ev.status === "reviewed" || (isPre && idx > 0 && (isCeilA ? p.atkVal > pts[idx - 1].atkVal : p.val < pts[idx - 1].val));
+      // In Ceiling vs. Attack mode, plot attack markers on the LOWER rising attack curve (atkVal), not floating on the flat ceiling!
+      const py = isCeilA ? (isAtk || isBrk ? yfn(p.atkVal) : yfn(p.val)) : yfn(p.val);
       let node;
       if (isBrk) {
-        let bx = xfn(p.yr), by = yfn(p.val);
+        let bx = xfn(p.yr), by = py;
         // Gently separate closely clustered crash starbursts so every single explosion is distinctly visible
         const nearby = placedBooms.filter(b => Math.abs(b.x - bx) < 14).length;
         if (nearby > 0) {
@@ -1314,21 +1322,20 @@ function renderMain() {
         node = makeBoom(bx, by, 0.72);
       } else if (isPre) {
         node = svgEl("circle", {
-          cx: xfn(p.yr).toFixed(1), cy: yfn(p.val).toFixed(1), r: 3.9,
-          fill: "#fffffe", stroke: isAtk ? "#dc2626" : col, "stroke-width": 1.9,
+          cx: xfn(p.yr).toFixed(1), cy: py.toFixed(1), r: 3.9,
+          fill: "#fffffe", stroke: isAtk ? (isCeilA ? col : "#dc2626") : col, "stroke-width": 1.9,
           style: "cursor:pointer"
         });
       } else if (isAtk) {
-        // Attack milestone -> crisp filled crimson dot at bottom of attack drop
         node = svgEl("circle", {
-          cx: xfn(p.yr).toFixed(1), cy: yfn(p.val).toFixed(1), r: 3.2,
-          fill: "#dc2626", stroke: "#fffffe", "stroke-width": 0.9,
+          cx: xfn(p.yr).toFixed(1), cy: py.toFixed(1), r: 3.1,
+          fill: isCeilA ? col : "#dc2626", stroke: "#fffffe", "stroke-width": 0.9,
           style: "cursor:pointer"
         });
       } else {
-        // Design / publication milestone -> subtle hollow dot
+        // Design / publication milestone -> subtle hollow dot on ceiling
         node = svgEl("circle", {
-          cx: xfn(p.yr).toFixed(1), cy: yfn(p.val).toFixed(1), r: 2.8,
+          cx: xfn(p.yr).toFixed(1), cy: py.toFixed(1), r: 2.8,
           fill: "#fffffe", stroke: col, "stroke-width": 1.3,
           style: "cursor:pointer"
         });
@@ -1352,7 +1359,7 @@ function renderMain() {
     } else if (!prim.endYr) {
       rightLabels.push({
         prim, col, last, yRaw: yfn(last.val), yPos: yfn(last.val),
-        valTxt: headroomAt(prim, last.ev).toFixed(2)
+        valTxt: isCeilA ? last.val.toFixed(2) : headroomAt(prim, last.ev).toFixed(2)
       });
     }
   });
@@ -1563,11 +1570,11 @@ function renderMultiples() {
     return d;
   }
 
-  // Render one card per checked primitive (combining checked ARX hash lineage members as clean per-generation segments)
+  // 1. ARX hash lineage card (when BLAKE3 + ancestors are checked)
   const cards = [];
   const arxIds = ["salsa20", "chacha20", "blake256", "blake2s", "blake3"].filter(id => state.checked.has(id));
   if (arxIds.length > 1 && state.checked.has("blake3")) {
-    const ceilSegs = [], atkSegs = [];
+    const ceilSegs = [], atkSegs = [], metaSegs = [];
     arxIds.forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
       const den = bestAttackToday(pr);
@@ -1580,24 +1587,53 @@ function renderMultiples() {
       aPts.push([segEnd, aPts[aPts.length - 1][1]]);
       ceilSegs.push(cPts);
       atkSegs.push(aPts);
+      metaSegs.push({ prim: pr, evs });
     });
     const names = arxIds.map(id => PRIMITIVES.find(x => x.id === id).name.replace("BLAKE-256", "BLAKE").replace("BLAKE2s", "2s").replace("BLAKE3", "3"));
     cards.push({
       title: names.join(" → "),
       sub: "Per-generation segments; old attacks stop at hand-off, new attacks start fresh",
       col: "#0f766e",
-      ceilSegs, atkSegs,
+      ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
       gapTxt: "2.50 headroom"
     });
   }
 
-  // Combined Keccak lineage card whenever SHA3-256 + TurboSHAKE128 (or ancestors) are checked
+  // 2. Salsa20 -> ChaCha20 cipher lineage card (when both are checked)
+  const hasSalsaChaCha = state.checked.has("salsa20") && state.checked.has("chacha20");
+  if (hasSalsaChaCha) {
+    const ceilSegs = [], atkSegs = [], metaSegs = [];
+    ["salsa20", "chacha20"].forEach(id => {
+      const pr = PRIMITIVES.find(x => x.id === id);
+      const den = bestAttackToday(pr);
+      const evs = getEvents(pr);
+      const segEnd = pr.endYr || 2026.5;
+      const cPts = evs.map(e => [e.yr, e.full / den]);
+      cPts.push([segEnd, cPts[cPts.length - 1][1]]);
+      const aPts = evs.map(e => [e.yr, e.broken / den]);
+      aPts.push([segEnd, aPts[aPts.length - 1][1]]);
+      ceilSegs.push(cPts);
+      atkSegs.push(aPts);
+      metaSegs.push({ prim: pr, evs });
+    });
+    cards.push({
+      title: "Salsa20 → ChaCha20 (1.0 = 3.5 DR)",
+      sub: "Ceiling 2.86; valid key recovery flat at 1.00 (7 of 20 single-rounds)",
+      col: "#4338ca",
+      ceilSegs, atkSegs, metaSegs,
+      lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
+      lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
+      gapTxt: "1.86 headroom"
+    });
+  }
+
+  // 3. Combined Keccak lineage card whenever SHA3-256 + TurboSHAKE128 (or ancestors) are checked
   const keccakChainIds = ["panama", "radiogatun", "sha3", "turboshake128"].filter(id => state.checked.has(id));
   const hasKeccakCombo = keccakChainIds.length > 1 && state.checked.has("sha3") && state.checked.has("turboshake128");
   if (hasKeccakCombo) {
-    const ceilSegs = [], atkSegs = [];
+    const ceilSegs = [], atkSegs = [], metaSegs = [];
     keccakChainIds.forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
       const den = bestAttackToday(pr);
@@ -1610,13 +1646,14 @@ function renderMultiples() {
       aPts.push([segEnd, aPts[aPts.length - 1][1]]);
       ceilSegs.push(cPts);
       atkSegs.push(aPts);
+      metaSegs.push({ prim: pr, evs });
     });
     const names = keccakChainIds.map(id => PRIMITIVES.find(x => x.id === id).name);
     cards.push({
       title: names.join(" → "),
       sub: "Designer round cut 24 → 12 R (4.80 → 2.40); attacks flat at 1.00 (5 R)",
       col: "#7e22ce",
-      ceilSegs, atkSegs,
+      ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
       gapTxt: "1.40 headroom"
@@ -1625,6 +1662,7 @@ function renderMultiples() {
 
   PRIMITIVES.filter(p => state.checked.has(p.id)).forEach(p => {
     if (arxIds.length > 1 && state.checked.has("blake3") && (p.id === "blake3" || (p.endYr && p.nextId && state.checked.has(p.nextId)))) return;
+    if (hasSalsaChaCha && (p.id === "salsa20" || p.id === "chacha20")) return;
     if (hasKeccakCombo && keccakChainIds.includes(p.id)) return;
     const evs = getEvents(p);
     if (!evs.length) return;
@@ -1640,11 +1678,11 @@ function renderMultiples() {
       title: `${p.name} (1.0 = ${den} ${p.unit})`,
       sub: `Ceiling ${(evs[evs.length - 1].full / den).toFixed(2)}; best attack ${evs[evs.length - 1].broken}/${evs[evs.length - 1].full} ${p.unit}`,
       col: colors[p.id] || "#4b5563",
-      ceilSegs: [ceil], atkSegs: [atk],
+      ceilSegs: [ceil], atkSegs: [atk], metaSegs: [{ prim: p, evs }],
       lastC: ceil[ceil.length - 1][1],
       lastA: atk[atk.length - 1][1],
       gapTxt: hr === 0 ? "0.00 (broken)" : `${hr.toFixed(2)} headroom`,
-      brokenPt: brkEv ? [brkEv.yr, 1.0] : null
+      brokenPt: brkEv ? [brkEv.yr, brkEv.broken / den] : null
     });
   });
 
@@ -1777,6 +1815,35 @@ function renderMultiples() {
         "text-anchor": "end", fill: p.col, "font-size": 10, "font-weight": 700
       }, p.gapTxt));
     }
+
+    // Interactive milestone dots & hover/tap tooltips on Section B cards (matching Panel A!)
+    (p.metaSegs || []).forEach(({ prim, evs }, sIdx) => {
+      const cSeg = p.ceilSegs[sIdx], aSeg = p.atkSegs[sIdx];
+      if (!cSeg || !aSeg) return;
+      evs.forEach((ev, eIdx) => {
+        const ptC = cSeg[eIdx], ptA = aSeg[eIdx];
+        if (!ptC || !ptA) return;
+        const cx = xfn(ev.yr).toFixed(1);
+        const cy = isHeadroomB
+          ? yfn(Math.max(0, ptC[1] - ptA[1])).toFixed(1)
+          : (ev.status === "reviewed" || ev.status === "broken" || ev.status === "preprint" ? yfn(ptA[1]).toFixed(1) : yfn(ptC[1]).toFixed(1));
+        const hitDot = svgEl("circle", { cx, cy, r: 7.5, fill: "transparent", class: "tt-target", style: "cursor:pointer" });
+        const onEv = e => { e.stopPropagation(); showTT(e, prim, ev); };
+        hitDot.addEventListener("mouseenter", onEv);
+        hitDot.addEventListener("mousemove", moveTT);
+        hitDot.addEventListener("mouseleave", hideTT);
+        hitDot.addEventListener("click", onEv);
+        svg.appendChild(hitDot);
+        if (ev.status !== "broken") {
+          svg.appendChild(svgEl("circle", {
+            cx, cy, r: 2.3,
+            fill: ev.status === "reviewed" ? "#dc2626" : "#fffffe",
+            stroke: ev.status === "reviewed" ? "#fffffe" : p.col,
+            "stroke-width": 1.0, style: "pointer-events:none"
+          }));
+        }
+      });
+    });
 
     card.appendChild(svg);
     grid.appendChild(card);
