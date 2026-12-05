@@ -342,6 +342,10 @@
         <span id="dir-count">0 of 0 shown</span>
         <span>·</span>
         <button id="btn-default" type="button">Default</button>
+        <button id="btn-live-hashes" type="button">Live hashes</button>
+        <button id="btn-all-hashes" type="button">All hashes</button>
+        <button id="btn-ciphers" type="button">Ciphers</button>
+        <button id="btn-broken" type="button">Broken</button>
         <button id="btn-all" type="button">All</button>
         <button id="btn-none" type="button">None</button>
       </div>
@@ -1280,8 +1284,27 @@ document.getElementById("dir-search").addEventListener("input", e => {
   state.query = e.target.value;
   renderDirectory();
 });
+const HASH_IDS = new Set(["blake3", "blake2s", "blake256", "blake2b"]);
+const CIPHER_ARX_IDS = new Set(["salsa20", "chacha20"]);
+
 document.getElementById("btn-default").addEventListener("click", () => {
   state.checked = new Set(PRIMITIVES.filter(p => p.defaultOn).map(p => p.id));
+  renderAll();
+});
+document.getElementById("btn-live-hashes").addEventListener("click", () => {
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || HASH_IDS.has(p.id)).map(p => p.id));
+  renderAll();
+});
+document.getElementById("btn-all-hashes").addEventListener("click", () => {
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || p.family === "fallen" || HASH_IDS.has(p.id)).map(p => p.id));
+  renderAll();
+});
+document.getElementById("btn-ciphers").addEventListener("click", () => {
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "cipher" || CIPHER_ARX_IDS.has(p.id)).map(p => p.id));
+  renderAll();
+});
+document.getElementById("btn-broken").addEventListener("click", () => {
+  state.checked = new Set(PRIMITIVES.filter(p => currentHeadroom(p) === 0).map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-all").addEventListener("click", () => {
