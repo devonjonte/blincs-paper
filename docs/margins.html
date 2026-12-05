@@ -177,7 +177,13 @@
   .sm-card {
     border-top: 1px solid var(--rule);
     padding-top: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+    user-select: none;
   }
+  .sm-card:hover { background: #fafafa; }
+  .sm-card.hidden-series { opacity: 0.34; }
+  .sm-card.hidden-series .sm-title { text-decoration: line-through; }
   .sm-title {
     font-family: Georgia, "Times New Roman", serif;
     font-size: 13.5px;
@@ -299,7 +305,7 @@
   <p class="sec-sub">
     Solid lines = peer-reviewed results. Dashed lines with hollow circles = 2026 preprints / exploratory candidates.
     Thin gray vertical connectors in the BLAKE family mark <em>designer round cuts</em> between distinct primitives (BLAKE-256 → BLAKE2s → BLAKE3), not cryptanalytic breaks.
-    Hover any point for full citation and Time × Memory audit.
+    Hover any point for citation &amp; Time × Memory audit; <strong>click any label (or small multiple below) to hide/show</strong>.
   </p>
 
   <div class="chart-wrap">
@@ -524,7 +530,23 @@ const PRIMITIVES = [
   }
 ];
 
-const state = { yaxis: "sf", baseRounds: 1, group: "all", preprints: true };
+const state = { yaxis: "sf", baseRounds: 1, group: "all", preprints: true, hidden: new Set() };
+
+function familyIds(id) {
+  if (id === "blake256" || id === "blake2s" || id === "blake3") return ["blake256", "blake2s", "blake3"];
+  return [id];
+}
+function isHidden(id) {
+  return state.hidden.has(id);
+}
+function toggleIds(ids) {
+  const anyVisible = ids.some(id => !state.hidden.has(id));
+  ids.forEach(id => {
+    if (anyVisible) state.hidden.add(id);
+    else state.hidden.delete(id);
+  });
+  renderAll();
+}
 
 function effBroken(prim, ev) {
   const floor = state.baseRounds * prim.diffStep;
@@ -675,7 +697,7 @@ function renderMain() {
 
   // Designer-cut gray connectors between BLAKE-256 -> BLAKE2s -> BLAKE3
   [["blake256", "blake2s"], ["blake2s", "blake3"]].forEach(([aId, bId]) => {
-    if (byId[aId] && byId[bId]) {
+    if (byId[aId] && byId[bId] && !isHidden(aId) && !isHidden(bId)) {
       const pA = getSeriesPoints(byId[aId]);
       const pB = getSeriesPoints(byId[bId]);
       if (pA.length && pB.length) {
@@ -695,61 +717,73 @@ function renderMain() {
   prims.forEach(prim => {
     const pts = getSeriesPoints(prim);
     if (!pts.length) return;
+    const hidden = isHidden(prim.id);
 
-    // Draw segments one by one so 2026 preprint transitions are thin dashed
-    for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1], cur = pts[i];
-      const isPre = cur.ev.status === "preprint" && !cur.synthetic;
-      const isPostPre = cur.synthetic && cur.ev.status === "preprint";
-      const d = `M ${xfn(prev.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(cur.val).toFixed(1)}`;
-      svg.appendChild(svgEl("path", {
-        d, fill: "none",
-        stroke: prim.color,
-        "stroke-width": (isPre || isPostPre) ? 1.8 : 2.3,
-        "stroke-dasharray": (isPre || isPostPre) ? "4,3" : (prim.dash || "none"),
-        opacity: prim.group === "fallen" ? 0.72 : 0.95
-      }));
-    }
+    if (!hidden) {
+      // Draw segments one by one so 2026 preprint transitions are thin dashed
+      for (let i = 1; i < pts.length; i++) {
+        const prev = pts[i - 1], cur = pts[i];
+        const isPre = cur.ev.status === "preprint" && !cur.synthetic;
+        const isPostPre = cur.synthetic && cur.ev.status === "preprint";
+        const d = `M ${xfn(prev.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(cur.val).toFixed(1)}`;
+        svg.appendChild(svgEl("path", {
+          d, fill: "none",
+          stroke: prim.color,
+          "stroke-width": (isPre || isPostPre) ? 1.8 : 2.3,
+          "stroke-dasharray": (isPre || isPostPre) ? "4,3" : (prim.dash || "none"),
+          opacity: prim.group === "fallen" ? 0.72 : 0.95
+        }));
+      }
 
-    // Draw interactive markers for real events
-    pts.filter(p => !p.synthetic).forEach(p => {
-      const isPre = p.ev.status === "preprint";
-      const isBrk = p.ev.status === "broken";
-      const c = svgEl("circle", {
-        cx: xfn(p.yr).toFixed(1),
-        cy: yfn(p.val).toFixed(1),
-        r: isPre ? 4.4 : (isBrk ? 4.2 : 3.4),
-        fill: isPre ? "#fffffe" : prim.color,
-        stroke: isPre ? prim.color : "#fffffe",
-        "stroke-width": isPre ? 2.0 : 1.2,
-        style: "cursor:pointer"
+      // Draw interactive markers for real events
+      pts.filter(p => !p.synthetic).forEach(p => {
+        const isPre = p.ev.status === "preprint";
+        const isBrk = p.ev.status === "broken";
+        const c = svgEl("circle", {
+          cx: xfn(p.yr).toFixed(1),
+          cy: yfn(p.val).toFixed(1),
+          r: isPre ? 4.4 : (isBrk ? 4.2 : 3.4),
+          fill: isPre ? "#fffffe" : prim.color,
+          stroke: isPre ? prim.color : "#fffffe",
+          "stroke-width": isPre ? 2.0 : 1.2,
+          style: "cursor:pointer"
+        });
+        c.addEventListener("mouseenter", e => showTT(e, prim, p.ev));
+        c.addEventListener("mousemove", moveTT);
+        c.addEventListener("mouseleave", hideTT);
+        svg.appendChild(c);
       });
-      c.addEventListener("mouseenter", e => showTT(e, prim, p.ev));
-      c.addEventListener("mousemove", moveTT);
-      c.addEventListener("mouseleave", hideTT);
-      svg.appendChild(c);
-    });
+    }
 
     // Queue right-margin label (skip intermediate BLAKE2s/BLAKE-256 on right edge; label inline cleanly)
     const last = pts[pts.length - 1];
     if (prim.endYr) {
-      // Inline quiet label for historical BLAKE-256 & BLAKE2s segments
-      const mid = pts[pts.length - 2] || pts[0];
-      svg.appendChild(svgEl("text", {
-        x: xfn(mid.yr) + 4, y: yfn(last.val) - 7,
-        fill: prim.color, "font-size": 10.5, "font-weight": 600
-      }, `${prim.name}: ${fmtMetric(prim, last.ev)}`));
+      if (!hidden) {
+        const mid = pts[pts.length - 2] || pts[0];
+        const t = svgEl("text", {
+          x: xfn(mid.yr) + 4, y: yfn(last.val) - 7,
+          fill: prim.color, "font-size": 10.5, "font-weight": 600,
+          style: "cursor:pointer"
+        }, `${prim.name}: ${fmtMetric(prim, last.ev)}`);
+        t.addEventListener("click", () => toggleIds(familyIds(prim.id)));
+        svg.appendChild(t);
+      }
     } else if (prim.group === "fallen") {
-      // Label fallen hashes right at their break year
+      // Clickable label for fallen hashes right at their break year (stays clickable even when hidden)
       const brk = pts.find(p => p.ev.status === "broken") || last;
-      svg.appendChild(svgEl("text", {
+      const t = svgEl("text", {
         x: xfn(brk.yr), y: yfn(brk.val) - 8, "text-anchor": "middle",
-        fill: "#4b5563", "font-size": 10.5, "font-weight": 600
-      }, `${prim.name} (${Math.floor(brk.yr)})`));
+        fill: "#4b5563", "font-size": 10.5, "font-weight": 600,
+        opacity: hidden ? 0.35 : 1.0,
+        "text-decoration": hidden ? "line-through" : "none",
+        style: "cursor:pointer"
+      }, `${prim.name} (${Math.floor(brk.yr)})`);
+      t.addEventListener("click", () => toggleIds([prim.id]));
+      svg.appendChild(t);
     } else {
       const preNote = last.ev.status === "preprint" ? " (preprint)" : "";
       endLabels.push({
-        prim, last,
+        prim, last, hidden,
         yRaw: yfn(last.val),
         yPos: yfn(last.val),
         text: `${prim.name}`,
@@ -777,13 +811,23 @@ function renderMain() {
 
   const lx = x1 + 22;
   endLabels.forEach(l => {
-    const xEnd = xfn(l.last.yr);
-    svg.appendChild(svgEl("path", {
-      d: `M ${xEnd + 3} ${l.yRaw.toFixed(1)} L ${x1 + 10} ${l.yRaw.toFixed(1)} L ${lx - 4} ${l.yPos.toFixed(1)}`,
-      fill: "none", stroke: l.prim.color, "stroke-width": 1.0, opacity: 0.7
-    }));
-    svg.appendChild(svgEl("text", { x: lx, y: (l.yPos - 1).toFixed(1), fill: l.prim.color, "font-size": 11.8, "font-weight": 700 }, l.text));
-    svg.appendChild(svgEl("text", { x: lx, y: (l.yPos + 12).toFixed(1), fill: "#6b7280", "font-size": 10.3 }, l.sub));
+    const g = svgEl("g", { style: "cursor:pointer", opacity: l.hidden ? 0.34 : 1.0 });
+    if (!l.hidden) {
+      const xEnd = xfn(l.last.yr);
+      g.appendChild(svgEl("path", {
+        d: `M ${xEnd + 3} ${l.yRaw.toFixed(1)} L ${x1 + 10} ${l.yRaw.toFixed(1)} L ${lx - 4} ${l.yPos.toFixed(1)}`,
+        fill: "none", stroke: l.prim.color, "stroke-width": 1.0, opacity: 0.7
+      }));
+    }
+    // Invisible generous hit target for easy clicking
+    g.appendChild(svgEl("rect", { x: lx - 4, y: (l.yPos - 13).toFixed(1), width: 218, height: 29, fill: "transparent" }));
+    g.appendChild(svgEl("text", {
+      x: lx, y: (l.yPos - 1).toFixed(1), fill: l.prim.color, "font-size": 11.8, "font-weight": 700,
+      "text-decoration": l.hidden ? "line-through" : "none"
+    }, l.text));
+    g.appendChild(svgEl("text", { x: lx, y: (l.yPos + 12).toFixed(1), fill: "#6b7280", "font-size": 10.3 }, l.sub));
+    g.addEventListener("click", () => toggleIds(familyIds(l.prim.id)));
+    svg.appendChild(g);
   });
 }
 
@@ -793,6 +837,7 @@ function renderMultiples() {
 
   const panels = [
     {
+      ids: ["blake256", "blake2s", "blake3"],
       title: "BLAKE-256 → BLAKE2s → BLAKE3",
       sub: "Rounds cut by designers (14 → 10 → 7); attacks flat ≤ 2.5 R",
       yMax: 16, yTicks: [0, 7, 10, 14], col: "#0f766e",
@@ -801,6 +846,7 @@ function renderMultiples() {
       gapTxt: "5.0 R left (4.5 R*)"
     },
     {
+      ids: ["sha256"],
       title: "SHA-256 (64 steps fixed)",
       sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39",
       yMax: 70, yTicks: [0, 32, 64], col: "#b91c1c",
@@ -809,6 +855,7 @@ function renderMultiples() {
       gapTxt: state.preprints ? "25 steps left (26 exec.)" : "33 steps left"
     },
     {
+      ids: ["sha512"],
       title: "SHA-512 (80 steps fixed)",
       sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39",
       yMax: 88, yTicks: [0, 40, 80], col: "#b45309",
@@ -817,6 +864,7 @@ function renderMultiples() {
       gapTxt: state.preprints ? "41 steps left" : "49 steps left"
     },
     {
+      ids: ["sha3"],
       title: "SHA3-256 / Keccak (24 rounds)",
       sub: "Valid collisions stalled at 5 / 24 rounds since 2017",
       yMax: 27, yTicks: [0, 12, 24], col: "#7e22ce",
@@ -825,6 +873,7 @@ function renderMultiples() {
       gapTxt: "19 rounds left"
     },
     {
+      ids: ["salsa20", "chacha20"],
       title: "Salsa20 & ChaCha20 (10 DR)",
       sub: "Valid key recovery flat at 3.5 DR (7 of 20 single-rounds)",
       yMax: 12, yTicks: [0, 5, 10], col: "#4338ca",
@@ -833,6 +882,7 @@ function renderMultiples() {
       gapTxt: "6.5 DR left (13 SR)"
     },
     {
+      ids: ["md4", "md5", "sha1"],
       title: "Fallen Hashes: MD4 · MD5 · SHA-1",
       sub: "All three reached 100% broken (attack = ceiling)",
       yMax: 88, yTicks: [0, 48, 64, 80], col: "#4b5563",
@@ -854,9 +904,12 @@ function renderMultiples() {
   }
 
   panels.forEach(p => {
+    const allHidden = p.ids.every(id => isHidden(id));
     const card = document.createElement("div");
-    card.className = "sm-card";
+    card.className = "sm-card" + (allHidden ? " hidden-series" : "");
+    card.title = "Click to toggle this family in the main chart & ledger";
     card.innerHTML = `<div class="sm-title" style="color:${p.col}">${p.title}</div><div class="sm-sub">${p.sub}</div>`;
+    card.addEventListener("click", () => toggleIds(p.ids));
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}` });
     const yfn = v => y1 - (v / p.yMax) * (y1 - y0);
 
@@ -893,7 +946,7 @@ function renderLedger() {
   const tbody = document.querySelector("#ledger-table tbody");
   tbody.innerHTML = "";
   const rows = [];
-  visiblePrims().forEach(p => {
+  visiblePrims().filter(p => !isHidden(p.id)).forEach(p => {
     p.events.filter(e => state.preprints || e.status !== "preprint").forEach(e => {
       rows.push({ p, e });
     });
