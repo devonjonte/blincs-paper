@@ -408,8 +408,8 @@
 const PRIMITIVES = [
   // ---- FALLEN HASHES ----
   {
-    id: "md4", name: "MD4", short: "MD4 (48)", group: "fallen", color: "#9ca3af", dash: "4,3",
-    unit: "steps", full: 48, pub: 1990, diffStep: 8, endYr: 1995,
+    id: "md4", name: "MD4", short: "MD4 (48)", group: "fallen", color: "#78716c", dash: "4,3",
+    unit: "steps", full: 48, pub: 1990, diffStep: 8, endYr: 1995, startLabelDy: -8,
     events: [
       { yr: 1990, broken: 0, full: 48, label: "Published (Rivest, 1990)", comp: "—", status: "design", note: "48 compression steps (3 rounds × 16 steps)." },
       { yr: 1991, broken: 32, full: 48, label: "den Boer & Bosselaers (CRYPTO 1991)", comp: "Practical (last 2 rounds)", status: "reviewed", note: "Practical collision on 32 of 48 steps." },
@@ -417,8 +417,8 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "md5", name: "MD5", short: "MD5 (64)", group: "fallen", color: "#6b7280", dash: "4,3",
-    unit: "steps", full: 64, pub: 1992, diffStep: 8, endYr: 2004,
+    id: "md5", name: "MD5", short: "MD5 (64)", group: "fallen", color: "#a16207", dash: "4,3",
+    unit: "steps", full: 64, pub: 1992, diffStep: 8, endYr: 2004, startLabelDy: -22,
     events: [
       { yr: 1992, broken: 0, full: 64, label: "Published (Rivest, RFC 1321)", comp: "—", status: "design", note: "64 compression steps (4 rounds × 16 steps)." },
       { yr: 1996, broken: 48, full: 64, label: "Dobbertin (1996 compress)", comp: "Practical (chosen-IV / partial)", status: "reviewed", note: "Compression-function collision; paved way for full break." },
@@ -426,8 +426,8 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "sha1", name: "SHA-1", short: "SHA-1 (80)", group: "fallen", color: "#4b5563", dash: "4,3",
-    unit: "steps", full: 80, pub: 1995, diffStep: 8, endYr: 2005,
+    id: "sha1", name: "SHA-1", short: "SHA-1 (80)", group: "fallen", color: "#9f1239", dash: "4,3",
+    unit: "steps", full: 80, pub: 1995, diffStep: 8, endYr: 2005, startLabelDy: -36,
     events: [
       { yr: 1995, broken: 0, full: 80, label: "Published (FIPS 180-1)", comp: "—", status: "design", note: "80 compression steps." },
       { yr: 1998, broken: 35, full: 80, label: "Chabaud & Joux (CRYPTO 1998)", comp: "T ≈ 2^61 (SHA-0 / early SHA-1)", status: "reviewed", note: "Differential local-collision framework." },
@@ -631,6 +631,21 @@ function svgEl(tag, attrs = {}, text = null) {
   return el;
 }
 
+function makeBoom(cx, cy) {
+  const g = svgEl("g", { transform: `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`, style: "cursor:pointer" });
+  const outer = [], inner = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8 - Math.PI / 2;
+    const rO = i % 2 === 0 ? 11.5 : 5.2;
+    const rI = i % 2 === 0 ? 6.8 : 3.0;
+    outer.push(`${(Math.cos(a) * rO).toFixed(1)},${(Math.sin(a) * rO).toFixed(1)}`);
+    inner.push(`${(Math.cos(a) * rI).toFixed(1)},${(Math.sin(a) * rI).toFixed(1)}`);
+  }
+  g.appendChild(svgEl("polygon", { points: outer.join(" "), fill: "#ef4444", stroke: "#991b1b", "stroke-width": 1.0 }));
+  g.appendChild(svgEl("polygon", { points: inner.join(" "), fill: "#fde047" }));
+  return g;
+}
+
 function renderMain() {
   const svg = document.getElementById("main-chart");
   svg.innerHTML = "";
@@ -748,44 +763,58 @@ function renderMain() {
           stroke: prim.color,
           "stroke-width": (isPre || isPostPre) ? 1.8 : 2.3,
           "stroke-dasharray": (isPre || isPostPre) ? "4,3" : (prim.dash || "none"),
-          opacity: prim.group === "fallen" ? 0.72 : 0.95
+          opacity: prim.group === "fallen" ? 0.92 : 0.95
         }));
       }
 
-      // Draw interactive markers for real events
+      // Draw interactive markers for real events (cartoon boom starburst when broken!)
       pts.filter(p => !p.synthetic).forEach(p => {
         const isPre = p.ev.status === "preprint";
         const isBrk = p.ev.status === "broken";
-        const c = svgEl("circle", {
-          cx: xfn(p.yr).toFixed(1),
-          cy: yfn(p.val).toFixed(1),
-          r: isPre ? 4.4 : (isBrk ? 4.2 : 3.4),
-          fill: isPre ? "#fffffe" : prim.color,
-          stroke: isPre ? prim.color : "#fffffe",
-          "stroke-width": isPre ? 2.0 : 1.2,
-          style: "cursor:pointer"
-        });
-        c.addEventListener("mouseenter", e => showTT(e, prim, p.ev));
-        c.addEventListener("mousemove", moveTT);
-        c.addEventListener("mouseleave", hideTT);
-        svg.appendChild(c);
+        let node;
+        if (isBrk) {
+          node = makeBoom(xfn(p.yr), yfn(p.val));
+        } else {
+          node = svgEl("circle", {
+            cx: xfn(p.yr).toFixed(1),
+            cy: yfn(p.val).toFixed(1),
+            r: isPre ? 4.4 : 3.4,
+            fill: isPre ? "#fffffe" : prim.color,
+            stroke: isPre ? prim.color : "#fffffe",
+            "stroke-width": isPre ? 2.0 : 1.2,
+            style: "cursor:pointer"
+          });
+        }
+        node.addEventListener("mouseenter", e => showTT(e, prim, p.ev));
+        node.addEventListener("mousemove", moveTT);
+        node.addEventListener("mouseleave", hideTT);
+        svg.appendChild(node);
       });
     }
 
-    // Queue right-margin label (skip intermediate predecessor segments on right edge; label inline cleanly)
+    // Queue right-margin label (skip intermediate predecessor segments on right edge; label fallen hashes cleanly on the left)
     const last = pts[pts.length - 1];
     if (prim.group === "fallen") {
-      // Clickable label for fallen hashes right at their break year (stays clickable even when hidden)
+      // Clickable label on the LEFT / start of each fallen curve, cleanly staggered above its publication point
+      const startPt = pts[0];
       const brk = pts.find(p => p.ev.status === "broken") || last;
-      const t = svgEl("text", {
-        x: xfn(brk.yr), y: yfn(brk.val) - 8, "text-anchor": "middle",
-        fill: "#4b5563", "font-size": 10.5, "font-weight": 600,
-        opacity: hidden ? 0.35 : 1.0,
-        "text-decoration": hidden ? "line-through" : "none",
-        style: "cursor:pointer"
-      }, `${prim.name} (${Math.floor(brk.yr)})`);
-      t.addEventListener("click", () => toggleIds([prim.id]));
-      svg.appendChild(t);
+      const sx = xfn(startPt.yr) + 4;
+      const sy = yfn(startPt.val) + (prim.startLabelDy || -10);
+      const g = svgEl("g", { style: "cursor:pointer", opacity: hidden ? 0.35 : 1.0 });
+      if (!hidden) {
+        g.appendChild(svgEl("line", {
+          x1: xfn(startPt.yr), y1: yfn(startPt.val) - 3,
+          x2: sx + 14, y2: sy + 3,
+          stroke: prim.color, "stroke-width": 0.9, opacity: 0.6
+        }));
+      }
+      g.appendChild(svgEl("text", {
+        x: sx, y: sy,
+        fill: prim.color, "font-size": 11.2, "font-weight": 700,
+        "text-decoration": hidden ? "line-through" : "none"
+      }, `${prim.name} (broke ${Math.floor(brk.yr)})`));
+      g.addEventListener("click", () => toggleIds([prim.id]));
+      svg.appendChild(g);
     } else if (prim.endYr) {
       if (!hidden) {
         const mid = pts[0];
