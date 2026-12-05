@@ -1173,14 +1173,17 @@ function renderMultiples() {
     });
     ceil.sort((a, b) => a[0] - b[0]);
     atk.sort((a, b) => a[0] - b[0]);
+    // Attacks never get worse: keep combined lineage attack reach monotonically non-decreasing
+    let maxAtk = 0;
+    const monoAtk = atk.map(([yr, v]) => { maxAtk = Math.max(maxAtk, v); return [yr, maxAtk]; });
     ceil.push([2026.5, ceil[ceil.length - 1][1]]);
-    atk.push([2026.5, atk[atk.length - 1][1]]);
+    monoAtk.push([2026.5, monoAtk[monoAtk.length - 1][1]]);
     const names = arxIds.map(id => PRIMITIVES.find(x => x.id === id).name.replace("BLAKE-256", "BLAKE").replace("BLAKE2s", "2s").replace("BLAKE3", "3"));
     cards.push({
       title: names.join(" → "),
       sub: "Selected ARX lineage; BLAKE3 ceiling 3.50, attacks ≤ 1.00",
       col: "#0f766e",
-      ceil, atk,
+      ceil, atk: monoAtk,
       gapTxt: "2.50 headroom"
     });
   }
