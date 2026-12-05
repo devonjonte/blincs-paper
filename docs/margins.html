@@ -1157,33 +1157,32 @@ function renderMultiples() {
     return d;
   }
 
-  // Render one card per checked primitive (combining checked ARX hash lineage members cleanly)
+  // Render one card per checked primitive (combining checked ARX hash lineage members as clean per-generation segments)
   const cards = [];
   const arxIds = ["salsa20", "chacha20", "blake256", "blake2s", "blake3"].filter(id => state.checked.has(id));
   if (arxIds.length > 1 && state.checked.has("blake3")) {
-    const ceil = [], atk = [];
+    const ceilSegs = [], atkSegs = [];
     arxIds.forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
       const den = bestAttackToday(pr);
-      getEvents(pr).forEach(e => {
-        if (id === "chacha20" && state.checked.has("blake256") && e.yr > 2008.8) return;
-        ceil.push([e.yr, e.full / den]);
-        atk.push([e.yr, e.broken / den]);
-      });
+      const evs = getEvents(pr).filter(e => !(id === "chacha20" && state.checked.has("blake256") && e.yr > 2008.8));
+      if (!evs.length) return;
+      const segEnd = (id === "chacha20" && state.checked.has("blake256")) ? 2008.8 : (pr.endYr || 2026.5);
+      const cPts = evs.map(e => [e.yr, e.full / den]);
+      cPts.push([segEnd, cPts[cPts.length - 1][1]]);
+      const aPts = evs.map(e => [e.yr, e.broken / den]);
+      aPts.push([segEnd, aPts[aPts.length - 1][1]]);
+      ceilSegs.push(cPts);
+      atkSegs.push(aPts);
     });
-    ceil.sort((a, b) => a[0] - b[0]);
-    atk.sort((a, b) => a[0] - b[0]);
-    // Attacks never get worse: keep combined lineage attack reach monotonically non-decreasing
-    let maxAtk = 0;
-    const monoAtk = atk.map(([yr, v]) => { maxAtk = Math.max(maxAtk, v); return [yr, maxAtk]; });
-    ceil.push([2026.5, ceil[ceil.length - 1][1]]);
-    monoAtk.push([2026.5, monoAtk[monoAtk.length - 1][1]]);
     const names = arxIds.map(id => PRIMITIVES.find(x => x.id === id).name.replace("BLAKE-256", "BLAKE").replace("BLAKE2s", "2s").replace("BLAKE3", "3"));
     cards.push({
       title: names.join(" → "),
-      sub: "Selected ARX lineage; BLAKE3 ceiling 3.50, attacks ≤ 1.00",
+      sub: "Per-generation segments; old attacks stop at hand-off, new attacks start fresh",
       col: "#0f766e",
-      ceil, atk: monoAtk,
+      ceilSegs, atkSegs,
+      lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
+      lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
       gapTxt: "2.50 headroom"
     });
   }
@@ -1204,7 +1203,9 @@ function renderMultiples() {
       title: `${p.name} (1.0 = ${den} ${p.unit})`,
       sub: `Ceiling ${(evs[evs.length - 1].full / den).toFixed(2)}; best attack ${evs[evs.length - 1].broken}/${evs[evs.length - 1].full} ${p.unit}`,
       col: colors[p.id] || "#4b5563",
-      ceil, atk,
+      ceilSegs: [ceil], atkSegs: [atk],
+      lastC: ceil[ceil.length - 1][1],
+      lastA: atk[atk.length - 1][1],
       gapTxt: hr === 0 ? "0.00 (broken)" : `${hr.toFixed(2)} headroom`,
       brokenPt: brkEv ? [brkEv.yr, 1.0] : null
     });
@@ -1228,13 +1229,33 @@ function renderMultiples() {
       svg.appendChild(svgEl("text", { x: xx, y: y1 + 13, "text-anchor": "middle", fill: "#6b7280", "font-size": 9 }, String(yr)));
     });
 
-    svg.appendChild(svgEl("path", { d: mkStep(p.ceil), fill: "none", stroke: p.col, "stroke-width": 2.0 }));
-    svg.appendChild(svgEl("path", { d: mkStep(p.atk), fill: "none", stroke: "#b91c1c", "stroke-width": 1.6, "stroke-dasharray": "4,2.5" }));
+    // Subtle dotted hand-off lines between ceiling segments; attack segments stay cleanly disconnected (stop in midair, start fresh!)
+    for (let i = 1; i < p.ceilSegs.length; i++) {
+      const prevEnd = p.ceilSegs[i - 1][p.ceilSegs[i - 1].length - 1];
+      const nextStart = p.ceilSegs[i][0];
+      svg.appendChild(svgEl("line", {
+        x1: xfn(prevEnd[0]), y1: yfn(prevEnd[1]),
+        x2: xfn(nextStart[0]), y2: yfn(nextStart[1]),
+        stroke: "#9ca3af", "stroke-width": 1.0, "stroke-dasharray": "2,2"
+      }));
+    }
+    p.ceilSegs.forEach(seg => {
+      svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: p.col, "stroke-width": 2.0 }));
+    });
+    p.atkSegs.forEach((seg, idx) => {
+      svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: "#b91c1c", "stroke-width": 1.6, "stroke-dasharray": "4,2.5" }));
+      if (p.atkSegs.length > 1 && idx < p.atkSegs.length - 1) {
+        const endPt = seg[seg.length - 1];
+        svg.appendChild(svgEl("circle", { cx: xfn(endPt[0]).toFixed(1), cy: yfn(endPt[1]).toFixed(1), r: 2.2, fill: "#b91c1c" }));
+      }
+      if (p.atkSegs.length > 1 && idx > 0) {
+        const stPt = seg[0];
+        svg.appendChild(svgEl("circle", { cx: xfn(stPt[0]).toFixed(1), cy: yfn(stPt[1]).toFixed(1), r: 2.4, fill: "#fffffe", stroke: "#b91c1c", "stroke-width": 1.2 }));
+      }
+    });
     if (p.brokenPt) svg.appendChild(makeBoom(xfn(p.brokenPt[0]), yfn(p.brokenPt[1]), 0.65));
 
-    const lastC = p.ceil[p.ceil.length - 1][1];
-    const lastA = p.atk[p.atk.length - 1][1];
-    const yLbl = (lastC - lastA) > 0.9 ? (yfn(lastC) + yfn(lastA)) / 2 + 3 : yfn(lastC) - 6;
+    const yLbl = (p.lastC - p.lastA) > 0.9 ? (yfn(p.lastC) + yfn(p.lastA)) / 2 + 3 : yfn(p.lastC) - 6;
     svg.appendChild(svgEl("text", {
       x: x1 - 4, y: Math.min(y1 - 6, Math.max(y0 + 11, yLbl)),
       "text-anchor": "end", fill: p.col, "font-size": 10, "font-weight": 700
