@@ -297,7 +297,7 @@
   <div class="sec-head">A. Remaining Headroom Above Ground Across 10 Symmetric Primitives (1990–2026)</div>
   <p class="sec-sub">
     Every primitive is normalized by its own best valid attack reach today (so <strong>0.00 = broken</strong> and every curve starts cleanly at publication with no ∞ spike).
-    Solid lines = peer-reviewed; dashed + hollow circles = 2026 preprints. Lineages pass the baton linearly at succession (<strong>Salsa20 → ChaCha20</strong> in 2008; <strong>BLAKE → BLAKE2s → BLAKE3</strong> in 2012/2020; fallen hashes stop at their break year).
+    Solid lines = peer-reviewed; dashed + hollow circles = 2026 preprints. Lineages pass the baton linearly at succession (<strong>Salsa20 → ChaCha20 → BLAKE → BLAKE2s → BLAKE3</strong>; fallen hashes stop at their break year).
     Hover any point for citation &amp; Time × Memory audit; <strong>click any label (or small multiple below) to hide/show</strong>.
   </p>
 
@@ -471,10 +471,10 @@ const PRIMITIVES = [
 
   // ---- BLAKE LINEAGE (3 distinct primitives linked by designer cuts) ----
   {
-    id: "blake256", name: "BLAKE-256", short: "BLAKE-256 (14 R)", group: "active-hash", color: "#0f766e", dash: "",
-    unit: "rounds", full: 14, pub: 2008, diffStep: 1, endYr: 2012, nextId: "blake2s",
+    id: "blake256", name: "BLAKE", short: "BLAKE-256 (14 R)", group: "active-hash", color: "#0f766e", dash: "",
+    unit: "rounds", full: 14, pub: 2008.8, diffStep: 1, endYr: 2012, nextId: "blake2s",
     events: [
-      { yr: 2008, broken: 0, full: 10, label: "SHA-3 Round 1 submission (10 R)", comp: "—", status: "design", note: "Originally 10 full rounds in 2008." },
+      { yr: 2008.8, broken: 0, full: 10, label: "SHA-3 Round 1 submission (Oct 2008: 10 R)", comp: "—", status: "design", note: "Derived from ChaCha20's ARX quarter-round; originally 10 full rounds." },
       { yr: 2009.5, broken: 2.5, full: 10, label: "Ji–Liang (2009) / Su et al. (SAC 2010)", comp: "Coll. 2^112 (2 R prac.); Pre. 2^241", status: "reviewed", note: "2.5-round collision & compression preimage, tiny M (T × M ≪ BF)." },
       { yr: 2010.5, broken: 2.5, full: 14, label: "SHA-3 Round 3 bump (10 → 14 R)", comp: "≤ 2.5 R unchanged", status: "design", note: "Designers increased BLAKE-256 to 14 rounds (Safety Factor 5.60×)." }
     ]
@@ -506,18 +506,18 @@ const PRIMITIVES = [
   },
   {
     id: "salsa20", name: "Salsa20", short: "Salsa20 (10 DR)", group: "cipher", color: "#6366f1", dash: "5,3",
-    unit: "DR", full: 10, pub: 2005, diffStep: 1, endYr: 2008, nextId: "chacha20",
+    unit: "DR", full: 10, pub: 2005, diffStep: 1, endYr: 2008.1, nextId: "chacha20",
     events: [
       { yr: 2005, broken: 2.5, full: 10, label: "Crowley (2005: 5 single-rounds = 2.5 DR)", comp: "T ≈ 2^165, tiny M", status: "reviewed", note: "Truncated differential key recovery on 5 of 20 single-rounds (4.00×)." },
       { yr: 2006, broken: 3.0, full: 10, label: "Fischer et al. (INDOCRYPT 2006: 6 SR = 3.0 DR)", comp: "T ≈ 2^177, D ≈ 2^16", status: "reviewed", note: "6 single-rounds key recovery (3.33×)." },
-      { yr: 2007, broken: 3.5, full: 10, label: "Tsunoo et al. (2007: 7 SR = 3.5 DR)", comp: "T ≈ 2^190 (later 2^137), low M", status: "reviewed", note: "7 single-rounds key recovery (2.86×). Hands baton to ChaCha20 in 2008; Salsa20/8 fails T × M < 2^256." }
+      { yr: 2007, broken: 3.5, full: 10, label: "Tsunoo et al. (2007: 7 SR = 3.5 DR)", comp: "T ≈ 2^190 (later 2^137), low M", status: "reviewed", note: "7 single-rounds key recovery (2.86×). Hands baton to ChaCha20 in Jan 2008; Salsa20/8 fails T × M < 2^256." }
     ]
   },
   {
-    id: "chacha20", name: "Salsa20 → ChaCha20", short: "ChaCha20 (10 DR)", group: "cipher", color: "#4338ca", dash: "2,2",
-    unit: "DR", full: 10, pub: 2008, diffStep: 1,
+    id: "chacha20", name: "ChaCha20", short: "ChaCha20 (10 DR)", group: "cipher", color: "#4338ca", dash: "2,2",
+    unit: "DR", full: 10, pub: 2008.1, diffStep: 1,
     events: [
-      { yr: 2008, broken: 3.0, full: 10, label: "AFKMR (FSE 2008: 6 SR = 3.0 DR)", comp: "T ≈ 2^139, D ≈ 2^30 (T×M ≈ 2^169)", status: "reviewed", note: "6 single-rounds key recovery (3.33×). 2008 7-round attack failed T × M < 2^256." },
+      { yr: 2008.1, broken: 3.0, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008: 6 SR = 3.0 DR)", comp: "T ≈ 2^139, D ≈ 2^30 (T×M ≈ 2^169)", status: "reviewed", note: "Refined Salsa20; BLAKE adapted its quarter-round in Oct 2008. 2008 7-round attack failed T × M < 2^256." },
       { yr: 2022, broken: 3.5, full: 10, label: "Dey et al. / Miyashita et al. (2022: 7 SR = 3.5 DR)", comp: "T ≈ 2^221.95, D ≈ 2^32.5 (T×M ≈ 2^254.5)", status: "reviewed", note: "First 7-single-round ChaCha20 key recovery passing T × M < 2^256 (2.86×)." }
     ]
   }
@@ -722,16 +722,17 @@ function renderMain() {
   const prims = visiblePrims();
   const byId = Object.fromEntries(prims.map(p => [p.id, p]));
 
-  // Lineage baton-pass gray connectors (BLAKE2s -> BLAKE3; Salsa20 -> ChaCha20)
-  [["blake256", "blake2s"], ["blake2s", "blake3"], ["salsa20", "chacha20"]].forEach(([aId, bId]) => {
+  // Full 5-step ARX lineage baton-pass connectors: Salsa20 -> ChaCha20 -> BLAKE -> BLAKE2s -> BLAKE3
+  [["salsa20", "chacha20", "end"], ["chacha20", "blake256", "start"], ["blake256", "blake2s", "end"], ["blake2s", "blake3", "end"]].forEach(([aId, bId, mode]) => {
     if (byId[aId] && byId[bId] && !isHidden(aId) && !isHidden(bId)) {
       const pA = getSeriesPoints(byId[aId]);
       const pB = getSeriesPoints(byId[bId]);
       if (pA.length && pB.length) {
-        const lastA = pA[pA.length - 1], firstB = pB[0];
+        const ptA = mode === "start" ? pA[0] : pA[pA.length - 1];
+        const ptB = pB[0];
         svg.appendChild(svgEl("line", {
-          x1: xfn(lastA.yr), y1: yfn(lastA.val),
-          x2: xfn(firstB.yr), y2: yfn(firstB.val),
+          x1: xfn(ptA.yr), y1: yfn(ptA.val),
+          x2: xfn(ptB.yr), y2: yfn(ptB.val),
           stroke: "#9ca3af", "stroke-width": 1.4, "stroke-dasharray": "2,2"
         }));
       }
@@ -823,7 +824,7 @@ function renderMain() {
       }
     } else {
       const preNote = last.ev.status === "preprint" ? " (preprint)" : "";
-      const displayName = prim.id === "blake3" ? "BLAKE → BLAKE2s → BLAKE3" : prim.name;
+      const displayName = prim.id === "blake3" ? "Salsa → ChaCha → BLAKE → 2s → 3" : prim.name;
       endLabels.push({
         prim, last, hidden,
         yRaw: yfn(last.val),
@@ -892,12 +893,12 @@ function renderMultiples() {
       gapTxt: "+3.80× headroom"
     },
     {
-      ids: ["blake256", "blake2s", "blake3"],
-      title: "BLAKE → BLAKE2s → BLAKE3 (1× = 2–2.5 R)",
-      sub: "BLAKE3 ceiling 3.50× (2.80×*); attacks flat ≤ 1.00× since 2009",
+      ids: ["salsa20", "chacha20", "blake256", "blake2s", "blake3"],
+      title: "Salsa20 → ChaCha20 → BLAKE → 2s → 3",
+      sub: "Full 21-yr ARX lineage; BLAKE3 ceiling 3.50×, attacks flat ≤ 1.00×",
       col: "#0f766e",
-      ceil: [[2008, 10/2.5], [2010.5, 5.2], [2012, 10/2.5], [2020, 7/2.0], [2026.5, 7/2.0]],
-      atk:  [[2008, 0], [2009.5, 1.0], [2026.5, 1.0]],
+      ceil: [[2005, 10/3.5], [2008.1, 10/3.5], [2008.8, 10/2.5], [2010.5, 5.2], [2012, 10/2.5], [2020, 7/2.0], [2026.5, 7/2.0]],
+      atk:  [[2005, 2.5/3.5], [2006, 3.0/3.5], [2007, 1.0], [2026.5, 1.0]],
       gapTxt: "+2.50× headroom"
     },
     {
