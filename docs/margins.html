@@ -565,8 +565,8 @@ const PRIMITIVES = [
   {
     id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", dash: "4,2", defaultOn: false,
     events: [
-      { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "—", status: "design", note: "Sponge-precursor mill+belt design (16 blank rounds) descended from Panama; direct ancestor of Keccak." },
-      { yr: 2008, broken: 16, full: 16, label: "Fuhr & Leurent (FSE 2009 / 2008, 32-bit); hands baton to Keccak", comp: "T ≈ 2^352 (full 64-bit collision open; superseded by Keccak)", status: "reviewed", note: "Superseded by Keccak (2008); no practical collision on full 64-bit RadioGatún." }
+      { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "—", status: "design", note: "16 blank rounds, descended from Panama; direct ancestor of Keccak." },
+      { yr: 2008, broken: 16, full: 16, label: "Fuhr & Leurent (FSE 2009 / 2008, full 32-bit collision)", comp: "T ≈ 2^11 (32-bit); 2^352 (64-bit)", status: "broken", note: "Full collision on 32-bit RadioGatún (2008); superseded by Keccak." }
     ]
   },
   {
@@ -990,8 +990,9 @@ function renderMain() {
     svg.appendChild(sg);
 
     const last = pts[pts.length - 1];
-    if (prim.family === "fallen") {
-      const brk = pts.find(p => p.ev.status === "broken") || last;
+    const brkPt = pts.find(p => p.ev.status === "broken");
+    if (prim.family === "fallen" || brkPt) {
+      const brk = brkPt || last;
       fallenLabels.push({ prim, col, xRaw: xfn(brk.yr), yr: Math.floor(brk.yr) });
     } else if (!prim.endYr) {
       rightLabels.push({
