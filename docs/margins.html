@@ -1268,8 +1268,39 @@ function renderMultiples() {
     });
   }
 
+  // Combined Keccak lineage card whenever SHA3-256 + TurboSHAKE128 (or ancestors) are checked
+  const keccakChainIds = ["panama", "radiogatun", "sha3", "turboshake128"].filter(id => state.checked.has(id));
+  const hasKeccakCombo = keccakChainIds.length > 1 && state.checked.has("sha3") && state.checked.has("turboshake128");
+  if (hasKeccakCombo) {
+    const ceilSegs = [], atkSegs = [];
+    keccakChainIds.forEach(id => {
+      const pr = PRIMITIVES.find(x => x.id === id);
+      const den = bestAttackToday(pr);
+      const evs = getEvents(pr).filter(e => !(id === "sha3" && e.yr > 2023));
+      if (!evs.length) return;
+      const segEnd = id === "sha3" ? 2023 : (pr.endYr || 2026.5);
+      const cPts = evs.map(e => [e.yr, e.full / den]);
+      cPts.push([segEnd, cPts[cPts.length - 1][1]]);
+      const aPts = evs.map(e => [e.yr, e.broken / den]);
+      aPts.push([segEnd, aPts[aPts.length - 1][1]]);
+      ceilSegs.push(cPts);
+      atkSegs.push(aPts);
+    });
+    const names = keccakChainIds.map(id => PRIMITIVES.find(x => x.id === id).name);
+    cards.push({
+      title: names.join(" → "),
+      sub: "Designer round cut 24 → 12 R (4.80 → 2.40); attacks flat at 1.00 (5 R)",
+      col: "#7e22ce",
+      ceilSegs, atkSegs,
+      lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
+      lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
+      gapTxt: "1.40 headroom"
+    });
+  }
+
   PRIMITIVES.filter(p => state.checked.has(p.id)).forEach(p => {
     if (arxIds.length > 1 && state.checked.has("blake3") && (p.id === "blake3" || (p.endYr && p.nextId && state.checked.has(p.nextId)))) return;
+    if (hasKeccakCombo && keccakChainIds.includes(p.id)) return;
     const evs = getEvents(p);
     if (!evs.length) return;
     const den = bestAttackToday(p);
