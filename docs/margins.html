@@ -547,7 +547,14 @@ const PRIMITIVES = [
     lineageLabel: "← Salsa20",
     events: [
       { yr: 2008.1, broken: 3.0, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008: 6 SR)", comp: "T ≈ 2^139, D ≈ 2^30 (T×M ≈ 2^169)", status: "reviewed", note: "6 single-rounds (3.0 DR) key recovery. 2008 7-round attack failed T × M < 2^256." },
-      { yr: 2022, broken: 3.5, full: 10, label: "Dey et al. / Miyashita et al. (2022: 7 SR)", comp: "T ≈ 2^221.95, D ≈ 2^32.5 (T×M ≈ 2^254.5)", status: "reviewed", note: "First 7-single-round (3.5 DR) ChaCha20 key recovery with T × M < 2^256." }
+      {
+        yr: 2022, broken: 3.5, full: 10, label: "2 independent 7-SR papers (2022)", comp: "Best: T ≈ 2^221.95, D ≈ 2^32.5", status: "reviewed",
+        note: "First 7-single-round (3.5 DR) ChaCha20 key-recovery attacks passing T × M < 2^256.",
+        papers: [
+          { label: "Dey, Garai, Sarkar & Sharma (ToSC 2022)", broken: 3.5, comp: "T ≈ 2^221.95, D ≈ 2^32.5 (T×M ≈ 2^254.5)", status: "reviewed", note: "Improved PNB key recovery on 7 single-rounds (3.5 DR)." },
+          { label: "Miyashita, Ito & Miyaji (2022)", broken: 3.5, comp: "T ≈ 2^224, low D (T×M < 2^256)", status: "reviewed", note: "Independent 7-single-round differential-linear key recovery." }
+        ]
+      }
     ]
   },
   {
@@ -691,10 +698,26 @@ const PRIMITIVES = [
     events: [
       { yr: 2001, broken: 0, full: 64, label: "Published (FIPS 180-2)", comp: "—", status: "design", note: "64 compression steps." },
       { yr: 2006, broken: 18, full: 64, label: "Mendel et al. (FSE 2006)", comp: "Practical, tiny M", status: "reviewed", note: "18-step practical std-IV collision." },
-      { yr: 2008, broken: 24, full: 64, label: "Sanadhya–Sarkar / Nikolić–Biryukov (2008)", comp: "T ≈ 2^28.5, tiny M", status: "reviewed", note: "24-step practical std-IV collision." },
+      {
+        yr: 2008, broken: 24, full: 64, label: "2 independent 24-step papers (2008)", comp: "T ≈ 2^28.5, tiny M", status: "reviewed",
+        note: "Two independent practical 24-step standard-IV collisions in 2008.",
+        papers: [
+          { label: "Sanadhya & Sarkar (ACNS / INDOCRYPT 2008)", broken: 24, comp: "Practical, tiny M", status: "reviewed", note: "24-step practical standard-IV collision." },
+          { label: "Nikolić & Biryukov (FSE 2008)", broken: 24, comp: "T ≈ 2^28.5, tiny M", status: "reviewed", note: "24-step practical standard-IV collision." }
+        ]
+      },
       { yr: 2011, broken: 27, full: 64, label: "Mendel, Nad & Schläffer (ASIACRYPT 2011)", comp: "Practical, tiny M", status: "reviewed", note: "27-step practical std-IV collision." },
-      { yr: 2013, broken: 31, full: 64, label: "Mendel, Nad & Schläffer (EUROCRYPT 2013)", comp: "T ≈ 2^65.5 (31 prac. 2024)", status: "reviewed", note: "31-step std-IV collision." },
-      { yr: 2026, broken: 39, full: 64, label: "Li et al. (38) / Goldzweig (38 exec.) / Gong & Porechna (39)", comp: "38s: 2^104.3 → 53 GPU-hr; 39s: T=2^98.7, M=1 MiB", status: "preprint", note: "2026 preprints: Li et al. (ePrint 2026/1120: 36s practical + first 38s at 2^104.3, negligible M), Goldzweig (ePrint 2026/2913: 38s executed), Gong et al. (ePrint 2026/2867) & Porechna et al. (arXiv:2611.38903: 39s)." }
+      { yr: 2013, broken: 31, full: 64, label: "Mendel, Nad & Schläffer (EUROCRYPT 2013)", comp: "T ≈ 2^65.5 (31 prac. 2024)", status: "reviewed", note: "31-step std-IV collision (executed practically by Li–Liu–Wang in 2024)." },
+      {
+        yr: 2026, broken: 39, full: 64, label: "4 landmark preprints in 2026 (36–39 steps)", comp: "38s: 53 GPU-hr; 39s: T=2^98.7, M=1 MiB", status: "preprint",
+        note: "Four major standard-IV collision papers on SHA-256 in 2026.",
+        papers: [
+          { label: "Li et al. (ePrint 2026/1120 — 36s practical, 38s theoretical)", broken: 38, comp: "T = 2^104.3, negligible M", status: "preprint", note: "36-step practical + first 38-step standard-IV collision on SHA-256." },
+          { label: "Goldzweig (ePrint 2026/2913 — 38 steps executed)", broken: 38, comp: "Executed in 53 GPU-hours, tiny M", status: "preprint", note: "Actual colliding message pair found for 38-step standard-IV SHA-256 (0.67 headroom)." },
+          { label: "Gong et al. (ePrint 2026/2867 — 39 steps)", broken: 39, comp: "T < 2^128, low M", status: "preprint", note: "39-step standard-IV collision on SHA-256." },
+          { label: "Porechna et al. (arXiv:2611.38903 — 39 steps)", broken: 39, comp: "T ≈ 2^98.7, M = 1 MiB (T×M ≪ 2^128)", status: "preprint", note: "39-step standard-IV collision on SHA-256 (0.64 headroom)." }
+        ]
+      }
     ]
   },
 
@@ -931,14 +954,26 @@ function showTT(evt, prim, ev) {
   const hr = headroomAt(prim, ev).toFixed(2);
   const tagCls = ev.status === "preprint" ? "pre" : (ev.status === "broken" ? "brk" : (ev.status === "design" ? "des" : "rev"));
   const tagTxt = ev.status === "preprint" ? "2026 PREPRINT" : (ev.status === "broken" ? "BROKEN" : (ev.status === "design" ? "DESIGN" : "PEER-REVIEWED"));
-  tt.innerHTML = `
-    <div class="tt-head">${prim.name} (${Math.floor(ev.yr)}) <span class="tt-tag ${tagCls}">${tagTxt}</span></div>
-    <div><strong>${ev.label}</strong></div>
-    <div class="tt-meta" style="margin-top:4px;">
-      Reach: <strong>${ev.broken} / ${ev.full} ${prim.unit}</strong> · Headroom: <strong>${hr}</strong><br>
-      Complexity: ${ev.comp}<br>
-      ${ev.note}
-    </div>`;
+  if (ev.papers && ev.papers.length > 1) {
+    const itemsHtml = ev.papers.map((pp, i) => `
+      <div style="margin-top:5px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.14);">
+        <div><strong>${i + 1}. ${pp.label}</strong></div>
+        <div class="tt-meta">Reach: <strong>${pp.broken} / ${ev.full} ${prim.unit}</strong> · ${pp.comp}<br>${pp.note}</div>
+      </div>`).join("");
+    tt.innerHTML = `
+      <div class="tt-head">${prim.name} (${Math.floor(ev.yr)}) <span class="tt-tag ${tagCls}">${ev.papers.length} ATTACKS IN ${Math.floor(ev.yr)}</span></div>
+      <div class="tt-meta">Headroom after ${Math.floor(ev.yr)}: <strong>${hr}</strong> (click dot to jump to all ${ev.papers.length} in ledger)</div>
+      ${itemsHtml}`;
+  } else {
+    tt.innerHTML = `
+      <div class="tt-head">${prim.name} (${Math.floor(ev.yr)}) <span class="tt-tag ${tagCls}">${tagTxt}</span></div>
+      <div><strong>${ev.label}</strong></div>
+      <div class="tt-meta" style="margin-top:4px;">
+        Reach: <strong>${ev.broken} / ${ev.full} ${prim.unit}</strong> · Headroom: <strong>${hr}</strong><br>
+        Complexity: ${ev.comp}<br>
+        ${ev.note}
+      </div>`;
+  }
   tt.style.opacity = 1;
   moveTT(evt);
 }
@@ -1331,11 +1366,38 @@ function renderMain() {
         });
       }
       node.classList.add("tt-target");
+      const hasMulti = p.ev.papers && p.ev.papers.length > 1;
+      // Visual indicator for multiple attacks in the same year: concentric outer ring + tiny ×N badge
+      if (hasMulti) {
+        const mx = xfn(p.yr), my = py;
+        sg.appendChild(svgEl("circle", {
+          cx: mx.toFixed(1), cy: my.toFixed(1), r: 6.4,
+          fill: "none", stroke: "#dc2626", "stroke-width": 1.15, opacity: 0.85,
+          style: "pointer-events:none"
+        }));
+        sg.appendChild(svgEl("text", {
+          x: (mx - 8).toFixed(1), y: (my - 7).toFixed(1), "text-anchor": "end",
+          fill: "#991b1b", "font-size": 8.8, "font-weight": 700,
+          style: "pointer-events:none"
+        }, `×${p.ev.papers.length}`));
+      }
       const onNode = e => { e.stopPropagation(); setHover(prim.id); showTT(e, prim, p.ev); };
       node.addEventListener("mouseenter", onNode);
       node.addEventListener("mousemove", moveTT);
       node.addEventListener("mouseleave", () => { hideTT(); setHover(null); });
-      node.addEventListener("click", onNode);
+      node.addEventListener("click", e => {
+        onNode(e);
+        if (hasMulti) {
+          const targetRow = document.querySelector(`#ledger-table tr[data-key="${prim.id}-${Math.floor(p.ev.yr)}"]`);
+          if (targetRow) {
+            targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+            document.querySelectorAll(`#ledger-table tr[data-key="${prim.id}-${Math.floor(p.ev.yr)}"]`).forEach(r => {
+              r.style.background = "#fef3c7";
+              setTimeout(() => { r.style.background = ""; }, 2200);
+            });
+          }
+        }
+      });
       sg.appendChild(node);
     });
 
@@ -1846,11 +1908,21 @@ function renderLedger() {
   const colors = colorMap();
   const rows = [];
   PRIMITIVES.filter(p => state.checked.has(p.id)).forEach(p => {
-    getEvents(p).forEach(e => rows.push({ p, e }));
+    getEvents(p).forEach(e => {
+      if (e.papers && e.papers.length > 1) {
+        e.papers.forEach(pp => rows.push({
+          p,
+          e: { yr: e.yr, broken: pp.broken, full: e.full, label: pp.label, comp: pp.comp, status: pp.status, note: pp.note }
+        }));
+      } else {
+        rows.push({ p, e });
+      }
+    });
   });
-  rows.sort((a, b) => a.e.yr - b.e.yr);
+  rows.sort((a, b) => a.e.yr - b.e.yr || a.e.broken - b.e.broken);
   rows.forEach(({ p, e }) => {
     const tr = document.createElement("tr");
+    tr.dataset.key = `${p.id}-${Math.floor(e.yr)}`;
     const hr = headroomAt(p, e).toFixed(2);
     const badgeCls = e.status === "preprint" ? "b-pre" : (e.status === "broken" ? "b-brk" : (e.status === "design" ? "b-des" : "b-rev"));
     const badgeTxt = e.status === "preprint" ? "2026 Preprint" : (e.status === "broken" ? "Broken" : (e.status === "design" ? "Design" : "Reviewed"));
