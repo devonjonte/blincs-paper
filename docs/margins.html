@@ -874,6 +874,23 @@ function renderMain() {
   const xfn = yr => x0 + (yr - minYr) / (maxYr - minYr) * (x1 - x0);
   const yfn = v => y1 - (Math.min(v, maxU) / maxU) * (y1 - y0);
 
+  // Subtle shaded band for the NIST SHA-3 competition (Nov 2007 – Oct 2012)
+  const sha3X0 = xfn(2007.85), sha3X1 = xfn(2012.75);
+  svg.appendChild(svgEl("rect", {
+    x: sha3X0.toFixed(1), y: y0, width: (sha3X1 - sha3X0).toFixed(1), height: y1 - y0,
+    fill: "#f1f5f9", opacity: 0.85
+  }));
+  [sha3X0, sha3X1].forEach(sx => {
+    svg.appendChild(svgEl("line", {
+      x1: sx.toFixed(1), y1: y0, x2: sx.toFixed(1), y2: y1,
+      stroke: "#cbd5e1", "stroke-width": 0.85, "stroke-dasharray": "2,3"
+    }));
+  });
+  svg.appendChild(svgEl("text", {
+    x: ((sha3X0 + sha3X1) / 2).toFixed(1), y: y0 + 11, "text-anchor": "middle",
+    fill: "#64748b", "font-size": 9.3, "font-weight": 600
+  }, "SHA-3 comp. (2007–12)"));
+
   // Top horizontal unit label (Tufte style)
   svg.appendChild(svgEl("text", { x: x0, y: 13, fill: "#4b5563", "font-size": 10.8, "font-weight": 600 }, "Headroom (multiples of today's best valid attack; 0 = broken)"));
 
@@ -1328,6 +1345,13 @@ function renderMultiples() {
     card.className = "sm-card";
     card.innerHTML = `<div class="sm-title" style="color:${p.col}">${p.title}</div><div class="sm-sub">${p.sub}</div>`;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}` });
+
+    // Subtle SHA-3 competition band (Nov 2007 – Oct 2012)
+    const sx0 = xfn(2007.85), sx1 = xfn(2012.75);
+    svg.appendChild(svgEl("rect", {
+      x: sx0.toFixed(1), y: y0, width: (sx1 - sx0).toFixed(1), height: y1 - y0,
+      fill: "#f1f5f9", opacity: 0.75
+    }));
 
     [0, 1, 2, 3, 4, 5].forEach(tv => {
       const yy = yfn(tv);
