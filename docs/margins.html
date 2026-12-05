@@ -364,11 +364,8 @@
     </div>
     <svg id="main-chart" class="main-svg" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="chart-foot">
-      <label class="chk">
-        <input type="checkbox" id="chk-preprints" checked>
-        Include 2026 preprints (dashed lines &amp; hollow circles)
-      </label>
-      <span>Open circles mark lineage hand-offs · Click any algorithm or family header below to toggle</span>
+      <span>Dashed 2026 drops &amp; hollow circles = 2026 preprints · Hover or tap any line, drop, or dot for details</span>
+      <span>Click any algorithm or family header below to toggle</span>
     </div>
   </div>
 
@@ -1820,10 +1817,6 @@ function renderAll() {
 }
 
 // Wire controls
-document.getElementById("chk-preprints").addEventListener("change", e => {
-  state.preprints = e.target.checked;
-  renderAll();
-});
 document.getElementById("dir-search").addEventListener("input", e => {
   state.query = e.target.value;
   renderDirectory();
