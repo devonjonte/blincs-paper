@@ -1694,7 +1694,7 @@ function renderMultiples() {
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "2.50 headroom"
+      gapTxt: "2.50× (5/7 R left)"
     });
   }
 
@@ -1722,7 +1722,7 @@ function renderMultiples() {
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "1.86 headroom"
+      gapTxt: "1.86× (6.5/10 DR left)"
     });
   }
 
@@ -1753,7 +1753,7 @@ function renderMultiples() {
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "1.40 headroom"
+      gapTxt: "1.40× (7/12 R left)"
     });
   }
 
@@ -1772,14 +1772,16 @@ function renderMultiples() {
     atk.push([endYr, atk[atk.length - 1][1]]);
     const hr = currentHeadroom(p);
     const brkEv = evs.find(e => e.status === "broken");
+    const lastEv = evs[evs.length - 1];
+    const rem = +(lastEv.full - lastEv.broken).toFixed(1);
     cards.push({
       title: `${p.name} (1.0 = ${den} ${p.unit})`,
-      sub: `Ceiling ${((evs[evs.length - 1].full * w) / den).toFixed(2)}; best attack ${evs[evs.length - 1].broken}/${evs[evs.length - 1].full} ${p.unit}`,
+      sub: `Ceiling ${((lastEv.full * w) / den).toFixed(2)}; best attack ${lastEv.broken}/${lastEv.full} ${p.unit}`,
       col: colors[p.id] || "#4b5563",
       ceilSegs: [ceil], atkSegs: [atk], metaSegs: [{ prim: p, evs }],
       lastC: ceil[ceil.length - 1][1],
       lastA: atk[atk.length - 1][1],
-      gapTxt: hr === 0 ? "0.00 (broken)" : `${hr.toFixed(2)} headroom`,
+      gapTxt: hr === 0 ? "0 (broken)" : `${hr.toFixed(2)}× (${rem}/${lastEv.full} ${p.unit} left)`,
       brokenPt: brkEv ? [brkEv.yr, (brkEv.broken * w) / den] : null
     });
   });
