@@ -818,15 +818,15 @@ function applyHover() {
     const sid = g.dataset.id;
     const isHl = hasCheckedHover && sid === id;
     const dim = hasCheckedHover && !isHl;
-    g.setAttribute("opacity", dim ? "0.20" : "0.96");
+    g.setAttribute("opacity", dim ? "0.78" : "0.98");
     g.querySelectorAll("path.series-line").forEach(p => {
-      p.setAttribute("stroke-width", isHl ? "3.0" : (p.dataset.baseWidth || "2.0"));
+      p.setAttribute("stroke-width", isHl ? "3.2" : (p.dataset.baseWidth || "2.0"));
     });
   });
   document.querySelectorAll("#main-chart .connector-group").forEach(g => {
     const a = g.dataset.a, b = g.dataset.b;
     const dim = hasCheckedHover && id !== a && id !== b;
-    g.setAttribute("opacity", dim ? "0.20" : "0.90");
+    g.setAttribute("opacity", dim ? "0.70" : "0.90");
   });
 
   const ghostLayer = document.getElementById("ghost-layer");
