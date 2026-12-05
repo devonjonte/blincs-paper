@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent pure-Python verifier for BLINCS-128 (PID = 0x5B):
-BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14 (6,080 B signatures).
+BLINCS-BLAKE3-q1e12-128-hc16-f12-7-7-7-7-14 (6,080 B signatures).
 
 Run WITHOUT -O: `python3 -B verify_blincs128_0x5b_math.py`
 Verifies:
@@ -388,7 +388,7 @@ def sqrt_up(x: Fraction, prec: int = 448) -> Fraction:
 
 def main():
     kat = json.load(open("blincs_0x5b_kat.json"))
-    assert kat["suite"] == "BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14"
+    assert kat["suite"] == "BLINCS-BLAKE3-q1e12-128-hc16-f12-7-7-7-7-14"
     assert kat["pid"] == "0x5b"
 
     # 1. HC16 tables + negative rank-2^128 boundary witness

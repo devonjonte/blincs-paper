@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent pure-Python verifier for BLINCS-144 (PID = 0x5C):
-BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14 (8,912 B signatures).
+BLINCS-BLAKE3-q1e12-160-hc16-f14-7-7-7-7-14 (8,912 B signatures).
 
 Run WITHOUT -O: `python3 -B verify_blincs144_0x5c_math.py`
 Verifies:
@@ -357,7 +357,7 @@ def fmt_x100(e: int) -> str:
 
 def main():
     kat = json.load(open("blincs144_0x5c_kat.json"))
-    assert kat["suite"] == "BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14"
+    assert kat["suite"] == "BLINCS-BLAKE3-q1e12-160-hc16-f14-7-7-7-7-14"
     assert kat["pid"] == "0x5c"
 
     # 1. HC16 tables + negative rank-2^160 boundary witness

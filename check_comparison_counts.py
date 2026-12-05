@@ -610,44 +610,45 @@ def main():
     import check_qrom_ledger_0x5c as l5c
     import check_qrom_ledger_0x5d as l5d
 
-    # Exact-rational averaged-ITSR single-user, U=2^40, and overrun (2^41, 2^42, 2^44) floors
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_multi_user(1, 40))) == "131.56"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_multi_user(1 << 40, 40))) == "131.51"
-    assert (fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(1 << 41, Fraction(1, 1 << 42), 70, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(1 << 42, Fraction(1, 1 << 42), 80, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(1 << 44, Fraction(1, 1 << 42), 100, True)))) == ("127.14", "122.00", "108.97")
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_multi_user(1, 40))) == "151.24"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_multi_user(1 << 40, 40))) == "150.85"
-    assert (fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(1 << 41, Fraction(1, 1 << 42), 70, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(1 << 42, Fraction(1, 1 << 42), 80, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(1 << 44, Fraction(1, 1 << 42), 100, True)))) == ("146.28", "140.50", "125.85")
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_multi_user(1, 40))) == "170.61"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_multi_user(1 << 40, 40))) == "168.51"
-    assert (fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(1 << 41, Fraction(1, 1 << 42), 70, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(1 << 42, Fraction(1, 1 << 42), 80, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(1 << 44, Fraction(1, 1 << 42), 100, True)))) == ("165.12", "158.73", "142.51")
+    # Exact-rational averaged-ITSR single-user, U=2^40, and overrun (2x, 4x, 16x of 10^12) floors
+    Q_CAP = 10 ** 12
+    assert fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_multi_user(1, Q_CAP))) == "132.11"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_multi_user(1 << 40, Q_CAP))) == "132.07"
+    assert (fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(2 * Q_CAP, Fraction(1, 1 << 42), 70, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(4 * Q_CAP, Fraction(1, 1 << 42), 80, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(16 * Q_CAP, Fraction(1, 1 << 42), 100, True)))) == ("127.79", "122.75", "109.99")
+    assert fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_multi_user(1, Q_CAP))) == "151.86"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_multi_user(1 << 40, Q_CAP))) == "151.48"
+    assert (fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(2 * Q_CAP, Fraction(1, 1 << 42), 70, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(4 * Q_CAP, Fraction(1, 1 << 42), 80, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(16 * Q_CAP, Fraction(1, 1 << 42), 100, True)))) == ("147.00", "141.35", "127.00")
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_multi_user(1, Q_CAP))) == "171.30"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_multi_user(1 << 40, Q_CAP))) == "169.24"
+    assert (fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(2 * Q_CAP, Fraction(1, 1 << 42), 70, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(4 * Q_CAP, Fraction(1, 1 << 42), 80, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(16 * Q_CAP, Fraction(1, 1 << 42), 100, True)))) == ("165.92", "159.66", "143.79")
 
     # Whole-scheme classical Thm 2 & QROM Thm 5 checks quoted in BLINCS_COMPARISON.tex §1.2
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm2_classical(1 << 64, 1 << 40, 1)[3])) == "62.37"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm2_classical(1 << 124, 1 << 40, 1)[3])) == "2.37"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm5_sharp(1, 40, 1 << 40, 1 << 40, 1))) == "44.94"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm5_sharp(1, 40, 1 << 40, 1 << 60, 1))) == "4.94"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm2_classical(1 << 144, 1 << 40, 17407)[3])) == "7.23"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm2_classical(1 << 150, 1 << 40, 17407)[3])) == "1.23"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1, 40, 1 << 40, 1 << 64, 1))) == "21.23"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1, 40, 1 << 40, 1 << 74, 1))) == "1.23"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1 << 40, 40, 1 << 80, 1 << 40, 1))) == "48.38"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm2_classical(1 << 160, 1 << 40, 17407)[3])) == "10.61"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm2_classical(1 << 170, 1 << 40, 17407)[3])) == "0.61"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, 40, 1 << 40, 1 << 64, 1))) == "40.61"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, 40, 1 << 40, 1 << 80, 1))) == "8.61"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, 40, 1 << 40, 1 << 84, 1))) == "0.61"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1 << 40, 40, 1 << 80, 1 << 40, 1))) == "48.38"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm2_classical(1 << 64, Q_CAP, 1)[3])) == "62.38"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm2_classical(1 << 124, Q_CAP, 1)[3])) == "2.38"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 1))) == "44.95"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 60, 1))) == "4.95"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm2_classical(1 << 144, Q_CAP, 17407)[3])) == "7.85"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm2_classical(1 << 150, Q_CAP, 17407)[3])) == "1.85"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 64, 1))) == "21.85"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 74, 1))) == "1.85"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "48.65"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm2_classical(1 << 160, Q_CAP, 17407)[3])) == "11.30"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm2_classical(1 << 170, Q_CAP, 17407)[3])) == "1.30"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 64, 1))) == "41.30"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 80, 1))) == "9.30"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 84, 1))) == "1.30"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "48.65"
 
     # Poisson average-slot approximations (Table 10 & §1.2)
-    assert abs(fors_avg_slot_poisson(42, 42, 1 << 40, 12, 12) - 131.56) < 0.02
-    assert abs(fors_avg_slot_poisson(42, 42, 1 << 40, 14, 12) - 151.24) < 0.02
-    assert abs(fors_avg_slot_poisson(42, 42, 1 << 40, 16, 12) - 170.62) < 0.02
+    assert abs(fors_avg_slot_poisson(42, 42, Q_CAP, 12, 12) - 132.12) < 0.02
+    assert abs(fors_avg_slot_poisson(42, 42, Q_CAP, 14, 12) - 151.87) < 0.02
+    assert abs(fors_avg_slot_poisson(42, 42, Q_CAP, 16, 12) - 171.31) < 0.02
     assert abs(fors_avg_slot_poisson(66, 66, 1 << 64, 16, 12) - 170.62) < 0.02
     assert abs(fors_avg_slot_poisson(35, 35, 1 << 32, 16, 11) - 159.38) < 0.02
     assert abs(fors_avg_slot_poisson(23, 32, 1 << 21, 18, 10) - 162.76) < 0.02
@@ -789,7 +790,7 @@ def main():
     assert (round(2976 / 1024, 1), round(41952 / 1024)) == (2.9, 41)
 
     # Guessing losses e*(k*q_s + 1) for reducing sm-ow-open back to non-adaptive sm-ow
-    assert abs(math.log2(math.e * (12 * (1 << 40) + 1)) - 45.03) < 0.01
+    assert abs(math.log2(math.e * (12 * (10 ** 12) + 1)) - 44.89) < 0.01
     assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
 
     # Check reported Table 7A/7B measured 0x5B, Bonsai, & SLH-DSA-128s/f ranges using unrounded raw TSV pooled medians

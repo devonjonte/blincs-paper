@@ -289,27 +289,27 @@ typedef struct {
 static void suite_init(Suite *st, int mode) {
     memset(st, 0, sizeof(*st));
     if (mode == 0) {
-        st->suite_name = "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14";
+        st->suite_name = "BLINCS-BLAKE3-q1e12-128-hc16-7-7-7-7-14";
         st->pid = 0x58u; st->nB = 16; st->L = 36; st->S_fix = 169;
         st->k_fors = 15; st->has_kdf_vk = 0; st->has_kj = 1; st->hsub_le48 = 0; st->v_len = 32; st->sig_len = 6720;
     } else if (mode == 1) {
-        st->suite_name = "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14";
+        st->suite_name = "BLINCS-BLAKE3-q1e12-160-hc16-7-7-7-7-14";
         st->pid = 0x59u; st->nB = 20; st->L = 44; st->S_fix = 219;
         st->k_fors = 17; st->has_kdf_vk = 1; st->has_kj = 1; st->hsub_le48 = 0; st->v_len = 40; st->sig_len = 9712;
     } else if (mode == 2) {
-        st->suite_name = "BLINCS-BLAKE3-q40-192-hc16-7-7-7-7-14";
+        st->suite_name = "BLINCS-BLAKE3-q1e12-192-hc16-7-7-7-7-14";
         st->pid = 0x5Au; st->nB = 24; st->L = 52; st->S_fix = 270;
         st->k_fors = 19; st->has_kdf_vk = 1; st->has_kj = 1; st->hsub_le48 = 1; st->v_len = 48; st->sig_len = 13232;
     } else if (mode == 3) {
-        st->suite_name = "BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14";
+        st->suite_name = "BLINCS-BLAKE3-q1e12-128-hc16-f12-7-7-7-7-14";
         st->pid = 0x5Bu; st->nB = 16; st->L = 36; st->S_fix = 169;
         st->k_fors = 12; st->has_kdf_vk = 1; st->has_kj = 0; st->hsub_le48 = 0; st->v_len = 32; st->sig_len = 6080;
     } else if (mode == 4) {
-        st->suite_name = "BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14";
+        st->suite_name = "BLINCS-BLAKE3-q1e12-160-hc16-f14-7-7-7-7-14";
         st->pid = 0x5Cu; st->nB = 20; st->L = 44; st->S_fix = 219;
         st->k_fors = 14; st->has_kdf_vk = 1; st->has_kj = 0; st->hsub_le48 = 0; st->v_len = 40; st->sig_len = 8912;
     } else {
-        st->suite_name = "BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14";
+        st->suite_name = "BLINCS-BLAKE3-q1e12-192-hc16-f16-7-7-7-7-14";
         st->pid = 0x5Du; st->nB = 24; st->L = 52; st->S_fix = 270;
         st->k_fors = 16; st->has_kdf_vk = 1; st->has_kj = 0; st->hsub_le48 = 0; st->v_len = 48; st->sig_len = 12272;
     }

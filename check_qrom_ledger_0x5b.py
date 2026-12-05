@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exact-rational arithmetic upper-enclosure verification for BLINCS-128 (PID = 0x5B):
-BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14 (n = 128 b, w = 16, L = 36, Sigma = 169, FORS 12x2^12).
+BLINCS-BLAKE3-q1e12-128-hc16-f12-7-7-7-7-14 (n = 128 b, w = 16, L = 36, Sigma = 169, FORS 12x2^12).
 
 Certifies in exact Python Fractions (zero floating-point rounding):
   - Section 4.1: exact single-user averaged-ITSR floor A_{1, alpha} and exact cumulative-Poissonization
@@ -168,14 +168,16 @@ def avg_itsr_u1_exact(n_val: int, alpha: F, c: int = 55, indep_trees: bool = Tru
         return total
 
 
+Q_CAP = 10 ** 12
+
+
 @cache
-def avg_itsr_multi_user(U: int, n_exp: int = 40) -> F:
+def avg_itsr_multi_user(U: int, n_val: int = Q_CAP) -> F:
     """100% exact-rational upper bound on E[max_{1<=u<=U} bar_p_u] for i.i.d. uniform slots.
     - U = 1: exact Binomial expectation with independent uniform tree leaves.
     - U >= 2: cumulative Poissonization N'_u ~ Poisson(n + 2^25) with exact Binomial(M, q_{>=r})
       Chernoff upper tails using Pade [1/1] ln(1+d) >= 2d/(2+d) and exp_neg_ub(X).
     """
-    n_val = 1 << n_exp
     if U == 1:
         return avg_itsr_u1_exact(n_val, F(1, M_BINS), c=55, indep_trees=True)
 
@@ -246,7 +248,7 @@ def thm2_classical(qc: int, qs: int, cm: int) -> tuple[F, F, F, F]:
     q0 = qc + 4 + cm
     R1 = 3 + qs * (2 * cm + 3)
     Rpriv = 2 + qs * (1 + cm)
-    A1 = avg_itsr_multi_user(1, 40) if qs == (1 << 40) else avg_itsr_u1_exact(qs, F(1, M_BINS), 55, True)
+    A1 = avg_itsr_multi_user(1, Q_CAP) if qs == Q_CAP else avg_itsr_u1_exact(qs, F(1, M_BINS), 55, True)
     t128 = F(3 * qc + C128 + W128, N)
     tfors = F(qc + 1, 1) * A1
     t256 = F(
@@ -257,13 +259,13 @@ def thm2_classical(qc: int, qs: int, cm: int) -> tuple[F, F, F, F]:
     return t128, tfors, t256, min(F(1), t128 + tfors + t256)
 
 
-def thm5_sharp(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
-    check(1 <= U and 0 <= s <= U * (1 << n_exp) and Q >= 0 and cm >= 1, "caps")
+def thm5_sharp(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
+    check(1 <= U and 0 <= s <= U * n_val and Q >= 0 and cm >= 1, "caps")
     q = Q + 1233 + cm
     q0 = Q + 4 + cm
     R_priv = 2 * U + s * (1 + cm)
     R_res = 3 * U + s * (2 * cm + 3)
-    A_U = avg_itsr_multi_user(U, n_exp)
+    A_U = avg_itsr_multi_user(U, n_val)
     a = F(comb(U, 2), N)
     b = F(comb(R_res, 2) + 2 * U * R_res + s * s * (cm + 2), D)
     L_msg = F(4 * q0 * q0 * (s * (cm + 2) + 3 * U), D)
@@ -272,11 +274,11 @@ def thm5_sharp(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     return min(F(1), a + (sqrt_up(min(F(1), L + b)) + e0) ** 2)
 
 
-def thm5_short(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
+def thm5_short(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
     q = Q + 1233 + cm
     q0 = Q + 4 + cm
     R = 3 * U + s * (2 * cm + 3)
-    A_U = avg_itsr_multi_user(U, n_exp)
+    A_U = avg_itsr_multi_user(U, n_val)
     return min(
         F(1),
         F(comb(U, 2) + 10 * q * q, N)
@@ -285,12 +287,12 @@ def thm5_short(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     )
 
 
-def thm_c1_sharp(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
+def thm_c1_sharp(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
     q = Q + 1233 + cm
     q0 = Q + 4 + cm
     R_priv = 2 * U + s * (1 + cm)
     R_res = 3 * U + s * (2 * cm + 3)
-    A_U = avg_itsr_multi_user(U, n_exp)
+    A_U = avg_itsr_multi_user(U, n_val)
     a = F(comb(U, 2), N)
     b = F(comb(R_res, 2) + 2 * U * R_res + s * s * (cm + 2), D)
     L_msg = F(4 * q0 * q0 * (R_res + 2 * U), D)
@@ -299,11 +301,11 @@ def thm_c1_sharp(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     return min(F(1), a + (sqrt_up(min(F(1), L + b)) + e0) ** 2)
 
 
-def thm_c1_short(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
+def thm_c1_short(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
     q = Q + 1233 + cm
     q0 = Q + 4 + cm
     R = 3 * U + s * (2 * cm + 3)
-    A_U = avg_itsr_multi_user(U, n_exp)
+    A_U = avg_itsr_multi_user(U, n_val)
     # App. C: q0^2 R coefficient is (7/6)*4*(5/3) + 56 = 574/9 < 64
     return min(
         F(1),
@@ -313,7 +315,7 @@ def thm_c1_short(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     )
 
 
-def ai_qrom_single(S_adv: int, n_exp: int, s: int, Q: int, cm: int) -> F:
+def ai_qrom_single(S_adv: int, n_val: int, s: int, Q: int, cm: int) -> F:
     r = max(1, S_adv)
     if r > N // 2:
         raise ValueError(f"r={r} exceeds Theorem D.3 domain N//2={N // 2}")
@@ -321,7 +323,7 @@ def ai_qrom_single(S_adv: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     q0 = Q + 4 + cm
     R_priv = 2 + s * (1 + cm)
     R_res = 3 + s * (2 * cm + 3)
-    A1 = avg_itsr_multi_user(1, n_exp)
+    A1 = avg_itsr_multi_user(1, n_val)
     M_prev = (r - 1) * (q + R_res + 2)
     K_prev = (r - 1) * (q + 9732096 + s * (429224 + 3 * cm))
     delta_seed = F((r - 1) * (q + R_res), N - (r - 1))
@@ -359,79 +361,79 @@ if __name__ == "__main__":
     check(q2_ub == 434894388016971776 and q2_bits == 5859, f"q2 check failed: {q2_ub}, {q2_bits}")
     print(f"Theorem 1 virtual-structure size q_2 < {q2_ub} (~ 2^{fmt_x100(q2_bits)})")
 
-    print("\n=== Section 4.1: Exact-Rational Averaged-ITSR Occupancy Floors ===")
+    print("\n=== Section 4.1: Exact-Rational Averaged-ITSR Occupancy Floors (q_s = 10^12) ===")
     for label, val in [
-        ("U=1, n=2^40, exact i.i.d.",       avg_itsr_multi_user(1, 40)),
-        ("U=2^10, n=2^40, exact cum-Pois",  avg_itsr_multi_user(1 << 10, 40)),
-        ("U=2^20, n=2^40, exact cum-Pois",  avg_itsr_multi_user(1 << 20, 40)),
-        ("U=2^30, n=2^40, exact cum-Pois",  avg_itsr_multi_user(1 << 30, 40)),
-        ("U=2^40, n=2^40, exact cum-Pois",  avg_itsr_multi_user(1 << 40, 40)),
-        ("U=1, n=2^40, alpha=1.01*2^-42 (i.i.d.)", avg_itsr_u1_exact(1 << 40, F(101, 100 * M_BINS), 55, True)),
-        ("U=1, n=2^40, alpha=1.10*2^-42 (i.i.d.)", avg_itsr_u1_exact(1 << 40, F(11, 10 * M_BINS), 55, True)),
-        ("U=1, n=2^40, cond-only alpha=2^-42",     avg_itsr_u1_exact(1 << 40, F(1, M_BINS), 55, False)),
-        ("U=1, n=2^41, exact i.i.d.",       avg_itsr_u1_exact(1 << 41, F(1, M_BINS), 65, True)),
-        ("U=1, n=2^42, exact i.i.d.",       avg_itsr_u1_exact(1 << 42, F(1, M_BINS), 75, True)),
-        ("U=1, n=2^44, exact i.i.d.",       avg_itsr_u1_exact(1 << 44, F(1, M_BINS), 95, True)),
+        ("U=1, n=10^12, exact i.i.d.",       avg_itsr_multi_user(1, Q_CAP)),
+        ("U=2^10, n=10^12, exact cum-Pois",  avg_itsr_multi_user(1 << 10, Q_CAP)),
+        ("U=2^20, n=10^12, exact cum-Pois",  avg_itsr_multi_user(1 << 20, Q_CAP)),
+        ("U=2^30, n=10^12, exact cum-Pois",  avg_itsr_multi_user(1 << 30, Q_CAP)),
+        ("U=2^40, n=10^12, exact cum-Pois",  avg_itsr_multi_user(1 << 40, Q_CAP)),
+        ("U=1, n=10^12, alpha=1.01*2^-42 (i.i.d.)", avg_itsr_u1_exact(Q_CAP, F(101, 100 * M_BINS), 55, True)),
+        ("U=1, n=10^12, alpha=1.10*2^-42 (i.i.d.)", avg_itsr_u1_exact(Q_CAP, F(11, 10 * M_BINS), 55, True)),
+        ("U=1, n=10^12, cond-only alpha=2^-42",     avg_itsr_u1_exact(Q_CAP, F(1, M_BINS), 55, False)),
+        ("U=1, n=2*10^12, exact i.i.d.",     avg_itsr_u1_exact(2 * Q_CAP, F(1, M_BINS), 65, True)),
+        ("U=1, n=4*10^12, exact i.i.d.",     avg_itsr_u1_exact(4 * Q_CAP, F(1, M_BINS), 75, True)),
+        ("U=1, n=16*10^12, exact i.i.d.",    avg_itsr_u1_exact(16 * Q_CAP, F(1, M_BINS), 95, True)),
     ]:
-        print(f"  {label:40s}: {fmt_x100(exact_floor_neg_log2_x100(val))} b")
+        print(f"  {label:42s}: {fmt_x100(exact_floor_neg_log2_x100(val))} b")
 
-    print("\n=== Section 4.3: Theorem 2 Classical Ideal-f_B3 Ledger ===")
+    print("\n=== Section 4.3: Theorem 2 Classical Ideal-f_B3 Ledger (q_s = 10^12) ===")
     for qc_exp, cm in [(64, 1), (64, 17407), (80, 1), (96, 1), (112, 1), (120, 1), (120, 17407), (126, 1), (126, 17407)]:
-        t128, tfors, t256, tot = thm2_classical(1 << qc_exp, 1 << 40, cm)
+        t128, tfors, t256, tot = thm2_classical(1 << qc_exp, Q_CAP, cm)
         print(f"  q_c=2^{qc_exp:3d} cm={cm:5d}: 128b={fmt_prob(t128):>10}  FORS={fmt_prob(tfors):>10}  256b={fmt_prob(t256):>11}  TOT={fmt_prob(tot):>10}")
 
-    print("\n=== Section 5.3 & Appendix C: Theorem 5 & Theorem C.1 QROM Ledger ===")
+    print("\n=== Section 5.3 & Appendix C: Theorem 5 & Theorem C.1 QROM Ledger (n = 10^12) ===")
     cases = [
-        (1, 40, 1 << 40, 0, 1),
-        (1, 40, 1 << 40, 1 << 40, 1),
-        (1, 40, 1 << 40, 1 << 40, 17407),
-        (1, 40, 1 << 40, 1 << 48, 1),
-        (1, 40, 1 << 40, 1 << 60, 1),
-        (1024, 40, 1 << 50, 1 << 40, 1),
-        (1 << 20, 40, 1 << 60, 1 << 40, 1),
-        (1 << 40, 40, 1 << 80, 0, 1),
-        (1 << 40, 40, 1 << 80, 1 << 40, 1),
-        (1 << 40, 40, 1 << 80, 1 << 48, 1),
+        (1, Q_CAP, Q_CAP, 0, 1),
+        (1, Q_CAP, Q_CAP, 1 << 40, 1),
+        (1, Q_CAP, Q_CAP, 1 << 40, 17407),
+        (1, Q_CAP, Q_CAP, 1 << 48, 1),
+        (1, Q_CAP, Q_CAP, 1 << 60, 1),
+        (1024, Q_CAP, 1024 * Q_CAP, 1 << 40, 1),
+        (1 << 20, Q_CAP, (1 << 20) * Q_CAP, 1 << 40, 1),
+        (1 << 40, Q_CAP, (1 << 40) * Q_CAP, 0, 1),
+        (1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1),
+        (1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 48, 1),
     ]
-    for U, n_exp, s, Q, cm in cases:
-        sh, st = thm5_sharp(U, n_exp, s, Q, cm), thm5_short(U, n_exp, s, Q, cm)
+    for U, n_val, s_tot, Q, cm in cases:
+        sh, st = thm5_sharp(U, n_val, s_tot, Q, cm), thm5_short(U, n_val, s_tot, Q, cm)
         check(sh <= st, f"Thm 5 short < sharp at {U},{Q},{cm}")
-        ch, ct = thm_c1_sharp(U, n_exp, s, Q, cm), thm_c1_short(U, n_exp, s, Q, cm)
+        ch, ct = thm_c1_sharp(U, n_val, s_tot, Q, cm), thm_c1_short(U, n_val, s_tot, Q, cm)
         check(ch <= ct, f"Thm C.1 short < sharp at {U},{Q},{cm}")
-        print(f"  U={U:>13} s=2^{s.bit_length()-1:<2} Q={Q:>20} c={cm:>5}  Thm5 {fmt_prob(sh):>11}/{fmt_prob(st):>11}  Corr {fmt_prob(ch):>11}/{fmt_prob(ct):>11}")
+        print(f"  U={U:>13} s={U}*10^12 Q={Q:>20} c={cm:>5}  Thm5 {fmt_prob(sh):>11}/{fmt_prob(st):>11}  Corr {fmt_prob(ch):>11}/{fmt_prob(ct):>11}")
 
-    print("\n=== Appendix D: Theorem D.3 AI-QROM Ledger (U=1, n=s=2^40, Q=2^40, c_max=1) ===")
+    print("\n=== Appendix D: Theorem D.3 AI-QROM Ledger (U=1, n=s=10^12, Q=2^40, c_max=1) ===")
     for S_adv in (1 << 40, 1 << 50, 1 << 60):
-        p = ai_qrom_single(S_adv, 40, 1 << 40, 1 << 40, 1)
+        p = ai_qrom_single(S_adv, Q_CAP, Q_CAP, 1 << 40, 1)
         print(f"  S_adv=2^{S_adv.bit_length()-1:<2}  AI-QROM bound {fmt_prob(p):>11}")
 
     # 1. Exact-rational arithmetic ledger checks against tabulated values in BLINCS_SECURITY_REDUCTION.tex
     check(round_up_sig(F(1 << 300), 256) == F(1 << 300), "round_up_sig shift < 0")
     check(avg_itsr_u1_exact(5, F(1, M_BINS), 55, True) > 0, "small-n avg_itsr_u1_exact")
     e = exact_floor_neg_log2_x100
-    n40 = 1 << 40
-    check([e(avg_itsr_multi_user(1 << u, 40)) for u in (0, 10, 20, 30, 40)] == [13156, 13154, 13154, 13153, 13151], "§4.1 multi-user floors")
-    check(e(avg_itsr_u1_exact(n40, F(1, M_BINS), 55, False)) == 13126, "§4.1 cond-only floor")
-    check([e(avg_itsr_u1_exact(n40, a)) for a in (F(101, 100 * M_BINS), F(11, 10 * M_BINS))] == [13150, 13099], "§4.1 alpha sensitivity")
-    check([e(avg_itsr_u1_exact(1 << i, F(1, M_BINS), c)) for i, c in ((41, 65), (42, 75), (44, 95))] == [12714, 12200, 10897], "§4.1 overuse")
-    check((avg_itsr_multi_user(1 << 40, 40) / avg_itsr_multi_user(1, 40)) ** 100 < (1 << 5), "strict < 0.05-bit multi-user degradation")
+    check([e(avg_itsr_multi_user(1 << u, Q_CAP)) for u in (0, 10, 20, 30, 40)] == [13211, 13210, 13210, 13209, 13207], "§4.1 multi-user floors")
+    check(e(avg_itsr_u1_exact(Q_CAP, F(1, M_BINS), 55, False)) == 13184, "§4.1 cond-only floor")
+    check([e(avg_itsr_u1_exact(Q_CAP, a)) for a in (F(101, 100 * M_BINS), F(11, 10 * M_BINS))] == [13205, 13155], "§4.1 alpha sensitivity")
+    check([e(avg_itsr_u1_exact(mult * Q_CAP, F(1, M_BINS), c)) for mult, c in ((2, 65), (4, 75), (16, 95))] == [12779, 12275, 10999], "§4.1 overuse")
+    check((avg_itsr_multi_user(1 << 40, Q_CAP) / avg_itsr_multi_user(1, Q_CAP)) ** 100 < (1 << 5), "strict < 0.05-bit multi-user degradation")
     for qc_e, cm, exp_t in [
-        (64, 1, (6241, 6756, 14883, 6237)), (64, 17407, (6241, 6756, 13632, 6237)),
-        (80, 1, (4641, 5156, 13283, 4637)), (96, 1, (3041, 3556, 11683, 3037)),
-        (112, 1, (1441, 1956, 10083, 1437)), (120, 1, (641, 1156, 9283, 637)),
-        (120, 17407, (641, 1156, 8032, 637)), (126, 1, (41, 556, 8683, 37)),
-        (126, 17407, (41, 556, 7432, 37)),
+        (64, 1, (6241, 6811, 14896, 6238)), (64, 17407, (6241, 6811, 13646, 6238)),
+        (80, 1, (4641, 5211, 13296, 4638)), (96, 1, (3041, 3611, 11696, 3038)),
+        (112, 1, (1441, 2011, 10096, 1438)), (120, 1, (641, 1211, 9296, 638)),
+        (120, 17407, (641, 1211, 8046, 638)), (126, 1, (41, 611, 8696, 38)),
+        (126, 17407, (41, 611, 7446, 38)),
     ]:
-        check(tuple(map(e, thm2_classical(1 << qc_e, n40, cm))) == exp_t, f"Thm 2 row {qc_e},{cm}")
-    for u_e, s_e, Q_v, cm, exp_q in [
-        (0, 40, 0, 1, (10438, 10407)), (0, 40, 1 << 40, 1, (4494, 4461)),
-        (0, 40, 1 << 40, 17407, (4494, 4461)), (0, 40, 1 << 48, 1, (2894, 2861)),
-        (0, 40, 1 << 60, 1, (494, 461)), (10, 50, 1 << 40, 1, (4493, 4461)),
-        (20, 60, 1 << 40, 1, (4493, 4461)), (40, 80, 0, 1, (4900, 4900)),
-        (40, 80, 1 << 40, 1, (4412, 4356)), (40, 80, 1 << 48, 1, (2888, 2861)),
+        check(tuple(map(e, thm2_classical(1 << qc_e, Q_CAP, cm))) == exp_t, f"Thm 2 row {qc_e},{cm}")
+    for u_e, Q_v, cm, exp_q in [
+        (0, 0, 1, (10440, 10409)), (0, 1 << 40, 1, (4495, 4463)),
+        (0, 1 << 40, 17407, (4495, 4463)), (0, 1 << 48, 1, (2895, 2863)),
+        (0, 1 << 60, 1, (495, 463)), (10, 1 << 40, 1, (4495, 4463)),
+        (20, 1 << 40, 1, (4495, 4463)), (40, 0, 1, (4900, 4900)),
+        (40, 1 << 40, 1, (4419, 4370)), (40, 1 << 48, 1, (2890, 2863)),
     ]:
+        U_v = 1 << u_e
         for sh_fn, st_fn in ((thm5_sharp, thm5_short), (thm_c1_sharp, thm_c1_short)):
-            check((e(sh_fn(1 << u_e, 40, 1 << s_e, Q_v, cm)), e(st_fn(1 << u_e, 40, 1 << s_e, Q_v, cm))) == exp_q, f"Thm5/C1 {u_e},{Q_v},{cm}")
-    check([e(ai_qrom_single(1 << i, 40, n40, 1 << 40, 1)) for i in (40, 50, 60)] == [2827, 1827, 827], "Thm D.3 AI-QROM")
+            check((e(sh_fn(U_v, Q_CAP, U_v * Q_CAP, Q_v, cm)), e(st_fn(U_v, Q_CAP, U_v * Q_CAP, Q_v, cm))) == exp_q, f"Thm5/C1 {u_e},{Q_v},{cm}")
+    check([e(ai_qrom_single(1 << i, Q_CAP, Q_CAP, 1 << 40, 1)) for i in (40, 50, 60)] == [2841, 1841, 841], "Thm D.3 AI-QROM")
 
-    print("\nALL BLINCS-128 (PID = 0x5B) EXACT-RATIONAL SECURITY CERTIFICATES & TABLE REGRESSIONS PASSED.")
+    print("\nALL BLINCS-128 (PID = 0x5B, q_s = 10^12) EXACT-RATIONAL SECURITY CERTIFICATES & TABLE REGRESSIONS PASSED.")
