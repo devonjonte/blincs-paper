@@ -907,13 +907,27 @@ function showTT(evt, prim, ev) {
   tt.style.opacity = 1;
   moveTT(evt);
 }
+function showCustomTT(evt, head, tagCls, tagTxt, subtitle, bodyHtml) {
+  tt.innerHTML = `
+    <div class="tt-head">${head} <span class="tt-tag ${tagCls}">${tagTxt}</span></div>
+    <div><strong>${subtitle}</strong></div>
+    <div class="tt-meta" style="margin-top:4px;">${bodyHtml}</div>`;
+  tt.style.opacity = 1;
+  moveTT(evt);
+}
 function moveTT(evt) {
-  const x = Math.min(window.innerWidth - 355, evt.clientX + 14);
-  const y = Math.min(window.innerHeight - 155, evt.clientY + 14);
+  const cx = evt.clientX ?? (evt.touches && evt.touches[0] ? evt.touches[0].clientX : 120);
+  const cy = evt.clientY ?? (evt.touches && evt.touches[0] ? evt.touches[0].clientY : 120);
+  const x = Math.min(window.innerWidth - 355, cx + 14);
+  const y = Math.min(window.innerHeight - 155, cy + 14);
   tt.style.left = Math.max(8, x) + "px";
   tt.style.top = Math.max(8, y) + "px";
 }
 function hideTT() { tt.style.opacity = 0; }
+// Dismiss tooltip on mobile when tapping outside an interactive SVG target
+document.addEventListener("click", e => {
+  if (!e.target.closest || !e.target.closest("#main-chart .tt-target")) hideTT();
+});
 
 function svgEl(tag, attrs = {}, text = null) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -1048,15 +1062,49 @@ function renderMain() {
         const ptA = mode === "start" ? pA[0] : (mode === "atB" ? { yr: ptB.yr, val: valAtYr(pA, ptB.yr) } : pA[pA.length - 1]);
         const cg = svgEl("g", { class: "connector-group", opacity: "0.90" });
         cg.dataset.a = aId; cg.dataset.b = bId;
+        const pObjA = byId[aId], pObjB = byId[bId];
+        const isCut = pObjB.full < pObjA.full && pObjA.unit === pObjB.unit;
+        const x1c = xfn(ptA.yr).toFixed(1), y1c = yfn(ptA.val).toFixed(1);
+        const x2c = xfn(ptB.yr).toFixed(1), y2c = yfn(ptB.val).toFixed(1);
+        const cHit = svgEl("line", {
+          x1: x1c, y1: y1c, x2: x2c, y2: y2c,
+          stroke: "transparent", "stroke-width": 14, class: "tt-target", style: "cursor:pointer"
+        });
+        const showConnTT = e => {
+          e.stopPropagation();
+          showCustomTT(
+            e,
+            `${pObjA.name} → ${pObjB.name} (${Math.floor(ptB.yr)})`,
+            "des",
+            isCut ? "DESIGNER ROUND CUT" : "LINEAGE HAND-OFF",
+            isCut
+              ? `Intentional round reduction: ${pObjA.full} ${pObjA.unit} → ${pObjB.full} ${pObjB.unit}`
+              : `Successor primitive introduced (${pObjB.full} ${pObjB.unit})`,
+            isCut
+              ? `Headroom changed from ${ptA.val.toFixed(2)} to ${ptB.val.toFixed(2)} because the designers chose fewer rounds for ${pObjB.name}, not because of a new attack.`
+              : `${pObjB.name} descends from ${pObjA.name} (${ptA.val.toFixed(2)} → ${ptB.val.toFixed(2)} headroom).`
+          );
+        };
+        cHit.addEventListener("mouseenter", showConnTT);
+        cHit.addEventListener("mousemove", moveTT);
+        cHit.addEventListener("mouseleave", hideTT);
+        cHit.addEventListener("click", showConnTT);
+        cg.appendChild(cHit);
+
         cg.appendChild(svgEl("line", {
-          x1: xfn(ptA.yr), y1: yfn(ptA.val),
-          x2: xfn(ptB.yr), y2: yfn(ptB.val),
-          stroke: "#9ca3af", "stroke-width": 1.2, "stroke-dasharray": "2,2"
+          x1: x1c, y1: y1c, x2: x2c, y2: y2c,
+          stroke: "#9ca3af", "stroke-width": 1.2, "stroke-dasharray": "2,2",
+          style: "pointer-events:none"
         }));
-        cg.appendChild(svgEl("circle", {
-          cx: xfn(ptB.yr).toFixed(1), cy: yfn(ptB.val).toFixed(1), r: 3.4,
-          fill: "#fffffe", stroke: "#6b7280", "stroke-width": 1.3
-        }));
+        const cDot = svgEl("circle", {
+          cx: x2c, cy: y2c, r: 3.4, class: "tt-target",
+          fill: "#fffffe", stroke: "#6b7280", "stroke-width": 1.3, style: "cursor:pointer"
+        });
+        cDot.addEventListener("mouseenter", showConnTT);
+        cDot.addEventListener("mousemove", moveTT);
+        cDot.addEventListener("mouseleave", hideTT);
+        cDot.addEventListener("click", showConnTT);
+        cg.appendChild(cDot);
         svg.appendChild(cg);
       }
     }
@@ -1094,17 +1142,18 @@ function renderMain() {
       const dFull = `M ${xA} ${yA} L ${xB} ${yA} L ${xB} ${yB}`;
       const dHoriz = `M ${xA} ${yA} L ${xB} ${yA}`;
 
-      // Generous invisible 10px hit target so hovering any line shows the algorithm tooltip cleanly
+      // Generous invisible 10px hit target on horizontal run so hovering/tapping any line shows its tooltip
       const hit = svgEl("path", {
-        d: dFull, fill: "none", stroke: "transparent", "stroke-width": "10",
-        style: "cursor:pointer"
+        d: dHoriz, fill: "none", stroke: "transparent", "stroke-width": "10",
+        class: "tt-target", style: "cursor:pointer"
       });
       const segEv = prev.ev;
-      const onEnter = e => { setHover(prim.id); showTT(e, prim, segEv); };
+      const onEnter = e => { e.stopPropagation(); setHover(prim.id); showTT(e, prim, segEv); };
       const onLeave = () => { hideTT(); setHover(null); };
       hit.addEventListener("mouseenter", onEnter);
       hit.addEventListener("mousemove", moveTT);
       hit.addEventListener("mouseleave", onLeave);
+      hit.addEventListener("click", onEnter);
       sg.appendChild(hit);
 
       // Horizontal run: carries the primitive's own family hue & generation style
@@ -1118,9 +1167,35 @@ function renderMain() {
 
       // Vertical edge: carries the CAUSE!
       // Attack drop (val decreased on same primitive) -> SOLID CRIMSON (#dc2626)
-      // Design increase (e.g. SHA-3 round bump 10->14 R or 18->24 R) -> thin dotted grey
+      // Design change (e.g. SHA-3 round bump 10->14 R or 18->24 R) -> thin dotted grey
       if (Math.abs(cur.val - prev.val) > 1e-4) {
         const isAttackDrop = cur.val < prev.val && cur.ev.status !== "design";
+        const vHit = svgEl("line", {
+          x1: xB, y1: yA, x2: xB, y2: yB,
+          stroke: "transparent", "stroke-width": "14", class: "tt-target", style: "cursor:pointer"
+        });
+        const onVert = e => {
+          e.stopPropagation();
+          setHover(prim.id);
+          if (isAttackDrop) {
+            showCustomTT(
+              e,
+              `${prim.name} (${Math.floor(cur.yr)})`,
+              cur.ev.status === "broken" ? "brk" : (cur.ev.status === "preprint" ? "pre" : "rev"),
+              cur.ev.status === "broken" ? "BROKEN" : "NEW ATTACK",
+              cur.ev.label,
+              `Headroom dropped from <strong>${prev.val.toFixed(2)}</strong> → <strong>${cur.val.toFixed(2)}</strong> (${prev.ev.broken} → ${cur.ev.broken} of ${cur.ev.full} ${prim.unit} broken).<br>Complexity: ${cur.ev.comp}<br>${cur.ev.note}`
+            );
+          } else {
+            showTT(e, prim, cur.ev);
+          }
+        };
+        vHit.addEventListener("mouseenter", onVert);
+        vHit.addEventListener("mousemove", moveTT);
+        vHit.addEventListener("mouseleave", onLeave);
+        vHit.addEventListener("click", onVert);
+        sg.appendChild(vHit);
+
         const vPath = svgEl("path", {
           d: `M ${xB} ${yA} L ${xB} ${yB}`, fill: "none",
           stroke: isAttackDrop ? "#dc2626" : "#9ca3af",
@@ -1168,9 +1243,12 @@ function renderMain() {
           style: "cursor:pointer"
         });
       }
-      node.addEventListener("mouseenter", e => { setHover(prim.id); showTT(e, prim, p.ev); });
+      node.classList.add("tt-target");
+      const onNode = e => { e.stopPropagation(); setHover(prim.id); showTT(e, prim, p.ev); };
+      node.addEventListener("mouseenter", onNode);
       node.addEventListener("mousemove", moveTT);
       node.addEventListener("mouseleave", () => { hideTT(); setHover(null); });
+      node.addEventListener("click", onNode);
       sg.appendChild(node);
     });
 
