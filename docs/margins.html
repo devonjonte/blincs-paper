@@ -355,13 +355,6 @@
   </p>
 
   <div class="chart-section">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-      <span style="font-family:Georgia,serif; font-size:15px; font-weight:600;" id="panel-a-title">A. Combined Timeline (Headroom Above 0)</span>
-      <div class="view-seg" id="view-a-seg">
-        <button data-val="headroom" class="active" type="button">Headroom (don’t hit floor)</button>
-        <button data-val="ceilatk" type="button">Ceiling vs. Attack (don’t hit ceiling)</button>
-      </div>
-    </div>
     <svg id="main-chart" class="main-svg" viewBox="0 0 1040 452" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="chart-foot">
       <span>Dashed 2026 drops &amp; hollow circles = 2026 preprints · Hover or tap any line, drop, or dot for details</span>
@@ -1048,10 +1041,7 @@ function renderMain() {
     fill: "#64748b", "font-size": 9.5, "font-weight": 600
   }, "SHA-3 comp. (2007–12)"));
 
-  const isCeilA = state.viewA === "ceilatk";
-  document.getElementById("panel-a-title").textContent = isCeilA
-    ? "A. Combined Timeline (Ceiling vs. Attack Reach)"
-    : "A. Combined Timeline (Headroom Above 0)";
+  const isCeilA = false;
 
   // Top horizontal unit label (Tufte style) + minimal 2-item key (no box) + right-gutter column header
   svg.appendChild(svgEl("text", { x: x0, y: 13, fill: "#4b5563", "font-size": 10.8, "font-weight": 600 },
@@ -1922,14 +1912,6 @@ document.getElementById("btn-all").addEventListener("click", () => {
 document.getElementById("btn-none").addEventListener("click", () => {
   state.checked = new Set();
   renderAll();
-});
-document.querySelectorAll("#view-a-seg button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#view-a-seg button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.viewA = btn.dataset.val;
-    renderMain();
-  });
 });
 document.querySelectorAll("#view-b-seg button").forEach(btn => {
   btn.addEventListener("click", () => {
