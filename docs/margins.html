@@ -1694,7 +1694,7 @@ function renderMultiples() {
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "2.50× (5/7 R left)"
+      gapTxt: "2.50×"
     });
   }
 
@@ -1722,7 +1722,7 @@ function renderMultiples() {
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "1.86× (6.5/10 DR left)"
+      gapTxt: "1.86×"
     });
   }
 
@@ -1753,7 +1753,7 @@ function renderMultiples() {
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "1.40× (7/12 R left)"
+      gapTxt: "1.40×"
     });
   }
 
@@ -1781,7 +1781,7 @@ function renderMultiples() {
       ceilSegs: [ceil], atkSegs: [atk], metaSegs: [{ prim: p, evs }],
       lastC: ceil[ceil.length - 1][1],
       lastA: atk[atk.length - 1][1],
-      gapTxt: hr === 0 ? "0 (broken)" : `${hr.toFixed(2)}× (${rem}/${lastEv.full} ${p.unit} left)`,
+      gapTxt: hr === 0 ? "0 (broken)" : `${hr.toFixed(2)}×`,
       brokenPt: brkEv ? [brkEv.yr, (brkEv.broken * w) / den] : null
     });
   });
