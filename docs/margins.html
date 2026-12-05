@@ -534,10 +534,29 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "turboshake128", name: "TurboSHAKE128", family: "hash", unit: "R", full: 12, pub: 2023, defaultOn: false,
-    lineageLabel: "← Keccak (12 R)",
+    id: "shake128", name: "SHAKE128", family: "hash", unit: "R", full: 24, pub: 2015, defaultOn: false,
     events: [
-      { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., 2023; RFC 9861 in 2025; K12 in 2016)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak collision reach shown as reference benchmark." }
+      { yr: 2015, broken: 4, full: 24, label: "Published (NIST FIPS 202, 24 R Keccak-f[1600])", comp: "4 R inherited from Keccak", status: "design", note: "24-round Keccak[r=1344, c=256] XOF." },
+      { yr: 2017, broken: 5, full: 24, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round Keccak collision benchmark (19 rounds unbroken; 3.80 headroom)." }
+    ]
+  },
+  {
+    id: "k12", name: "KangarooTwelve", family: "hash", unit: "R", full: 12, pub: 2016, defaultOn: false,
+    events: [
+      { yr: 2016, broken: 4, full: 12, label: "Published (Bertoni et al., ePrint 2016/770; ACNS 2018)", comp: "4 R reduced-Keccak benchmark", status: "design", note: "12-round tree-mode Keccak-p[1600,12] XOF." },
+      { yr: 2017, broken: 5, full: 12, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round reduced-Keccak collision benchmark (7 rounds unbroken; 1.40 headroom)." }
+    ]
+  },
+  {
+    id: "turboshake128", name: "TurboSHAKE128", family: "hash", unit: "R", full: 12, pub: 2023, defaultOn: false,
+    events: [
+      { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2023/342; RFC 9861 in 2025)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak collision reach shown as reference benchmark." }
+    ]
+  },
+  {
+    id: "minishake128", name: "MiniSHAKE128", family: "hash", unit: "R", full: 12, pub: 2026, defaultOn: false,
+    events: [
+      { yr: 2026, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2026/2363)", comp: "5 R valid collision (T×M < 2^128)", status: "design", note: "12-round Keccak-p[800,12] XOF (reduced from 22 nominal rounds for b=800; 6-round estimates fail T×M < 2^128)." }
     ]
   },
   {
