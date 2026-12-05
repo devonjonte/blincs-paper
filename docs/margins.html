@@ -353,7 +353,8 @@
       </div>
       <div class="dir-sort">
         <span>Sort:</span>
-        <button data-sort="headroom" class="active" type="button">Headroom</button>
+        <button data-sort="year" class="active" type="button">Newest</button>
+        <button data-sort="headroom" type="button">Headroom</button>
         <button data-sort="name" type="button">Name</button>
       </div>
     </div>
@@ -551,7 +552,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "turboshake128", name: "TurboSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2023, defaultOn: false,
+    id: "turboshake128", name: "TurboSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2023, defaultOn: true,
     events: [
       { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2023/342; RFC 9861 in 2025)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak collision reach shown as reference benchmark." }
     ]
@@ -708,14 +709,14 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "sha0", name: "SHA-0", family: "fallen", unit: "st", full: 80, pub: 1993, endYr: 1998, dash: "4,3", defaultOn: false,
+    id: "sha0", name: "SHA-0", family: "fallen", unit: "st", full: 80, pub: 1993, endYr: 1998, dash: "4,3", defaultOn: true,
     events: [
       { yr: 1993, broken: 0, full: 80, label: "Published (FIPS 180)", comp: "—", status: "design", note: "80 steps (withdrawn for SHA-1)." },
       { yr: 1998, broken: 80, full: 80, label: "Chabaud & Joux (CRYPTO 1998)", comp: "T ≈ 2^61 (2004 practical: 2^39)", status: "broken", note: "Full 80-step theoretical collision (1998); executed practically by Joux et al. in 2004." }
     ]
   },
   {
-    id: "haval", name: "HAVAL-256-3", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004, dash: "4,3", defaultOn: false,
+    id: "haval", name: "HAVAL-256-3", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004, dash: "4,3", defaultOn: true,
     events: [
       { yr: 1992, broken: 0, full: 96, label: "Published (Zheng, Pieprzyk, Seberry)", comp: "—", status: "design", note: "96 steps (3-pass variant)." },
       { yr: 2004, broken: 96, full: 96, label: "Wang et al. (CRYPTO 2004)", comp: "Practical (~2^7)", status: "broken", note: "Full 96-step practical collision." }
@@ -735,8 +736,7 @@ const state = {
   preprints: true,
   checked: new Set(PRIMITIVES.filter(p => p.defaultOn).map(p => p.id)),
   query: "",
-  sortBy: "family", // "family" | "headroom" | "name"
-  sortAsc: false,
+  sortBy: "year", // "year" (newest first) | "headroom" | "name"
   hoverId: null
 };
 
@@ -1147,7 +1147,8 @@ function renderDirectory() {
   FAMILIES.forEach(fam => {
     const items = PRIMITIVES.filter(p => p.family === fam.id && matches(p)).sort((a, b) => {
       if (state.sortBy === "name") return a.name.localeCompare(b.name);
-      return currentHeadroom(b) - currentHeadroom(a);
+      if (state.sortBy === "headroom") return currentHeadroom(b) - currentHeadroom(a) || b.pub - a.pub;
+      return b.pub - a.pub || currentHeadroom(b) - currentHeadroom(a);
     });
     if (!items.length) return;
 
