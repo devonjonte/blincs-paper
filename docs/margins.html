@@ -637,7 +637,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "aes128", name: "AES-128", family: "cipher", unit: "R", full: 10, pub: 1998, dash: "2,3", defaultOn: true,
+    id: "aes128", name: "AES-128", family: "cipher", unit: "R", full: 10, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 10, label: "Rijndael published (FIPS 197 in 2001)", comp: "—", status: "design", note: "10 rounds for 128-bit key." },
       { yr: 2000, broken: 6, full: 10, label: "Ferguson et al. (FSE 2000, Square/Integral)", comp: "T ≈ 2^44, M ≈ 2^32 (T×M ≈ 2^76)", status: "reviewed", note: "6-round single-key recovery; 7-round attacks fail T × M < 2^128." }
