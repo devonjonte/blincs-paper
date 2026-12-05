@@ -1055,8 +1055,24 @@ function renderMain() {
 
   const checkedPrims = PRIMITIVES.filter(p => state.checked.has(p.id));
   const minPub = checkedPrims.length ? Math.min(...checkedPrims.map(p => p.pub)) : 1990;
-  const W = 1040, H = 452;
-  const x0 = 58, x1 = 845, y0 = 36, y1 = 386;
+  const activeCount = checkedPrims.filter(p => {
+    const evs = getEvents(p);
+    return p.family !== "fallen" && !evs.some(e => e.status === "broken") && !p.endYr;
+  }).length;
+  const fallenCount = checkedPrims.filter(p => {
+    const evs = getEvents(p);
+    return p.family === "fallen" || evs.some(e => e.status === "broken");
+  }).length;
+
+  const rightPitch = activeCount > 20 ? 14.0 : 15.5;
+  const plotH = Math.max(350, activeCount * rightPitch + 18);
+  const fallenRows = fallenCount <= 6 ? 1 : Math.ceil(fallenCount / 5);
+  const bottomPad = fallenCount <= 6 ? 66 : (34 + fallenRows * 16 + 12);
+
+  const W = 1040;
+  const x0 = 58, x1 = 845, y0 = 36, y1 = y0 + plotH;
+  const H = y1 + bottomPad;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const minYr = minPub < 1990 ? 1975 : 1990, maxYr = 2027.2;
   const maxU = 5.0;
   const xfn = yr => x0 + (yr - minYr) / (maxYr - minYr) * (x1 - x0);
@@ -1121,8 +1137,8 @@ function renderMain() {
     }, isCeilA ? (v === 1 ? "1.0 atk" : `${v}.0`) : (v === 0 ? "0 broken" : `${v}.0`)));
   });
 
-  // Year ticks below baseline strip (y = y1 + 32)
-  const yAxis = y1 + 32;
+  // Year ticks (if <= 6 fallen labels, sit below single-row baseline strip; if > 6, sit cleanly right under 0 with multi-row fallen index below)
+  const yAxis = fallenCount <= 6 ? (y1 + 32) : (y1 + 8);
   svg.appendChild(svgEl("line", { x1: x0, y1: yAxis, x2: x1, y2: yAxis, stroke: "#d1d5db", "stroke-width": 0.9 }));
   for (let yr = minYr; yr <= 2025; yr += 5) {
     const xx = xfn(yr);
@@ -1420,22 +1436,24 @@ function renderMain() {
     }
   });
 
-  // 1. RIGHT GUTTER (live curves): collision-free 1-D vertical solver (15.5px min pitch)
-  rightLabels.sort((a, b) => a.yRaw - b.yRaw);
-  const minPitch = 15.5;
-  for (let pass = 0; pass < 16; pass++) {
-    for (let i = 1; i < rightLabels.length; i++) {
-      const diff = rightLabels[i].yPos - rightLabels[i - 1].yPos;
-      if (diff < minPitch) {
-        const shift = (minPitch - diff) / 2;
-        rightLabels[i - 1].yPos -= shift;
-        rightLabels[i].yPos += shift;
-      }
+  // 1. RIGHT GUTTER (live curves): exact monotonic non-overlapping vertical solver (guaranteed zero overlap!)
+  rightLabels.sort((a, b) => a.yRaw - b.yRaw || a.prim.name.localeCompare(b.prim.name));
+  const minY = y0 + 8, maxY = y1 - 6;
+  // Forward sweep: enforce minimum pitch top-down
+  for (let i = 0; i < rightLabels.length; i++) {
+    const lo = i === 0 ? minY : rightLabels[i - 1].yPos + rightPitch;
+    rightLabels[i].yPos = Math.max(rightLabels[i].yRaw, lo);
+  }
+  // Backward sweep: pull back inside maxY while preserving exact minimum pitch
+  if (rightLabels.length && rightLabels[rightLabels.length - 1].yPos > maxY) {
+    rightLabels[rightLabels.length - 1].yPos = maxY;
+    for (let i = rightLabels.length - 2; i >= 0; i--) {
+      rightLabels[i].yPos = Math.min(rightLabels[i].yPos, rightLabels[i + 1].yPos - rightPitch);
     }
-    rightLabels.forEach(l => { l.yPos = Math.max(y0 + 8, Math.min(y1 - 6, l.yPos)); });
   }
   const lx = x1 + 18;
-  rightLabels.slice(0, 26).forEach(l => {
+  const rFont = activeCount > 20 ? 10.4 : 11.2;
+  rightLabels.forEach(l => {
     const g = svgEl("g", { class: "series-group", opacity: "0.96", style: "cursor:pointer" });
     g.dataset.id = l.prim.id;
     g.appendChild(svgEl("path", {
@@ -1444,51 +1462,74 @@ function renderMain() {
     }));
     g.appendChild(svgEl("text", {
       x: lx, y: (l.yPos + 3.5).toFixed(1),
-      fill: l.col, "font-size": 11.2, "font-weight": 600
+      fill: l.col, "font-size": rFont, "font-weight": 600
     }, l.prim.name));
     g.appendChild(svgEl("text", {
       x: W - 4, y: (l.yPos + 3.5).toFixed(1), "text-anchor": "end",
-      fill: "#4b5563", "font-size": 10.8, "font-variant-numeric": "tabular-nums"
+      fill: "#4b5563", "font-size": rFont - 0.4, "font-variant-numeric": "tabular-nums"
     }, l.valTxt));
     g.addEventListener("mouseenter", () => setHover(l.prim.id));
     g.addEventListener("mouseleave", () => setHover(null));
     svg.appendChild(g);
   });
 
-  // 2. BASELINE STRIP (fallen curves): single-row 1-D horizontal solver so leader lines NEVER cross text
+  // 2. BASELINE STRIP (fallen curves):
+  //    - <= 6 fallen: single-row 1-D horizontal solver with leader lines directly below 0
+  //    - > 6 fallen: clean multi-row chronological grid below the year ticks (zero overlap, zero crossing leaders!)
   fallenLabels.sort((a, b) => a.xRaw - b.xRaw || a.prim.name.localeCompare(b.prim.name));
-  const fItems = fallenLabels.map(fl => {
-    const txt = `${fl.prim.name} (${fl.yr})`;
-    return { ...fl, txt, halfW: (txt.length * 5.9 + 10) / 2, xPos: fl.xRaw };
-  });
-  for (let pass = 0; pass < 16; pass++) {
-    for (let i = 1; i < fItems.length; i++) {
-      const minDist = fItems[i - 1].halfW + fItems[i].halfW + 4;
-      const diff = fItems[i].xPos - fItems[i - 1].xPos;
-      if (diff < minDist) {
-        const shift = (minDist - diff) / 2;
-        fItems[i - 1].xPos -= shift;
-        fItems[i].xPos += shift;
+  if (fallenLabels.length <= 6) {
+    const fItems = fallenLabels.map(fl => {
+      const txt = `${fl.prim.name} (${fl.yr})`;
+      return { ...fl, txt, halfW: (txt.length * 5.9 + 10) / 2, xPos: fl.xRaw };
+    });
+    // Exact monotonic left-to-right + right-to-left non-overlapping sweep
+    for (let i = 0; i < fItems.length; i++) {
+      const lo = i === 0 ? (x0 + fItems[i].halfW) : (fItems[i - 1].xPos + fItems[i - 1].halfW + fItems[i].halfW + 6);
+      fItems[i].xPos = Math.max(fItems[i].xPos, lo);
+    }
+    if (fItems.length && fItems[fItems.length - 1].xPos + fItems[fItems.length - 1].halfW > x1) {
+      fItems[fItems.length - 1].xPos = x1 - fItems[fItems.length - 1].halfW;
+      for (let i = fItems.length - 2; i >= 0; i--) {
+        fItems[i].xPos = Math.min(fItems[i].xPos, fItems[i + 1].xPos - fItems[i + 1].halfW - fItems[i].halfW - 6);
       }
     }
-    fItems.forEach(it => { it.xPos = Math.max(x0 + it.halfW, Math.min(x1 - it.halfW, it.xPos)); });
+    const yTxt = y1 + 21;
+    fItems.forEach(fl => {
+      const g = svgEl("g", { class: "series-group", opacity: "0.96", style: "cursor:pointer" });
+      g.dataset.id = fl.prim.id;
+      g.appendChild(svgEl("path", {
+        d: `M ${fl.xRaw.toFixed(1)} ${(y1 + 2).toFixed(1)} L ${fl.xRaw.toFixed(1)} ${(y1 + 6).toFixed(1)} L ${fl.xPos.toFixed(1)} ${(yTxt - 10).toFixed(1)}`,
+        fill: "none", stroke: fl.col, "stroke-width": 0.75, opacity: 0.7
+      }));
+      g.appendChild(svgEl("text", {
+        x: fl.xPos.toFixed(1), y: yTxt.toFixed(1), "text-anchor": "middle",
+        fill: fl.col, "font-size": 9.8, "font-weight": 600
+      }, fl.txt));
+      g.addEventListener("mouseenter", () => setHover(fl.prim.id));
+      g.addEventListener("mouseleave", () => setHover(null));
+      svg.appendChild(g);
+    });
+  } else {
+    const cols = 5;
+    const colW = (x1 - x0) / cols;
+    const baseY = yAxis + 30;
+    fallenLabels.forEach((fl, idx) => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const gx = x0 + c * colW;
+      const gy = baseY + r * 16;
+      const g = svgEl("g", { class: "series-group", opacity: "0.96", style: "cursor:pointer" });
+      g.dataset.id = fl.prim.id;
+      g.appendChild(svgEl("circle", { cx: (gx + 4).toFixed(1), cy: (gy - 3.5).toFixed(1), r: 3.0, fill: fl.col }));
+      g.appendChild(svgEl("text", {
+        x: (gx + 11).toFixed(1), y: gy.toFixed(1),
+        fill: fl.col, "font-size": 9.8, "font-weight": 600
+      }, `${fl.prim.name} (${fl.yr})`));
+      g.addEventListener("mouseenter", () => setHover(fl.prim.id));
+      g.addEventListener("mouseleave", () => setHover(null));
+      svg.appendChild(g);
+    });
   }
-  const yTxt = y1 + 21;
-  fItems.forEach(fl => {
-    const g = svgEl("g", { class: "series-group", opacity: "0.96", style: "cursor:pointer" });
-    g.dataset.id = fl.prim.id;
-    g.appendChild(svgEl("path", {
-      d: `M ${fl.xRaw.toFixed(1)} ${(y1 + 2).toFixed(1)} L ${fl.xRaw.toFixed(1)} ${(y1 + 6).toFixed(1)} L ${fl.xPos.toFixed(1)} ${(yTxt - 10).toFixed(1)}`,
-      fill: "none", stroke: fl.col, "stroke-width": 0.75, opacity: 0.7
-    }));
-    g.appendChild(svgEl("text", {
-      x: fl.xPos.toFixed(1), y: yTxt.toFixed(1), "text-anchor": "middle",
-      fill: fl.col, "font-size": 9.8, "font-weight": 600
-    }, fl.txt));
-    g.addEventListener("mouseenter", () => setHover(fl.prim.id));
-    g.addEventListener("mouseleave", () => setHover(null));
-    svg.appendChild(g);
-  });
 
   // Dedicated ghost preview layer for hovered unchecked rows
   const ghostLayer = svgEl("g", { id: "ghost-layer" });
