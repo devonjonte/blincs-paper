@@ -856,57 +856,57 @@ function renderMultiples() {
   const panels = [
     {
       ids: ["blake2s", "blake3"],
-      title: "BLAKE-256 → BLAKE2s → BLAKE3",
-      sub: "Rounds cut by designers (14 → 10 → 7); attacks flat ≤ 2.5 R",
-      yMax: 16, yTicks: [0, 7, 10, 14], col: "#0f766e",
-      ceil: [[2008, 10], [2010.5, 14], [2012, 10], [2020, 7], [2026.5, 7]],
-      atk:  [[2008, 0], [2009.5, 2.5], [2020, 2.5], [2026.5, 2.5]],
-      gapTxt: "5.0 R left (4.5 R*)"
+      title: "BLAKE3 (7 rounds; BLAKE2s: 10 R)",
+      sub: "Valid hash attacks flat ≤ 2–2.5 R since 2009 (71% of BLAKE3 unbroken)",
+      yMax: 7.7, yTicks: [0, 2, 7], col: "#0f766e",
+      ceil: [[2020, 7], [2026.5, 7]],
+      atk:  [[2009.5, 2.5], [2020, 2.0], [2026.5, 2.0]],
+      gapTxt: "5.0 / 7 R left (71%)"
     },
     {
       ids: ["sha256"],
       title: "SHA-256 (64 steps fixed)",
-      sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39",
+      sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39 (39% unbroken)",
       yMax: 70, yTicks: [0, 32, 64], col: "#b91c1c",
       ceil: [[2001, 64], [2026.5, 64]],
       atk:  [[2001, 0], [2006, 18], [2008, 24], [2011, 27], [2013, 31], ...(state.preprints ? [[2026, 39], [2026.5, 39]] : [[2026.5, 31]])],
-      gapTxt: state.preprints ? "25 steps left (26 exec.)" : "33 steps left"
+      gapTxt: state.preprints ? "25 / 64 left (39%)" : "33 / 64 left (52%)"
     },
     {
       ids: ["sha512"],
       title: "SHA-512 (80 steps fixed)",
-      sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39",
+      sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39 (51% unbroken)",
       yMax: 88, yTicks: [0, 40, 80], col: "#b45309",
       ceil: [[2001, 80], [2026.5, 80]],
       atk:  [[2001, 0], [2008, 24], [2015, 31], ...(state.preprints ? [[2026, 39], [2026.5, 39]] : [[2026.5, 31]])],
-      gapTxt: state.preprints ? "41 steps left" : "49 steps left"
+      gapTxt: state.preprints ? "41 / 80 left (51%)" : "49 / 80 left (61%)"
     },
     {
       ids: ["sha3"],
       title: "SHA3-256 / Keccak (24 rounds)",
-      sub: "Valid collisions stalled at 5 / 24 rounds since 2017",
-      yMax: 27, yTicks: [0, 12, 24], col: "#7e22ce",
+      sub: "Valid collisions stalled at 5 / 24 rounds since 2017 (79% unbroken)",
+      yMax: 26.4, yTicks: [0, 12, 24], col: "#7e22ce",
       ceil: [[2008, 24], [2026.5, 24]],
       atk:  [[2008, 0], [2012, 4], [2017, 5], [2026.5, 5]],
-      gapTxt: "19 rounds left"
+      gapTxt: "19 / 24 left (79%)"
     },
     {
       ids: ["salsa20", "chacha20"],
-      title: "Salsa20 & ChaCha20 (10 DR)",
-      sub: "Valid key recovery flat at 3.5 DR (7 of 20 single-rounds)",
-      yMax: 12, yTicks: [0, 5, 10], col: "#4338ca",
+      title: "Salsa20 → ChaCha20 (10 DR)",
+      sub: "Valid key recovery flat at 3.5 DR / 7 SR (65% unbroken)",
+      yMax: 11, yTicks: [0, 5, 10], col: "#4338ca",
       ceil: [[2005, 10], [2026.5, 10]],
       atk:  [[2005, 2.5], [2006, 3.0], [2007, 3.5], [2026.5, 3.5]],
-      gapTxt: "6.5 DR left (13 SR)"
+      gapTxt: "6.5 / 10 DR left (65%)"
     },
     {
       ids: ["md4", "md5", "sha1"],
       title: "Fallen Hashes: MD4 · MD5 · SHA-1",
       sub: "All three reached 100% broken (attack = ceiling)",
-      yMax: 88, yTicks: [0, 48, 64, 80], col: "#4b5563",
+      yMax: 88, yTicks: [0, 40, 80], col: "#4b5563",
       ceil: [[1995, 80], [2026.5, 80]],
       atk:  [[1995, 0], [1998, 35], [2004, 40], [2005, 80], [2026.5, 80]],
-      gapTxt: "0 steps left (broken 2005)"
+      gapTxt: "0 / 80 left (0%)"
     }
   ];
 
