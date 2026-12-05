@@ -139,12 +139,13 @@
 
   .dir-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px 18px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px 16px;
     align-items: start;
   }
-  @media (max-width: 1080px) { .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 600px)  { .dir-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 1180px) { .dir-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 780px)  { .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px)  { .dir-grid { grid-template-columns: 1fr; } }
 
   .fam-box { min-width: 0; }
   .fam-head {
@@ -344,6 +345,7 @@
         <button id="btn-default" type="button">Default</button>
         <button id="btn-live-hashes" type="button">Live hashes</button>
         <button id="btn-all-hashes" type="button">All hashes</button>
+        <button id="btn-keccak" type="button">Keccak</button>
         <button id="btn-ciphers" type="button">Ciphers</button>
         <button id="btn-broken" type="button">Broken</button>
         <button id="btn-all" type="button">All</button>
@@ -469,7 +471,8 @@ const PALETTE = [
 
 const FAMILIES = [
   { id: "arx",    label: "BLAKE3 / ARX Lineage" },
-  { id: "hash",   label: "Active Hash Functions" },
+  { id: "keccak", label: "Keccak / Sponge Lineage" },
+  { id: "hash",   label: "Other Active Hashes" },
   { id: "cipher", label: "Symmetric Ciphers" },
   { id: "fallen", label: "Fallen Hash Functions" }
 ];
@@ -523,42 +526,58 @@ const PRIMITIVES = [
     ]
   },
 
-  // ---- ACTIVE HASH FUNCTIONS ----
+  // ---- KECCAK / SPONGE LINEAGE ----
   {
-    id: "sha3", name: "SHA3-256", family: "hash", unit: "R", full: 24, pub: 2008, defaultOn: true,
+    id: "sha3", name: "SHA3-256", family: "keccak", unit: "R", full: 24, pub: 2008, defaultOn: true,
     events: [
-      { yr: 2008, broken: 0, full: 18, label: "Keccak SHA-3 Round 1 (18 R)", comp: "—", status: "design", note: "Initial Keccak-f[1600] submission used 18 rounds." },
+      { yr: 2008, broken: 0, full: 18, label: "Keccak SHA-3 Round 1 (18 R)", comp: "—", status: "design", note: "Descended from RadioGatún; initial Keccak-f[1600] submission used 18 rounds." },
       { yr: 2009, broken: 0, full: 24, label: "Keccak SHA-3 Round 2 (18 → 24 R; FIPS 202 in 2015)", comp: "—", status: "design", note: "Increased to 24 Keccak-f[1600] rounds." },
       { yr: 2012, broken: 4, full: 24, label: "Dinur, Dunkelman & Shamir (FSE 2012)", comp: "Practical (4 R)", status: "reviewed", note: "4-round SHA3-256 collision." },
       { yr: 2017, broken: 5, full: 24, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round SHA3-256 collision; 6-round estimates fail T × M < 2^128." }
     ]
   },
   {
-    id: "shake128", name: "SHAKE128", family: "hash", unit: "R", full: 24, pub: 2015, defaultOn: false,
+    id: "shake128", name: "SHAKE128", family: "keccak", unit: "R", full: 24, pub: 2015, defaultOn: false,
     events: [
       { yr: 2015, broken: 4, full: 24, label: "Published (NIST FIPS 202, 24 R Keccak-f[1600])", comp: "4 R inherited from Keccak", status: "design", note: "24-round Keccak[r=1344, c=256] XOF." },
       { yr: 2017, broken: 5, full: 24, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round Keccak collision benchmark (19 rounds unbroken; 3.80 headroom)." }
     ]
   },
   {
-    id: "k12", name: "KangarooTwelve", family: "hash", unit: "R", full: 12, pub: 2016, defaultOn: false,
+    id: "k12", name: "KangarooTwelve", family: "keccak", unit: "R", full: 12, pub: 2016, defaultOn: false,
     events: [
       { yr: 2016, broken: 4, full: 12, label: "Published (Bertoni et al., ePrint 2016/770; ACNS 2018)", comp: "4 R reduced-Keccak benchmark", status: "design", note: "12-round tree-mode Keccak-p[1600,12] XOF." },
       { yr: 2017, broken: 5, full: 12, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round reduced-Keccak collision benchmark (7 rounds unbroken; 1.40 headroom)." }
     ]
   },
   {
-    id: "turboshake128", name: "TurboSHAKE128", family: "hash", unit: "R", full: 12, pub: 2023, defaultOn: false,
+    id: "turboshake128", name: "TurboSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2023, defaultOn: false,
     events: [
       { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2023/342; RFC 9861 in 2025)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak collision reach shown as reference benchmark." }
     ]
   },
   {
-    id: "minishake128", name: "MiniSHAKE128", family: "hash", unit: "R", full: 12, pub: 2026, defaultOn: false,
+    id: "minishake128", name: "MiniSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2026, defaultOn: false,
     events: [
       { yr: 2026, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2026/2363)", comp: "5 R valid collision (T×M < 2^128)", status: "design", note: "12-round Keccak-p[800,12] XOF (reduced from 22 nominal rounds for b=800; 6-round estimates fail T×M < 2^128)." }
     ]
   },
+  {
+    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", dash: "4,2", defaultOn: false,
+    events: [
+      { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "—", status: "design", note: "Sponge-precursor mill+belt design (16 blank rounds) descended from Panama; direct ancestor of Keccak." },
+      { yr: 2008, broken: 16, full: 16, label: "Fuhr & Leurent (FSE 2009 / 2008, 32-bit); hands baton to Keccak", comp: "T ≈ 2^352 (full 64-bit collision open; superseded by Keccak)", status: "reviewed", note: "Superseded by Keccak (2008); no practical collision on full 64-bit RadioGatún." }
+    ]
+  },
+  {
+    id: "panama", name: "Panama", family: "keccak", unit: "st", full: 32, pub: 1998, endYr: 2006, nextId: "radiogatun", dash: "4,3", defaultOn: false,
+    events: [
+      { yr: 1998, broken: 0, full: 32, label: "Published (Daemen & Clapp, FSE 1998)", comp: "—", status: "design", note: "32 blank-pull rounds; ancestor of RadioGatún and Keccak." },
+      { yr: 2001, broken: 32, full: 32, label: "Rijmen et al. (FSE 2001) / Daemen & Van Assche (FSE 2007)", comp: "T ≈ 2^82 (2001) → Practical 2^6 (2007)", status: "broken", note: "Full collision attack on Panama hash; led to RadioGatún (2006) and Keccak (2008)." }
+    ]
+  },
+
+  // ---- OTHER ACTIVE HASH FUNCTIONS ----
   {
     id: "ascon", name: "Ascon-Hash256", family: "hash", unit: "R", full: 12, pub: 2019, defaultOn: false,
     events: [
@@ -746,9 +765,11 @@ const STABLE_COLORS = {};
 (function initColors() {
   const fallenCols = ["#78716c", "#a16207", "#9f1239", "#64748b", "#57534e"];
   const activeCols = PALETTE.filter(c => c !== "#0f766e" && c !== "#4338ca");
-  let aIdx = 0, fIdx = 0;
+  const keccakCols = ["#7e22ce", "#9333ea", "#6d28d9", "#a21caf", "#86198f", "#a855f7", "#6b21a8"];
+  let aIdx = 0, fIdx = 0, kIdx = 0;
   PRIMITIVES.forEach(p => {
     if (p.family === "fallen") STABLE_COLORS[p.id] = fallenCols[fIdx++ % fallenCols.length];
+    else if (p.family === "keccak") STABLE_COLORS[p.id] = keccakCols[kIdx++ % keccakCols.length];
     else if (p.lineageGroup === "arx-hash") STABLE_COLORS[p.id] = "#0f766e";
     else if (p.id === "salsa20" || p.id === "chacha20") STABLE_COLORS[p.id] = "#4338ca";
     else STABLE_COLORS[p.id] = activeCols[aIdx++ % activeCols.length];
@@ -884,14 +905,23 @@ function renderMain() {
   const checkedPrims = PRIMITIVES.filter(p => state.checked.has(p.id));
   const byId = Object.fromEntries(checkedPrims.map(p => [p.id, p]));
 
-  // Lineage baton-pass connectors + small open hand-off circles (no interior text)
-  [["salsa20", "chacha20", "end"], ["chacha20", "blake256", "start"], ["blake256", "blake2s", "end"], ["blake2s", "blake3", "end"]].forEach(([aId, bId, mode]) => {
+  // Lineage baton-pass & branch connectors + small open hand-off circles (ARX + Keccak/Sponge lineages)
+  function valAtYr(pts, yr) {
+    let v = pts[0].val;
+    for (const p of pts) { if (p.yr <= yr) v = p.val; }
+    return v;
+  }
+  [
+    ["salsa20", "chacha20", "end"], ["chacha20", "blake256", "start"], ["blake256", "blake2s", "end"], ["blake2s", "blake3", "end"],
+    ["panama", "radiogatun", "end"], ["radiogatun", "sha3", "end"],
+    ["sha3", "shake128", "atB"], ["sha3", "k12", "atB"], ["sha3", "turboshake128", "atB"], ["sha3", "minishake128", "atB"]
+  ].forEach(([aId, bId, mode]) => {
     if (byId[aId] && byId[bId]) {
       const pA = getSeriesPoints(byId[aId]);
       const pB = getSeriesPoints(byId[bId]);
       if (pA.length && pB.length) {
-        const ptA = mode === "start" ? pA[0] : pA[pA.length - 1];
         const ptB = pB[0];
+        const ptA = mode === "start" ? pA[0] : (mode === "atB" ? { yr: ptB.yr, val: valAtYr(pA, ptB.yr) } : pA[pA.length - 1]);
         const cg = svgEl("g", { class: "connector-group", opacity: "0.90" });
         cg.dataset.a = aId; cg.dataset.b = bId;
         cg.appendChild(svgEl("line", {
@@ -1335,11 +1365,15 @@ document.getElementById("btn-default").addEventListener("click", () => {
   renderAll();
 });
 document.getElementById("btn-live-hashes").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || HASH_IDS.has(p.id)).map(p => p.id));
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || (p.family === "keccak" && currentHeadroom(p) > 0) || HASH_IDS.has(p.id)).map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-all-hashes").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || p.family === "fallen" || HASH_IDS.has(p.id)).map(p => p.id));
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || p.family === "keccak" || p.family === "fallen" || HASH_IDS.has(p.id)).map(p => p.id));
+  renderAll();
+});
+document.getElementById("btn-keccak").addEventListener("click", () => {
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "keccak").map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-ciphers").addEventListener("click", () => {
