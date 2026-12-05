@@ -305,10 +305,10 @@
     <svg id="main-chart" class="main-svg" viewBox="0 0 1120 510" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
 
-  <div class="sec-head" style="margin-top:26px;">B. Decomposition: Designer Ceilings vs. Valid Attack Reach (Aligned 1990–2027 Axis)</div>
+  <div class="sec-head" style="margin-top:26px;">B. Decomposition: Ceiling vs. Valid Attack Reach (Shared 1990–2027 X-Axis &amp; Shared 0–5× Y-Axis)</div>
   <p class="sec-sub">
-    Every small multiple shares the exact same horizontal timeline (1990–2027) and plots strictly two quantities:
-    the <strong>design round ceiling</strong> (upper line) and the <strong>best valid attack reach</strong> (lower line).
+    Every small multiple uses the <strong>exact same X-axis (1990–2027) and exact same Y-axis (0× to 5× of today’s best valid attack)</strong>, so vertical locations and gaps are directly comparable across cards.
+    Upper solid line = full-design ceiling (<code>Full ÷ BestAttack<sub>2026</sub></code>); lower dashed red line = best valid attack reach (<code>Broken(t) ÷ BestAttack<sub>2026</sub></code>, reaching <code>1.0×</code> today).
   </p>
 
   <div class="multiples" id="multiples-grid"></div>
@@ -719,11 +719,6 @@ function renderMain() {
   const x26 = xfn(2026);
   svg.appendChild(svgEl("line", { x1: x26, y1: y1, x2: x26, y2: y1 + 5, stroke: "#6b7280", "stroke-width": 1 }));
 
-  // Subtle 2019 Too Much Crypto reference line
-  const xTmc = xfn(2019);
-  svg.appendChild(svgEl("line", { x1: xTmc, y1: y0 + 6, x2: xTmc, y2: yFloor, stroke: "#9ca3af", "stroke-width": 1, "stroke-dasharray": "2,4" }));
-  svg.appendChild(svgEl("text", { x: xTmc - 5, y: y0 + 16, "text-anchor": "end", fill: "#6b7280", "font-size": 10.2 }, "2019: Too Much Crypto (Aumasson)"));
-
   const prims = visiblePrims();
   const byId = Object.fromEntries(prims.map(p => [p.id, p]));
 
@@ -882,67 +877,74 @@ function renderMultiples() {
   const grid = document.getElementById("multiples-grid");
   grid.innerHTML = "";
 
+  const s256Den = state.preprints ? 39 : 31;
+  const s512Den = state.preprints ? 39 : 31;
+
+  // ALL 6 small multiples share the EXACT SAME Y-axis: 0x to 5.2x (in units of today's best valid attack = 1.0x)
   const panels = [
     {
-      ids: ["blake256", "blake2s", "blake3"],
-      title: "BLAKE3 (7 rounds; BLAKE: 14, BLAKE2s: 10)",
-      sub: "Valid hash attacks flat ≤ 2–2.5 R since 2009 (71% of BLAKE3 unbroken)",
-      yMax: 7.7, yTicks: [0, 2, 7], col: "#0f766e",
-      ceil: [[2020, 7], [2026.5, 7]],
-      atk:  [[2009.5, 2.5], [2020, 2.0], [2026.5, 2.0]],
-      gapTxt: "5.0 / 7 R left (71%)"
-    },
-    {
-      ids: ["sha256"],
-      title: "SHA-256 (64 steps fixed)",
-      sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39 (39% unbroken)",
-      yMax: 70, yTicks: [0, 32, 64], col: "#b91c1c",
-      ceil: [[2001, 64], [2026.5, 64]],
-      atk:  [[2001, 0], [2006, 18], [2008, 24], [2011, 27], [2013, 31], ...(state.preprints ? [[2026, 39], [2026.5, 39]] : [[2026.5, 31]])],
-      gapTxt: state.preprints ? "25 / 64 left (39%)" : "33 / 64 left (52%)"
-    },
-    {
-      ids: ["sha512"],
-      title: "SHA-512 (80 steps fixed)",
-      sub: "Ceiling fixed since 2001; std-IV collisions rose 0 → 39 (51% unbroken)",
-      yMax: 88, yTicks: [0, 40, 80], col: "#b45309",
-      ceil: [[2001, 80], [2026.5, 80]],
-      atk:  [[2001, 0], [2008, 24], [2015, 31], ...(state.preprints ? [[2026, 39], [2026.5, 39]] : [[2026.5, 31]])],
-      gapTxt: state.preprints ? "41 / 80 left (51%)" : "49 / 80 left (61%)"
-    },
-    {
       ids: ["sha3"],
-      title: "SHA3-256 / Keccak (24 rounds)",
-      sub: "Valid collisions stalled at 5 / 24 rounds since 2017 (79% unbroken)",
-      yMax: 26.4, yTicks: [0, 12, 24], col: "#7e22ce",
-      ceil: [[2008, 24], [2026.5, 24]],
-      atk:  [[2008, 0], [2012, 4], [2017, 5], [2026.5, 5]],
-      gapTxt: "19 / 24 left (79%)"
+      title: "SHA3-256 / Keccak (1× = 5 R)",
+      sub: "Ceiling 4.80×; attacks flat at 1.00× since 2017",
+      col: "#7e22ce",
+      ceil: [[2008, 24/5], [2026.5, 24/5]],
+      atk:  [[2008, 0], [2012, 4/5], [2017, 5/5], [2026.5, 5/5]],
+      gapTxt: "+3.80× headroom"
+    },
+    {
+      ids: ["blake256", "blake2s", "blake3"],
+      title: "BLAKE → BLAKE2s → BLAKE3 (1× = 2–2.5 R)",
+      sub: "BLAKE3 ceiling 3.50× (2.80×*); attacks flat ≤ 1.00× since 2009",
+      col: "#0f766e",
+      ceil: [[2008, 10/2.5], [2010.5, 5.2], [2012, 10/2.5], [2020, 7/2.0], [2026.5, 7/2.0]],
+      atk:  [[2008, 0], [2009.5, 1.0], [2026.5, 1.0]],
+      gapTxt: "+2.50× headroom"
     },
     {
       ids: ["salsa20", "chacha20"],
-      title: "Salsa20 → ChaCha20 (10 DR)",
-      sub: "Valid key recovery flat at 3.5 DR / 7 SR (65% unbroken)",
-      yMax: 11, yTicks: [0, 5, 10], col: "#4338ca",
-      ceil: [[2005, 10], [2026.5, 10]],
-      atk:  [[2005, 2.5], [2006, 3.0], [2007, 3.5], [2026.5, 3.5]],
-      gapTxt: "6.5 / 10 DR left (65%)"
+      title: "Salsa20 → ChaCha20 (1× = 3.5 DR)",
+      sub: "Ceiling 2.86×; valid key recovery flat at 1.00×",
+      col: "#4338ca",
+      ceil: [[2005, 10/3.5], [2026.5, 10/3.5]],
+      atk:  [[2005, 2.5/3.5], [2006, 3.0/3.5], [2007, 1.0], [2026.5, 1.0]],
+      gapTxt: "+1.86× headroom"
+    },
+    {
+      ids: ["sha512"],
+      title: `SHA-512 (1× = ${s512Den} steps)`,
+      sub: `Ceiling ${(80/s512Den).toFixed(2)}×; std-IV collisions rose to 1.00×`,
+      col: "#b45309",
+      ceil: [[2001, 80/s512Den], [2026.5, 80/s512Den]],
+      atk:  [[2001, 0], [2008, 24/s512Den], [2015, 31/s512Den], ...(state.preprints ? [[2026, 1.0], [2026.5, 1.0]] : [[2026.5, 1.0]])],
+      gapTxt: `+${(80/s512Den - 1).toFixed(2)}× headroom`
+    },
+    {
+      ids: ["sha256"],
+      title: `SHA-256 (1× = ${s256Den} steps)`,
+      sub: `Ceiling ${(64/s256Den).toFixed(2)}×; std-IV collisions rose to 1.00×`,
+      col: "#b91c1c",
+      ceil: [[2001, 64/s256Den], [2026.5, 64/s256Den]],
+      atk:  [[2001, 0], [2006, 18/s256Den], [2008, 24/s256Den], [2011, 27/s256Den], [2013, 31/s256Den], ...(state.preprints ? [[2026, 1.0], [2026.5, 1.0]] : [[2026.5, 1.0]])],
+      gapTxt: `+${(64/s256Den - 1).toFixed(2)}× headroom`
     },
     {
       ids: ["md4", "md5", "sha1"],
       title: "Fallen Hashes: MD4 · MD5 · SHA-1",
-      sub: "All three reached 100% broken (attack = ceiling)",
-      yMax: 88, yTicks: [0, 40, 80], col: "#4b5563",
-      ceil: [[1995, 80], [2026.5, 80]],
-      atk:  [[1995, 0], [1998, 35], [2004, 40], [2005, 80], [2026.5, 80]],
-      gapTxt: "0 / 80 left (0%)"
+      sub: "Ceiling 1.00×; attacks reached 1.00× (0 headroom left)",
+      col: "#9f1239",
+      ceil: [[1995, 1.0], [2005, 1.0]],
+      atk:  [[1995, 0], [1998, 35/80], [2004, 40/80], [2005, 1.0]],
+      gapTxt: "0.00× (broken)",
+      brokenPt: [2005, 1.0]
     }
   ];
 
-  const W = 360, H = 165, x0 = 32, x1 = 348, y0 = 12, y1 = 140;
+  const W = 360, H = 170, x0 = 34, x1 = 348, y0 = 12, y1 = 144;
   const xfn = yr => x0 + (yr - 1990) / (2027 - 1990) * (x1 - x0);
+  const yMax = 5.3;
+  const yfn = v => y1 - (Math.min(v, yMax) / yMax) * (y1 - y0);
 
-  function mkStep(pts, yfn) {
+  function mkStep(pts) {
     let d = `M ${xfn(pts[0][0]).toFixed(1)} ${yfn(pts[0][1]).toFixed(1)}`;
     for (let i = 1; i < pts.length; i++) {
       d += ` L ${xfn(pts[i][0]).toFixed(1)} ${yfn(pts[i - 1][1]).toFixed(1)} L ${xfn(pts[i][0]).toFixed(1)} ${yfn(pts[i][1]).toFixed(1)}`;
@@ -958,30 +960,32 @@ function renderMultiples() {
     card.innerHTML = `<div class="sm-title" style="color:${p.col}">${p.title}</div><div class="sm-sub">${p.sub}</div>`;
     card.addEventListener("click", () => toggleIds(p.ids));
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}` });
-    const yfn = v => y1 - (v / p.yMax) * (y1 - y0);
 
-    p.yTicks.forEach(tv => {
+    [0, 1, 2, 3, 4, 5].forEach(tv => {
       const yy = yfn(tv);
-      if (tv > 0) svg.appendChild(svgEl("line", { x1: x0, y1: yy, x2: x1, y2: yy, stroke: "#f1f5f9", "stroke-width": 1 }));
-      svg.appendChild(svgEl("text", { x: x0 - 5, y: yy + 3.5, "text-anchor": "end", fill: "#6b7280", "font-size": 9.5 }, String(tv)));
+      if (tv > 0) svg.appendChild(svgEl("line", { x1: x0, y1: yy, x2: x1, y2: yy, stroke: tv === 1 ? "#fecaca" : "#f1f5f9", "stroke-width": tv === 1 ? 1.1 : 0.9 }));
+      svg.appendChild(svgEl("text", { x: x0 - 5, y: yy + 3.5, "text-anchor": "end", fill: tv === 1 ? "#b91c1c" : "#6b7280", "font-size": 9.2 }, `${tv}×`));
     });
     svg.appendChild(svgEl("line", { x1: x0, y1: y1, x2: x1, y2: y1, stroke: "#9ca3af", "stroke-width": 0.9 }));
     [1990, 2000, 2010, 2020, 2026].forEach(yr => {
       const xx = xfn(yr);
       svg.appendChild(svgEl("line", { x1: xx, y1: y1, x2: xx, y2: y1 + 3.5, stroke: "#9ca3af", "stroke-width": 0.9 }));
-      svg.appendChild(svgEl("text", { x: xx, y: y1 + 14, "text-anchor": "middle", fill: "#6b7280", "font-size": 9.5 }, String(yr)));
+      svg.appendChild(svgEl("text", { x: xx, y: y1 + 14, "text-anchor": "middle", fill: "#6b7280", "font-size": 9.2 }, String(yr)));
     });
 
-    svg.appendChild(svgEl("path", { d: mkStep(p.ceil, yfn), fill: "none", stroke: p.col, "stroke-width": 2.0 }));
-    svg.appendChild(svgEl("path", { d: mkStep(p.atk, yfn), fill: "none", stroke: "#b91c1c", "stroke-width": 1.8, "stroke-dasharray": "4,2.5" }));
+    svg.appendChild(svgEl("path", { d: mkStep(p.ceil), fill: "none", stroke: p.col, "stroke-width": 2.1 }));
+    svg.appendChild(svgEl("path", { d: mkStep(p.atk), fill: "none", stroke: "#b91c1c", "stroke-width": 1.8, "stroke-dasharray": "4,2.5" }));
+    if (p.brokenPt) {
+      svg.appendChild(makeBoom(xfn(p.brokenPt[0]), yfn(p.brokenPt[1])));
+    }
 
-    // Direct gap label
+    // Direct gap label positioned cleanly in the gap (or just above ceiling if tight)
     const lastC = p.ceil[p.ceil.length - 1][1];
     const lastA = p.atk[p.atk.length - 1][1];
-    const yMid = (yfn(lastC) + yfn(lastA)) / 2;
+    const yLbl = (lastC - lastA) > 0.9 ? (yfn(lastC) + yfn(lastA)) / 2 + 3 : yfn(lastC) - 6;
     svg.appendChild(svgEl("text", {
-      x: x1 - 4, y: Math.min(y1 - 6, Math.max(y0 + 12, yMid + 3)),
-      "text-anchor": "end", fill: p.col, "font-size": 10, "font-weight": 600
+      x: x1 - 4, y: Math.min(y1 - 6, Math.max(y0 + 11, yLbl)),
+      "text-anchor": "end", fill: p.col, "font-size": 10.2, "font-weight": 700
     }, p.gapTxt));
 
     card.appendChild(svg);
