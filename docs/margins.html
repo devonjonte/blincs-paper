@@ -480,7 +480,7 @@ const FAMILIES = [
 const PRIMITIVES = [
   // ---- BLAKE3 / ARX LINEAGE ----
   {
-    id: "blake3", name: "BLAKE3", family: "arx", unit: "R", full: 7, pub: 2020, defaultOn: true,
+    id: "blake3", name: "BLAKE3", family: "arx", unit: "R", full: 7, pub: 2020, defaultOn: true, genAge: 0,
     lineageGroup: "arx-hash", lineageLabel: "← BLAKE2s",
     events: [
       { yr: 2020, broken: 2.0, full: 7, label: "Published (10 → 7 R)", comp: "2 R trail search (spec §4.4)", status: "design", note: "Derived from BLAKE2s; 7 rounds. No 3-round attack exists." },
@@ -488,14 +488,14 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "blake2s", name: "BLAKE2s", family: "arx", unit: "R", full: 10, pub: 2012, endYr: 2020, nextId: "blake3", defaultOn: true,
+    id: "blake2s", name: "BLAKE2s", family: "arx", unit: "R", full: 10, pub: 2012, endYr: 2020, nextId: "blake3", defaultOn: true, genAge: 1,
     lineageGroup: "arx-hash", lineageLabel: "← BLAKE",
     events: [
       { yr: 2012, broken: 2.5, full: 10, label: "Published (Aumasson et al., 2012: 14 → 10 R)", comp: "≤ 2.5 R inherited from BLAKE", status: "design", note: "10 rounds; zero valid hash attacks past 2.5 R." }
     ]
   },
   {
-    id: "blake256", name: "BLAKE-256", family: "arx", unit: "R", full: 14, pub: 2008.8, endYr: 2012, nextId: "blake2s", defaultOn: true,
+    id: "blake256", name: "BLAKE-256", family: "arx", unit: "R", full: 14, pub: 2008.8, endYr: 2012, nextId: "blake2s", defaultOn: true, genAge: 2,
     lineageGroup: "arx-hash", lineageLabel: "← ChaCha20",
     events: [
       { yr: 2008.8, broken: 0, full: 10, label: "SHA-3 Round 1 (Oct 2008: 10 R)", comp: "—", status: "design", note: "Derived from ChaCha20's ARX quarter-round; originally 10 rounds." },
@@ -504,13 +504,13 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "blake2b", name: "BLAKE2b", family: "arx", unit: "R", full: 12, pub: 2012, defaultOn: false,
+    id: "blake2b", name: "BLAKE2b", family: "arx", unit: "R", full: 12, pub: 2012, defaultOn: false, genAge: 0,
     events: [
       { yr: 2012, broken: 2.5, full: 12, label: "Published (64-bit, 12 R)", comp: "≤ 2.5 R inherited from BLAKE-512", status: "design", note: "64-bit sibling of BLAKE2s; 12 rounds." }
     ]
   },
   {
-    id: "chacha20", name: "ChaCha20", family: "arx", unit: "DR", full: 10, pub: 2008.1, dash: "2,2", defaultOn: true,
+    id: "chacha20", name: "ChaCha20", family: "arx", unit: "DR", full: 10, pub: 2008.1, defaultOn: true, genAge: 0,
     lineageLabel: "← Salsa20",
     events: [
       { yr: 2008.1, broken: 3.0, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008: 6 SR)", comp: "T ≈ 2^139, D ≈ 2^30 (T×M ≈ 2^169)", status: "reviewed", note: "6 single-rounds (3.0 DR) key recovery. 2008 7-round attack failed T × M < 2^256." },
@@ -518,7 +518,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "salsa20", name: "Salsa20", family: "arx", unit: "DR", full: 10, pub: 2005, endYr: 2008.1, nextId: "chacha20", dash: "5,3", defaultOn: true,
+    id: "salsa20", name: "Salsa20", family: "arx", unit: "DR", full: 10, pub: 2005, endYr: 2008.1, nextId: "chacha20", defaultOn: true, genAge: 3,
     events: [
       { yr: 2005, broken: 2.5, full: 10, label: "Crowley (2005: 5 SR = 2.5 DR)", comp: "T ≈ 2^165, tiny M", status: "reviewed", note: "5 single-rounds key recovery." },
       { yr: 2006, broken: 3.0, full: 10, label: "Fischer et al. (INDOCRYPT 2006: 6 SR)", comp: "T ≈ 2^177, D ≈ 2^16", status: "reviewed", note: "6 single-rounds key recovery." },
@@ -563,14 +563,14 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", dash: "4,2", defaultOn: false,
+    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1,
     events: [
       { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "—", status: "design", note: "16 blank rounds, descended from Panama; direct ancestor of Keccak." },
       { yr: 2008, broken: 16, full: 16, label: "Fuhr & Leurent (FSE 2009 / 2008, full 32-bit collision)", comp: "T ≈ 2^11 (32-bit); 2^352 (64-bit)", status: "broken", note: "Full collision on 32-bit RadioGatún (2008); superseded by Keccak." }
     ]
   },
   {
-    id: "panama", name: "Panama", family: "keccak", unit: "st", full: 32, pub: 1998, endYr: 2006, nextId: "radiogatun", dash: "4,3", defaultOn: false,
+    id: "panama", name: "Panama", family: "keccak", unit: "st", full: 32, pub: 1998, endYr: 2006, nextId: "radiogatun", defaultOn: false, genAge: 2,
     events: [
       { yr: 1998, broken: 0, full: 32, label: "Published (Daemen & Clapp, FSE 1998)", comp: "—", status: "design", note: "32 blank-pull rounds; ancestor of RadioGatún and Keccak." },
       { yr: 2001, broken: 32, full: 32, label: "Rijmen et al. (FSE 2001) / Daemen & Van Assche (FSE 2007)", comp: "T ≈ 2^82 (2001) → Practical 2^6 (2007)", status: "broken", note: "Full collision attack on Panama hash; led to RadioGatún (2006) and Keccak (2008)." }
@@ -941,22 +941,32 @@ function renderMain() {
   const rightLabels = [];
   const fallenLabels = [];
 
+  // Progressive line-style demotion by generational age: 0 = solid, 1 = long dash, 2 = short dash, 3+ = fine dots
+  const GEN_STYLE = [
+    { dash: "none", width: "2.3", opacity: "0.98" },
+    { dash: "7,3",  width: "1.85", opacity: "0.84" },
+    { dash: "3.5,3", width: "1.55", opacity: "0.70" },
+    { dash: "1.5,3", width: "1.35", opacity: "0.58" }
+  ];
+
   checkedPrims.forEach(prim => {
     const pts = getSeriesPoints(prim);
     if (!pts.length) return;
     const col = colors[prim.id];
-    const sg = svgEl("g", { class: "series-group", opacity: "0.96" });
+    const gs = GEN_STYLE[Math.min(prim.genAge || 0, GEN_STYLE.length - 1)];
+    const sg = svgEl("g", { class: "series-group", opacity: gs.opacity });
     sg.dataset.id = prim.id;
 
     for (let i = 1; i < pts.length; i++) {
       const prev = pts[i - 1], cur = pts[i];
       const isPre = cur.ev.status === "preprint" && !cur.synthetic;
       const isPostPre = cur.synthetic && cur.ev.status === "preprint";
-      const bw = (isPre || isPostPre) ? "1.6" : "2.0";
+      const bw = (isPre || isPostPre) ? "1.6" : gs.width;
+      const dash = (isPre || isPostPre) ? "4,3" : (prim.genAge ? gs.dash : (prim.dash || "none"));
       const d = `M ${xfn(prev.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(prev.val).toFixed(1)} L ${xfn(cur.yr).toFixed(1)} ${yfn(cur.val).toFixed(1)}`;
       const path = svgEl("path", {
         d, fill: "none", stroke: col, "stroke-width": bw, class: "series-line",
-        "stroke-dasharray": (isPre || isPostPre) ? "4,3" : (prim.dash || "none"),
+        "stroke-dasharray": dash,
         style: "cursor:pointer"
       });
       path.dataset.baseWidth = bw;
