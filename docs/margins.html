@@ -44,20 +44,11 @@
   }
   .dek strong { color: var(--ink); font-weight: 600; }
 
-  /* Two-column Tufte layout: Chart (left) + Directory Table (right) */
-  .main-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.58fr) minmax(350px, 1fr);
-    gap: 20px;
-    align-items: start;
+  /* Chart + zero-scroll full-visibility directory below */
+  .chart-section {
     border-top: 1px solid var(--rule);
-    padding-top: 14px;
+    padding-top: 12px;
   }
-  @media (max-width: 1020px) {
-    .main-grid { grid-template-columns: 1fr; }
-  }
-
-  .chart-col { min-width: 0; }
   svg.main-svg {
     display: block;
     width: 100%;
@@ -83,28 +74,26 @@
   }
   label.chk input { accent-color: #111827; cursor: pointer; margin: 0; }
 
-  /* Right-hand Algorithm Directory Table */
-  .dir-col {
-    border-left: 1px solid var(--rule);
-    padding-left: 16px;
-    display: flex;
-    flex-direction: column;
-    height: 516px;
+  /* Zero-scroll Algorithm Directory (all 27 algorithms visible at once, grouped by family) */
+  .dir-section {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
   }
-  @media (max-width: 1020px) {
-    .dir-col { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; padding-top: 14px; height: 420px; }
-  }
-  .dir-top {
+  .dir-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
+    gap: 10px 16px;
+    margin-bottom: 10px;
+    font-size: 12px;
   }
   .dir-search {
-    flex: 1;
+    width: 240px;
+    max-width: 100%;
     border: 1px solid #d1d5db;
     border-radius: 4px;
-    padding: 5px 8px;
+    padding: 4px 8px;
     font-size: 12px;
     font-family: inherit;
     color: var(--ink);
@@ -113,67 +102,78 @@
   .dir-search:focus { outline: none; border-color: #6b7280; }
   .dir-meta {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    font-size: 11px;
+    gap: 8px;
+    font-size: 11.5px;
     color: var(--faint);
-    margin-bottom: 6px;
   }
   .dir-meta button {
     border: 0;
     background: none;
     color: var(--teal);
+    font-size: 11.5px;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+  .dir-meta button:hover { text-decoration: underline; }
+  .dir-sort {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: var(--faint);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dir-sort button {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: var(--muted);
+    border-radius: 4px;
+    padding: 2px 7px;
     font-size: 11px;
     font-family: inherit;
     cursor: pointer;
-    padding: 0 3px;
   }
-  .dir-meta button:hover { text-decoration: underline; }
-  .dir-scroll {
-    flex: 1;
-    overflow-y: auto;
-    border-top: 1px solid #d1d5db;
-    border-bottom: 1px solid var(--rule);
+  .dir-sort button.active { background: #111827; color: #fff; border-color: #111827; font-weight: 600; }
+
+  .dir-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 18px;
+    align-items: start;
   }
-  table.dir-tbl {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 11.8px;
-  }
-  table.dir-tbl thead th {
-    position: sticky;
-    top: 0;
-    background: var(--bg);
-    z-index: 2;
-    text-align: left;
-    font-weight: 600;
+  @media (max-width: 1080px) { .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px)  { .dir-grid { grid-template-columns: 1fr; } }
+
+  .fam-box { min-width: 0; }
+  .fam-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
     font-size: 10.5px;
-    color: var(--faint);
-    border-bottom: 1px solid #d1d5db;
-    padding: 5px 4px;
-    user-select: none;
-  }
-  table.dir-tbl thead th.sortable { cursor: pointer; }
-  table.dir-tbl thead th.sortable:hover { color: var(--ink); }
-  table.dir-tbl tbody tr.fam-row td {
-    padding: 6px 4px 3px;
-    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--muted);
-    background: #f9fafb;
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 1.5px solid #d1d5db;
+    padding: 0 2px 4px;
+    margin-bottom: 2px;
     cursor: pointer;
     user-select: none;
   }
-  table.dir-tbl tbody tr.fam-row:hover td { background: #f3f4f6; color: var(--ink); }
+  .fam-head:hover { color: var(--ink); }
+  table.dir-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
   table.dir-tbl tbody tr.alg-row {
     cursor: pointer;
     transition: background 0.08s ease;
   }
   table.dir-tbl tbody tr.alg-row td {
-    padding: 3.5px 4px;
+    padding: 2.5px 3px;
     border-bottom: 1px solid #f3f4f6;
     vertical-align: middle;
   }
@@ -183,17 +183,16 @@
   table.dir-tbl tbody tr.alg-row.broken-row td.num-h { color: #9ca3af; }
   .swatch {
     display: inline-block;
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 2px;
     vertical-align: middle;
   }
   .alg-name { font-weight: 600; white-space: nowrap; }
   .alg-row.off .alg-name { font-weight: 400; }
-  .alg-lineage { font-size: 10px; color: var(--faint); margin-left: 3px; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .spark-cell { width: 56px; padding-right: 2px !important; }
-  .spark-cell svg { display: block; width: 54px; height: 14px; }
+  .spark-cell { width: 46px; padding-right: 1px !important; }
+  .spark-cell svg { display: block; width: 44px; height: 13px; }
 
   /* Tooltip */
   #tooltip {
@@ -325,46 +324,34 @@
     <strong>Headroom</strong> is the number of unbroken rounds divided by the greatest valid attack reach today; <strong>0 means attacks reach the full design</strong>.
   </p>
 
-  <div class="main-grid">
-    <div class="chart-col">
-      <svg id="main-chart" class="main-svg" viewBox="0 0 760 490" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div class="chart-foot">
-        <label class="chk">
-          <input type="checkbox" id="chk-preprints" checked>
-          Include 2026 preprints (dashed lines &amp; hollow circles)
-        </label>
-        <span>Hover a row to isolate or preview · Open circles mark lineage hand-offs</span>
-      </div>
+  <div class="chart-section">
+    <svg id="main-chart" class="main-svg" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="chart-foot">
+      <label class="chk">
+        <input type="checkbox" id="chk-preprints" checked>
+        Include 2026 preprints (dashed lines &amp; hollow circles)
+      </label>
+      <span>Open circles mark lineage hand-offs · Click any algorithm or family header below to toggle</span>
     </div>
+  </div>
 
-    <div class="dir-col">
-      <div class="dir-top">
-        <input type="text" id="dir-search" class="dir-search" placeholder="Filter algorithms or families…" aria-label="Filter algorithms">
-      </div>
+  <div class="dir-section">
+    <div class="dir-bar">
+      <input type="text" id="dir-search" class="dir-search" placeholder="Filter algorithms or families…" aria-label="Filter algorithms">
       <div class="dir-meta">
         <span id="dir-count">0 of 0 shown</span>
-        <span>
-          <button id="btn-default" type="button">Default</button> ·
-          <button id="btn-all" type="button">All</button> ·
-          <button id="btn-none" type="button">None</button>
-        </span>
+        <span>·</span>
+        <button id="btn-default" type="button">Default</button>
+        <button id="btn-all" type="button">All</button>
+        <button id="btn-none" type="button">None</button>
       </div>
-      <div class="dir-scroll">
-        <table class="dir-tbl" id="dir-table">
-          <thead>
-            <tr>
-              <th style="width:20px;"></th>
-              <th style="width:14px;"></th>
-              <th class="sortable" data-sort="name">Algorithm</th>
-              <th class="num">Broken/Full</th>
-              <th class="num sortable" data-sort="headroom">Headroom</th>
-              <th class="spark-cell" style="text-align:right;">1990–26</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <div class="dir-sort">
+        <span>Sort:</span>
+        <button data-sort="headroom" class="active" type="button">Headroom</button>
+        <button data-sort="name" type="button">Name</button>
       </div>
     </div>
+    <div class="dir-grid" id="dir-grid"></div>
   </div>
 
   <div class="sec-head">B. Ceiling vs. Valid Attack Reach (Shown Primitives, Shared 0–5 Scale)</div>
@@ -808,34 +795,19 @@ function makeBoom(cx, cy, scale = 0.72) {
   return g;
 }
 
-// Non-destructive hover update (never destroys SVG event targets mid-hover!)
+// Calm hover update: NEVER dims other curves — only gently emphasizes the hovered curve (and previews unchecked rows quietly)
 function applyHover() {
   const id = state.hoverId;
-  const ghostPrim = (id && !state.checked.has(id)) ? PRIMITIVES.find(p => p.id === id) : null;
   const hasCheckedHover = id && state.checked.has(id);
 
   document.querySelectorAll("#main-chart .series-group").forEach(g => {
-    const sid = g.dataset.id;
-    const isHl = hasCheckedHover && sid === id;
-    const dim = hasCheckedHover && !isHl;
-    g.setAttribute("opacity", dim ? "0.78" : "0.98");
+    const isHl = hasCheckedHover && g.dataset.id === id;
     g.querySelectorAll("path.series-line").forEach(p => {
       p.setAttribute("stroke-width", isHl ? "3.2" : (p.dataset.baseWidth || "2.0"));
     });
   });
-  document.querySelectorAll("#main-chart .connector-group").forEach(g => {
-    const a = g.dataset.a, b = g.dataset.b;
-    const dim = hasCheckedHover && id !== a && id !== b;
-    g.setAttribute("opacity", dim ? "0.70" : "0.90");
-  });
 
-  const ghostLayer = document.getElementById("ghost-layer");
-  if (ghostLayer) {
-    ghostLayer.innerHTML = "";
-    if (ghostPrim && window.__drawGhost) window.__drawGhost(ghostLayer, ghostPrim);
-  }
-
-  document.querySelectorAll("#dir-table tbody tr.alg-row").forEach(tr => {
+  document.querySelectorAll("#dir-grid tr.alg-row").forEach(tr => {
     tr.classList.toggle("hl", tr.dataset.id === id);
   });
 }
@@ -851,8 +823,8 @@ function renderMain() {
   svg.innerHTML = "";
   const colors = colorMap();
 
-  const W = 760, H = 490;
-  const x0 = 56, x1 = 590, y0 = 24, y1 = 420;
+  const W = 1040, H = 440;
+  const x0 = 58, x1 = 845, y0 = 24, y1 = 374;
   const minYr = 1990, maxYr = 2027.2;
   const maxU = 5.0;
   const xfn = yr => x0 + (yr - minYr) / (maxYr - minYr) * (x1 - x0);
@@ -1084,8 +1056,8 @@ function makeSparkline(prim, col, isOn) {
 }
 
 function renderDirectory() {
-  const tbody = document.querySelector("#dir-table tbody");
-  tbody.innerHTML = "";
+  const grid = document.getElementById("dir-grid");
+  grid.innerHTML = "";
   const colors = colorMap();
   const q = state.query.trim().toLowerCase();
 
@@ -1097,68 +1069,70 @@ function renderDirectory() {
     return p.name.toLowerCase().includes(q) || (fam && fam.label.toLowerCase().includes(q));
   };
 
-  function addAlgRow(p) {
-    const isOn = state.checked.has(p.id);
-    const col = colors[p.id] || "transparent";
-    const ev = currentEvent(p);
-    const hr = currentHeadroom(p);
-    const tr = document.createElement("tr");
-    tr.className = "alg-row" + (isOn ? "" : " off") + (hr === 0 ? " broken-row" : "") + (state.hoverId === p.id ? " hl" : "");
-    tr.dataset.id = p.id;
-    tr.innerHTML = `
-      <td><input type="checkbox" ${isOn ? "checked" : ""} aria-label="Show ${p.name}"></td>
-      <td><span class="swatch" style="background:${isOn ? col : "transparent"}; border:${isOn ? "0" : "1px solid #d1d5db"}"></span></td>
-      <td><span class="alg-name">${p.name}</span>${p.lineageLabel ? `<span class="alg-lineage">${p.lineageLabel}</span>` : ""}</td>
-      <td class="num" style="color:#6b7280;font-size:11px;">${ev.broken}/${ev.full}</td>
-      <td class="num num-h" style="font-weight:${isOn ? 600 : 400};">${hr.toFixed(2)}</td>
-      <td class="spark-cell"></td>`;
-    tr.querySelector(".spark-cell").appendChild(makeSparkline(p, col, isOn));
-
-    tr.addEventListener("click", e => {
-      if (e.target.tagName !== "INPUT") {
-        if (state.checked.has(p.id)) state.checked.delete(p.id);
-        else state.checked.add(p.id);
-        renderAll();
-      }
+  FAMILIES.forEach(fam => {
+    const items = PRIMITIVES.filter(p => p.family === fam.id && matches(p)).sort((a, b) => {
+      if (state.sortBy === "name") return a.name.localeCompare(b.name);
+      return currentHeadroom(b) - currentHeadroom(a);
     });
-    tr.querySelector("input").addEventListener("change", e => {
-      if (e.target.checked) state.checked.add(p.id);
-      else state.checked.delete(p.id);
+    if (!items.length) return;
+
+    const box = document.createElement("div");
+    box.className = "fam-box";
+
+    const onCnt = items.filter(p => state.checked.has(p.id)).length;
+    const head = document.createElement("div");
+    head.className = "fam-head";
+    head.title = "Click to toggle all visible algorithms in this family";
+    head.innerHTML = `<span>${fam.label}</span><span>${onCnt}/${items.length}</span>`;
+    head.addEventListener("click", () => {
+      const allOn = items.every(p => state.checked.has(p.id));
+      items.forEach(p => allOn ? state.checked.delete(p.id) : state.checked.add(p.id));
       renderAll();
     });
-    tr.addEventListener("mouseenter", () => setHover(p.id));
-    tr.addEventListener("mouseleave", () => setHover(null));
-    tbody.appendChild(tr);
-  }
+    box.appendChild(head);
 
-  if (state.sortBy === "family") {
-    FAMILIES.forEach(fam => {
-      const items = PRIMITIVES.filter(p => p.family === fam.id && matches(p))
-        .sort((a, b) => currentHeadroom(b) - currentHeadroom(a));
-      if (!items.length) return;
-      const ftr = document.createElement("tr");
-      ftr.className = "fam-row";
-      const onCnt = items.filter(p => state.checked.has(p.id)).length;
-      ftr.innerHTML = `<td colspan="6">${fam.label} (${onCnt}/${items.length})</td>`;
-      ftr.title = "Click to toggle entire family";
-      ftr.addEventListener("click", () => {
-        const allOn = items.every(p => state.checked.has(p.id));
-        items.forEach(p => allOn ? state.checked.delete(p.id) : state.checked.add(p.id));
+    const tbl = document.createElement("table");
+    tbl.className = "dir-tbl";
+    const tbody = document.createElement("tbody");
+
+    items.forEach(p => {
+      const isOn = state.checked.has(p.id);
+      const col = colors[p.id] || "transparent";
+      const ev = currentEvent(p);
+      const hr = currentHeadroom(p);
+      const tr = document.createElement("tr");
+      tr.className = "alg-row" + (isOn ? "" : " off") + (hr === 0 ? " broken-row" : "") + (state.hoverId === p.id ? " hl" : "");
+      tr.dataset.id = p.id;
+      tr.innerHTML = `
+        <td style="width:18px;"><input type="checkbox" ${isOn ? "checked" : ""} aria-label="Show ${p.name}"></td>
+        <td style="width:12px;"><span class="swatch" style="background:${isOn ? col : "transparent"}; border:${isOn ? "0" : "1px solid #d1d5db"}"></span></td>
+        <td><span class="alg-name">${p.name}</span></td>
+        <td class="num" style="color:#6b7280;font-size:10.5px;">${ev.broken}/${ev.full}</td>
+        <td class="num num-h" style="font-weight:${isOn ? 600 : 400};">${hr.toFixed(2)}</td>
+        <td class="spark-cell"></td>`;
+      tr.querySelector(".spark-cell").appendChild(makeSparkline(p, col, isOn));
+
+      tr.addEventListener("click", e => {
+        if (e.target.tagName !== "INPUT") {
+          if (state.checked.has(p.id)) state.checked.delete(p.id);
+          else state.checked.add(p.id);
+          renderAll();
+        }
+      });
+      tr.querySelector("input").addEventListener("change", e => {
+        if (e.target.checked) state.checked.add(p.id);
+        else state.checked.delete(p.id);
         renderAll();
       });
-      tbody.appendChild(ftr);
-      items.forEach(addAlgRow);
+      tr.addEventListener("mouseenter", () => setHover(p.id));
+      tr.addEventListener("mouseleave", () => setHover(null));
+      tbody.appendChild(tr);
     });
-  } else {
-    const items = PRIMITIVES.filter(matches).sort((a, b) => {
-      if (state.sortBy === "name") {
-        return state.sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
-      }
-      const d = currentHeadroom(a) - currentHeadroom(b);
-      return state.sortAsc ? d : -d;
-    });
-    items.forEach(addAlgRow);
-  }
+
+    tbl.appendChild(tbody);
+    box.appendChild(tbl);
+    grid.appendChild(box);
+  });
 }
 
 function renderMultiples() {
@@ -1318,17 +1292,11 @@ document.getElementById("btn-none").addEventListener("click", () => {
   state.checked = new Set();
   renderAll();
 });
-document.querySelectorAll("#dir-table thead th.sortable").forEach(th => {
-  th.addEventListener("click", () => {
-    const key = th.dataset.sort;
-    if (state.sortBy === key) {
-      const done = (key === "name" && !state.sortAsc) || (key !== "name" && state.sortAsc);
-      if (done) { state.sortBy = "family"; state.sortAsc = false; }
-      else state.sortAsc = !state.sortAsc;
-    } else {
-      state.sortBy = key;
-      state.sortAsc = key === "name";
-    }
+document.querySelectorAll(".dir-sort button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".dir-sort button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.sortBy = btn.dataset.sort;
     renderDirectory();
   });
 });
