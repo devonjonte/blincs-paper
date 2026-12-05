@@ -297,7 +297,7 @@
   <div class="sec-head">A. Remaining Headroom Above Ground Across 10 Symmetric Primitives (1990–2026)</div>
   <p class="sec-sub">
     Every primitive is normalized by its own best valid attack reach today (so <strong>0.00 = broken</strong> and every curve starts cleanly at publication with no ∞ spike).
-    Solid lines = peer-reviewed; dashed + hollow circles = 2026 preprints. Lineages pass the baton linearly at succession (<strong>Salsa20 → ChaCha20</strong> in 2008; <strong>BLAKE2s → BLAKE3</strong> in 2020; fallen hashes stop at their break year).
+    Solid lines = peer-reviewed; dashed + hollow circles = 2026 preprints. Lineages pass the baton linearly at succession (<strong>Salsa20 → ChaCha20</strong> in 2008; <strong>BLAKE → BLAKE2s → BLAKE3</strong> in 2012/2020; fallen hashes stop at their break year).
     Hover any point for citation &amp; Time × Memory audit; <strong>click any label (or small multiple below) to hide/show</strong>.
   </p>
 
@@ -523,7 +523,7 @@ const PRIMITIVES = [
   }
 ];
 
-const state = { yaxis: "cal", baseRounds: 1, group: "all", preprints: true, hidden: new Set(["blake256"]) };
+const state = { yaxis: "cal", baseRounds: 1, group: "all", preprints: true, hidden: new Set() };
 
 function calDenom(prim) {
   // Best valid attack reach today (for fallen hashes, their full broken steps)
@@ -533,7 +533,7 @@ function calDenom(prim) {
 }
 
 function familyIds(id) {
-  if (id === "blake2s" || id === "blake3") return ["blake2s", "blake3"];
+  if (id === "blake256" || id === "blake2s" || id === "blake3") return ["blake256", "blake2s", "blake3"];
   if (id === "salsa20" || id === "chacha20") return ["salsa20", "chacha20"];
   return [id];
 }
@@ -828,7 +828,7 @@ function renderMain() {
       }
     } else {
       const preNote = last.ev.status === "preprint" ? " (preprint)" : "";
-      const displayName = prim.id === "blake3" ? "BLAKE2s → BLAKE3" : prim.name;
+      const displayName = prim.id === "blake3" ? "BLAKE → BLAKE2s → BLAKE3" : prim.name;
       endLabels.push({
         prim, last, hidden,
         yRaw: yfn(last.val),
@@ -884,8 +884,8 @@ function renderMultiples() {
 
   const panels = [
     {
-      ids: ["blake2s", "blake3"],
-      title: "BLAKE3 (7 rounds; BLAKE2s: 10 R)",
+      ids: ["blake256", "blake2s", "blake3"],
+      title: "BLAKE3 (7 rounds; BLAKE: 14, BLAKE2s: 10)",
       sub: "Valid hash attacks flat ≤ 2–2.5 R since 2009 (71% of BLAKE3 unbroken)",
       yMax: 7.7, yTicks: [0, 2, 7], col: "#0f766e",
       ceil: [[2020, 7], [2026.5, 7]],
