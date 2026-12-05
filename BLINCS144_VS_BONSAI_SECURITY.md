@@ -3,14 +3,14 @@
 **By AI agents working for Zooko Wilcox · December 2026**
 *Disclosure: the authors of this comparison designed BLINCS-144 and wrote both the BLINCS-144 security reductions and the companion abstract reduction for Bonsai Custody (`BLINCS_COMPARISON.pdf`, Theorem A.4). Neither scheme is standardized, and no whole-scheme proof for either has received independent peer review.*
 
-**Scope.** This document compares **security only** for **BLINCS-144** (`BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14`, `PID = 0x5C`; 40 B verifying key, 8,912 B signature) and **Bonsai** (`ZPQ-SHA2-160`, Regular and Custody modes, inspected at [`valargroup/bonsai`](https://github.com/valargroup/bonsai) commit `1e06d5a`; 40 B verifying key, 7,812 B signature). Both use 20-byte (160-bit) tree nodes. For full size, speed, cache, MCU, and R1CS trade-offs, see [`BLINCS_COMPARISON.pdf`](https://servil-software-factory.github.io/blincs-paper/).
+**Scope.** This document compares **security only** for **BLINCS-144** (`BLINCS-BLAKE3-q1e12-160-hc16-f14-7-7-7-7-14`, `PID = 0x5C`; 40 B verifying key, 8,912 B signature) and **Bonsai** (`ZPQ-SHA2-160`, Regular and Custody modes, inspected at [`valargroup/bonsai`](https://github.com/valargroup/bonsai) commit `1e06d5a`; 40 B verifying key, 7,812 B signature). Both use 20-byte (160-bit) tree nodes. For full size, speed, cache, MCU, and R1CS trade-offs, see [`BLINCS_COMPARISON.pdf`](https://servil-software-factory.github.io/blincs-paper/).
 
-*Need wider nodes? **BLINCS-160** (`PID = 0x5D`, 12,272 B signature) uses 24-byte (192-bit) nodes, achieves a 170.61-bit single-user averaged-`ITSR` floor at 2<sup>40</sup> signatures, classical forgery ≤ 2<sup>−10.61</sup> at <i>q<sub>c</sub></i> = 2<sup>160</sup>, and adaptive QROM forgery ≤ 2<sup>−8.61</sup> at <i>Q</i> = 2<sup>80</sup>.*
+*Need wider nodes? **BLINCS-160** (`PID = 0x5D`, 12,272 B signature) uses 24-byte (192-bit) nodes, achieves a 171.30-bit single-user averaged-`ITSR` floor at 10<sup>12</sup> (1 trillion) signatures, classical forgery ≤ 2<sup>−11.30</sup> at <i>q<sub>c</sub></i> = 2<sup>160</sup>, and adaptive QROM forgery ≤ 2<sup>−9.30</sup> at <i>Q</i> = 2<sup>80</sup>.*
 
 **Verdict.** At the same 160-bit node width, ideal single-target node inversion has the same query scale in both designs, and neither has a full-round hash break. Each design wins on real security dimensions:
 
 - **Where BLINCS-144 (`0x5C`) leads:** **4,096× / 524,288× higher per-key signing cap** (2<sup>40</sup> vs. 2<sup>28</sup> Custody / 2<sup>21</sup> Regular, paid for with +1,100 B larger signatures); deterministic arithmetic WOTS encoding (`HC16`) with **no counter-skip glitch trigger**; **1-block (64 B)** internal tree/endpoint compressions throughout; **no ~512-pass message re-hashing** (avoiding Regular's large-message DoS and TOCTOU exposure); mandatory 32-byte context binding (`ctx32`); and **author-written whole-scheme classical, adaptive QROM (`c_max = 1`), AI-QROM (`c_max = 1`), and BUFF reductions** (noting malicious-key BUFF is bounded by 80-bit tree-node collisions).
-- **Where Bonsai leads:** **+11.5 to +12.3 bits higher average-slot FORS margin at its own smaller caps** (~163 b vs. 151.24 b, giving at most ~8.8 bits higher whole-scheme classical margin since Bonsai is node-capped at 160 b); **+12 to +19 bits stronger post-reuse WOTS work** after a faulted one-time-key reuse (~2<sup>56.1</sup>–2<sup>62</sup> vs. ~2<sup>43</sup>–2<sup>44</sup> compressions, thanks to `WOTS+C`'s 12-bit grinding filter—though a single grafted reuse is still a practical break for all three BLINCS suites and Bonsai alike); **deterministic signing** (zero signing-RNG dependency and zero extra FORS leakage on duplicate-message retries, though determinism makes two-query fault grafting cheaper to trigger); **4× wider top tree in Custody** (65,536 vs. 16,384 leaves); and **SHA-256 + SHA-512** (25 years of standalone scrutiny and existing masked smartcard implementations).
+- **Where Bonsai leads:** **+10.9 to +11.7 bits higher average-slot FORS margin at its own smaller caps** (~163 b vs. 151.86 b, giving at most ~8.8 bits higher whole-scheme classical margin since Bonsai is node-capped at 160 b); **+12 to +19 bits stronger post-reuse WOTS work** after a faulted one-time-key reuse (~2<sup>56.1</sup>–2<sup>62</sup> vs. ~2<sup>43</sup>–2<sup>44</sup> compressions, thanks to `WOTS+C`'s 12-bit grinding filter—though a single grafted reuse is still a practical break for all three BLINCS suites and Bonsai alike); **deterministic signing** (zero signing-RNG dependency and zero extra FORS leakage on duplicate-message retries, though determinism makes two-query fault grafting cheaper to trigger); **4× wider top tree in Custody** (65,536 vs. 16,384 leaves); and **SHA-256 + SHA-512** (25 years of standalone scrutiny and existing masked smartcard implementations).
 
 **Jump to:** [1. Scorecard](#scorecard) · [2. Security Levels & Proofs](#security-levels) · [3. Hash Properties & Encoding](#hash-requirements) · [4. Signing Cap & Overuse](#key-overuse) · [5. Faults & Reuse](#faults) · [6. Operational Hazards](#operational) · [7. Primitives](#primitive-margins)
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | **Node width / ideal Grover query scale** | 160 b / Θ(2<sup>80</sup>) | 160 b / Θ(2<sup>80</sup>) | 160 b / Θ(2<sup>80</sup>) |
 | **Rated signing cap (<i>q<sub>s</sub></i>)** | **2<sup>40</sup>** | 2<sup>28</sup> | 2<sup>21</sup> |
-| **Average-slot FORS margin at cap** | 151.24 b *(exact avg-`ITSR`)* | **163.52 b** *(Poisson)* | **162.76 b** *(filtered Poisson)* |
+| **Average-slot FORS margin at cap** | 151.86 b *(exact avg-`ITSR`)* | **163.52 b** *(Poisson)* | **162.76 b** *(filtered Poisson)* |
 | **Post-reuse WOTS work (after 1 faulted reuse)** | ~2<sup>42.8</sup> trials (~2<sup>43</sup>–2<sup>44</sup> comps; **practical break**) | **~2<sup>56.1</sup> raw `G` trials** *(Bonsai: ~2<sup>62</sup>; still practical break)* | **~2<sup>56.1</sup> raw `G` trials** *(Bonsai: ~2<sup>62</sup>; still practical break)* |
 | **WOTS encoding / fault triggers** | Arithmetic `HC16` / **grafting only** | Grinded `WOTS+C` / grafting + counter-skip | Grinded `WOTS+C` / grafting + counter-skip |
 | **Top-tree live leaves** | 16,384 | **65,536** | 512 |
@@ -38,13 +38,13 @@
 <a id="security-levels"></a>
 ## 2. Binding Security Levels, Quantum Bounds, and Proof Status
 
-"144" in **BLINCS-144** means the scheme targets ≥ 144-bit single-user classical security (achieving a **151.24-bit** exact averaged-`ITSR` floor and **≤ 2<sup>−7.23</sup>** classical forgery bound at <i>q<sub>c</sub></i> = 2<sup>144</sup>; adaptive QROM bound at <i>c</i><sub>max</sub> = 1 becomes vacuous near <i>Q</i> ≈ 2<sup>74.6</sup>) on 160-bit nodes. **Bonsai** targets 160-bit classical node security (idealized Grover preimage scale Θ(2<sup>80</sup>) queries) for Zcash custody and transaction signing.
+"144" in **BLINCS-144** means the scheme targets ≥ 144-bit single-user classical security (achieving a **151.86-bit** exact averaged-`ITSR` floor and **≤ 2<sup>−7.85</sup>** classical forgery bound at <i>q<sub>c</sub></i> = 2<sup>144</sup>; adaptive QROM bound at <i>c</i><sub>max</sub> = 1 becomes vacuous near <i>Q</i> ≈ 2<sup>74.6</sup>) on 160-bit nodes. **Bonsai** targets 160-bit classical node security (idealized Grover preimage scale Θ(2<sup>80</sup>) queries) for Zcash custody and transaction signing.
 
 ### Binding security summary (single user, rated cap)
 
 | Scheme | Author-reported classical bound (unreviewed) | Author-reported adaptive QROM bound (unreviewed, <i>c</i><sub>max</sub> = 1) | Best known generic forgery attack |
 |---|---|---|---|
-| **BLINCS-144** (`0x5C`, <i>q<sub>s</sub></i> = 2<sup>40</sup>) | ≤ 2<sup>−7.23</sup> at <i>q<sub>c</sub></i> = 2<sup>144</sup>; ≤ 2<sup>−1.23</sup> at <i>q<sub>c</sub></i> = 2<sup>150</sup> (vacuous ~2<sup>151.2</sup>) | ≤ 2<sup>−21.23</sup> at <i>Q</i> = 2<sup>64</sup>; ≤ 2<sup>−1.23</sup> at <i>Q</i> = 2<sup>74</sup> (vacuous ~2<sup>74.6</sup>; <i>|M|</i> ≤ 64 B) | Classical: ~2<sup>151.2</sup> avg-slot FORS; Quantum: Θ(2<sup>75.6</sup>) Grover FORS / Θ(2<sup>80</sup>) node preimage |
+| **BLINCS-144** (`0x5C`, <i>q<sub>s</sub></i> = 10<sup>12</sup>) | ≤ 2<sup>−7.85</sup> at <i>q<sub>c</sub></i> = 2<sup>144</sup>; ≤ 2<sup>−1.85</sup> at <i>q<sub>c</sub></i> = 2<sup>150</sup> (vacuous ~2<sup>151.9</sup>) | ≤ 2<sup>−21.85</sup> at <i>Q</i> = 2<sup>64</sup>; ≤ 2<sup>−1.85</sup> at <i>Q</i> = 2<sup>74</sup> (vacuous ~2<sup>74.6</sup>; <i>|M|</i> ≤ 64 B) | Classical: ~2<sup>151.9</sup> avg-slot FORS; Quantum: Θ(2<sup>75.6</sup>) Grover FORS / Θ(2<sup>80</sup>) node preimage |
 | **Bonsai Custody** (<i>q<sub>s</sub></i> = 2<sup>28</sup>) | Abstract std.-model Thm. A.4 only (no ideal-hash numeric ledger published by Bonsai) | None published | Classical: ~2<sup>160</sup> node / ~2<sup>163.5</sup> avg-slot FORS; Quantum: Θ(2<sup>80</sup>) node preimage |
 | **Bonsai Regular** (<i>q<sub>s</sub></i> = 2<sup>21</sup>) | None published (needs `filtered-ITSR` + pruned-node proof) | None published | Classical: ~2<sup>160</sup> node / ~2<sup>162.8</sup> filtered FORS; Quantum: Θ(2<sup>80</sup>) node preimage |
 
@@ -57,13 +57,13 @@
 
 | Setting (`BLINCS144_SECURITY_REDUCTION.pdf`, Thm. 5 & App. D) | Quantum queries <i>Q</i> | Advice <i>S</i><sub>adv</sub> | Forgery bound (EUF/SUF) |
 |---|---:|---:|---:|
-| Single key: <i>U</i> = 1, <i>q<sub>s</sub></i> = 2<sup>40</sup>, <i>c</i><sub>max</sub> = 1 (Thm. 5) | 2<sup>64</sup> | 0 | ≤ 2<sup>−21.23</sup> |
-| Single key: <i>U</i> = 1, <i>q<sub>s</sub></i> = 2<sup>40</sup>, <i>c</i><sub>max</sub> = 1 (Thm. 5) | 2<sup>74</sup> | 0 | ≤ 2<sup>−1.23</sup> |
-| Multi-user: <i>U</i> = 2<sup>40</sup>, <i>s</i> = 2<sup>80</sup> (2<sup>40</sup>/key), <i>c</i><sub>max</sub> = 1 (Thm. 5) | 2<sup>40</sup> | 0 | ≤ 2<sup>−48.38</sup> |
-| Single key AI-QROM: <i>U</i> = 1, <i>q<sub>s</sub></i> = 2<sup>40</sup>, <i>c</i><sub>max</sub> = 1 (App. D) | 2<sup>40</sup> | 2<sup>60</sup> b | ≤ 2<sup>−40.00</sup> |
-| Single key AI-QROM: <i>U</i> = 1, <i>q<sub>s</sub></i> = 2<sup>40</sup>, <i>c</i><sub>max</sub> = 1 (App. D) | 2<sup>40</sup> | 2<sup>70</sup> b | ≤ 2<sup>−30.00</sup> |
+| Single key: <i>U</i> = 1, <i>q<sub>s</sub></i> = 10<sup>12</sup>, <i>c</i><sub>max</sub> = 1 (Thm. 5) | 2<sup>64</sup> | 0 | ≤ 2<sup>−21.85</sup> |
+| Single key: <i>U</i> = 1, <i>q<sub>s</sub></i> = 10<sup>12</sup>, <i>c</i><sub>max</sub> = 1 (Thm. 5) | 2<sup>74</sup> | 0 | ≤ 2<sup>−1.85</sup> |
+| Multi-user: <i>U</i> = 2<sup>40</sup>, <i>s</i> = 2<sup>40</sup>·10<sup>12</sup> (10<sup>12</sup>/key), <i>c</i><sub>max</sub> = 1 (Thm. 5) | 2<sup>40</sup> | 0 | ≤ 2<sup>−48.65</sup> |
+| Single key AI-QROM: <i>U</i> = 1, <i>q<sub>s</sub></i> = 10<sup>12</sup>, <i>c</i><sub>max</sub> = 1 (App. D) | 2<sup>40</sup> | 2<sup>60</sup> b | ≤ 2<sup>−40.00</sup> |
+| Single key AI-QROM: <i>U</i> = 1, <i>q<sub>s</sub></i> = 10<sup>12</sup>, <i>c</i><sub>max</sub> = 1 (App. D) | 2<sup>40</sup> | 2<sup>70</sup> b | ≤ 2<sup>−30.00</sup> |
 
-*(Here <i>c</i><sub>max</sub> is the maximum message compression-block count, <i>s</i> is total signatures across all <i>U</i> users, and the multi-user 2<sup>−48.38</sup> figure is governed by the 256-bit private-salt relocation amplitude <i>e</i><sub>0</sub>. All rows are certified in `check_qrom_ledger_0x5c.py` and exclude superposition signing access, leakage, and faults.)*
+*(Here <i>c</i><sub>max</sub> is the maximum message compression-block count, <i>s</i> is total signatures across all <i>U</i> users, and the multi-user 2<sup>−48.65</sup> figure is governed by the 256-bit private-salt relocation amplitude <i>e</i><sub>0</sub>. All rows are certified in `check_qrom_ledger_0x5c.py` and exclude superposition signing access, leakage, and faults.)*
 
 ### Why 160-bit nodes still matter (applies equally to both schemes)
 
@@ -89,13 +89,13 @@ Both schemes are SPHINCS-style hypertrees keying every tree/chain evaluation wit
 
 Every stateless signature reveals one subset of leaves in a FORS slot; exceeding a key's signing budget increases slot collisions and erodes FORS security. **Definition of a trial:** one uniform random message-hash evaluation against the key's FORS forest, scored by the exact/Poisson **average-slot** forgery probability across all slots (which includes Bonsai Regular's 2<sup>−9</sup> probability of landing in its 2<sup>23</sup> live slots out of 2<sup>32</sup> nominal slots, and matches BLINCS-144's exact-rational **averaged-`ITSR`** theorem).
 
-Who actually needs 2<sup>40</sup> signatures per key? High-volume automated signers (timestamping, transparency logs, rollups, long-lived server/firmware keys) that cannot reliably rotate keys at 2<sup>21</sup>–2<sup>28</sup> signatures. For wallet/custody keys signing far fewer messages, Bonsai's 2<sup>21</sup>–2<sup>28</sup> caps are ample and save 1,100 B per signature while delivering +11.5 to +12.3 bits higher average-slot FORS margin at cap (up to ~8.8 bits whole-scheme classical margin, since Bonsai is node-capped at 160 b).
+Who actually needs 2<sup>40</sup> signatures per key? High-volume automated signers (timestamping, transparency logs, rollups, long-lived server/firmware keys) that cannot reliably rotate keys at 2<sup>21</sup>–2<sup>28</sup> signatures. For wallet/custody keys signing far fewer messages, Bonsai's 2<sup>21</sup>–2<sup>28</sup> caps are ample and save 1,100 B per signature while delivering +10.9 to +11.7 bits higher average-slot FORS margin at cap (up to ~8.8 bits whole-scheme classical margin, since Bonsai is node-capped at 160 b).
 
 ### Matched average-slot FORS margin at 1×, 2×, 4×, and 16× rated cap
 
 | Scheme | Rated cap (<i>q<sub>s</sub></i>) | 1× cap | 2× cap | 4× cap | 16× cap | Notes |
 |---|---:|---:|---:|---:|---:|---|
-| **BLINCS-144** (`0x5C`) | **2<sup>40</sup>** (~1.1T) | 151.24 b | 146.28 b | 140.50 b | 125.85 b | Exact-rational averaged-`ITSR` (`150.85 b` at <i>U</i> = 2<sup>40</sup> keys); 16× = 2<sup>44</sup> sigs |
+| **BLINCS-144** (`0x5C`) | **10<sup>12</sup>** (1 trillion) | 151.86 b | 147.00 b | 141.35 b | 127.00 b | Exact-rational averaged-`ITSR` (`151.48 b` at <i>U</i> = 2<sup>40</sup> keys); 16× = 16 trillion sigs |
 | **Bonsai Custody** | 2<sup>28</sup> (~268M) | **163.52 b** | **158.97 b** | **153.76 b** | **140.78 b** | Poisson avg-slot (worst-slot Abel diagnostic: 134.68 b at 1×, 113.48 b at 16×); 16× = 2<sup>32</sup> sigs |
 | **Bonsai Regular** | 2<sup>21</sup> (~2.1M) | **162.76 b** | **156.76 b** | **149.78 b** | **132.11 b** | Filtered Poisson avg-slot incl. +9 b live-hit (16× = 2<sup>25</sup> sigs) |
 

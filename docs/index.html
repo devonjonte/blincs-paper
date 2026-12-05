@@ -611,7 +611,7 @@
           In production, many signature failures are not “math was broken.” They are much more mundane: the RNG stalls, a device gets glitched, state rolls back after restore, or a key stays in service for years longer than intended. BLINCS was designed with those failure modes in mind.
         </p>
         <ul>
-          <li><strong>Key overuse without rotation:</strong> BLINCS is stateless and supports more than <strong>2<sup>40</sup> signatures per key</strong> — over a trillion. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover. In practice, normal key rotation should happen long before the key budget is exhausted.</li>
+          <li><strong>Key overuse without rotation:</strong> BLINCS is stateless and supports up to <strong>10<sup>12</sup> (1 trillion) signatures per key</strong>. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover. In practice, normal key rotation should happen long before the key budget is exhausted.</li>
           <li><strong>OS RNG failure:</strong> signing is hedged. It mixes platform entropy with the secret seed and the message, so if the OS RNG stalls, repeats, or is biased, signing falls back to deterministic secret-keyed behavior instead of collapsing outright. In Signet this is paired with a lock-free persisted entropy pool.</li>
           <li><strong>Glitch and fault attacks:</strong> Signet can self-check signatures before release with only a small overhead. For more hostile environments, implementations can add optional redundant checks or independent double-signing without changing the signature format.</li>
           <li><strong>Side channels and misuse:</strong> the implementation uses simple integer operations rather than lookup-heavy designs, verification work is fixed and predictable, application context binding is mandatory, parsing is strict and fail-closed, and BLINCS-144 keeps extra internal width for future margin.</li>
@@ -847,7 +847,7 @@
           </table>
         </div>
         <p class="table-note">
-          Desktop/server medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-04; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). *BLINCS Cortex-M Flash/stack are measured from bare-metal <code>thumbv7em</code> ELFs; 168&nbsp;MHz M33 verify latency is modeled from Z3-proved, QEMU-verified Thumb-2 kernels. Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets vs. BLINCS's &gt;2<sup>40</sup>.
+          Desktop/server medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-04; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). *BLINCS Cortex-M Flash/stack are measured from bare-metal <code>thumbv7em</code> ELFs; 168&nbsp;MHz M33 verify latency is modeled from Z3-proved, QEMU-verified Thumb-2 kernels. Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets vs. BLINCS's 10<sup>12</sup> (1 trillion).
         </p>
         <p>
           For a fuller side-by-side analysis across hash-based and lattice signatures, including Cortex-M and proof-system costs, read:

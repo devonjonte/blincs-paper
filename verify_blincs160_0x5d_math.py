@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent pure-Python verifier for BLINCS-160 (PID = 0x5D):
-BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14 (12,272 B signatures).
+BLINCS-BLAKE3-q1e12-192-hc16-f16-7-7-7-7-14 (12,272 B signatures).
 
 Run WITHOUT -O: `python3 -B verify_blincs160_0x5d_math.py`
 Verifies:
@@ -331,7 +331,7 @@ def verify_0x5d(T, Q, R0, v: bytes, ctx32: bytes, msg: bytes, sig: bytes) -> tup
 
 def main():
     kat = json.load(open("blincs160_0x5d_kat.json"))
-    assert kat["suite"] == "BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14"
+    assert kat["suite"] == "BLINCS-BLAKE3-q1e12-192-hc16-f16-7-7-7-7-14"
     assert kat["pid"] == "0x5d"
 
     # 1. HC16 tables + negative rank-2^192 boundary witness
