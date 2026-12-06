@@ -3,33 +3,32 @@
 
 Explicitly separates five categories of verified quantities (note: external benchmark
 TSVs, hardware-wallet timings, and zk.golf records are transcribed constants, not ingested raw):
-  1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS-128 0x5B, BLINCS-144 0x5C,
-     BLINCS-160 0x5D, SLH-DSA-128s/f, Bonsai, HSS/LMS), itemized per-domain serialized
-     byte lengths for 0x5B/0x5C/0x5D, 64 B compression/permutation counts, pooled-R1CS
-     worst-case hash calls, Q-table 126/158/190-bit prefix-sum widths, Layer-3 SRCC
-     arithmetic, Regular 512-pass tail, and Appendix A virtual-tree target counts.
+  1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS-128 0x5F, SLH-DSA-128s/f, Bonsai,
+     HSS/LMS), itemized per-domain serialized byte lengths for 0x5F, 64 B compression/
+     permutation counts, pooled-R1CS worst-case hash calls, Q-table 127-bit prefix-sum
+     width, 1,744 B 1-row peel ROM, Layer-2 SRCC arithmetic, and Appendix A
+     virtual-tree target counts.
   2. ZKGOLF F2-R1CS HASH-CORE MODEL: Lean-4-verified pure R1CS-over-GF(2)
      per-compression counts from https://zk.golf/ (BLAKE3=10,298; SHA-256=22,187),
      derived Keccak-f[1600] chi-gate count (38,400), and modeled SHA-512 count
      (56,817 via 1-bit carry+Ch/Maj AND-gate ratio) multiplied by verification calls.
   3. EXACT-RATIONAL CERTIFICATES: exact-rational averaged-ITSR FORS occupancy floors
-     and complete Theorem 2 classical & Theorem 5 QROM bounds for BLINCS-128 (0x5B),
-     BLINCS-144 (0x5C), and BLINCS-160 (0x5D) (imported directly from the companion
-     exact-rational ledger scripts check_qrom_ledger_0x5{b,c,d}.py).
+     and complete Theorem 2 classical & Theorem 5 QROM bounds for BLINCS-128 (0x5F)
+     (imported directly from the companion exact-rational ledger check_qrom_ledger_0x5f.py).
   4. NUMERICAL APPROXIMATIONS & MONTE CARLO ESTIMATES: Poisson average-slot FORS
-     estimates (BLINCS, Bonsai Custody/Regular cap & 2x/4x/16x/128x overruns, sketches)
-     and exact-image 5,000-pair Monte Carlo post-reuse WOTS security for BLINCS
-     0x5B/0x5C/0x5D, Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS
+     estimates (BLINCS-128, Bonsai Custody/Regular cap & 2x/4x/16x/128x overruns, sketches)
+     and exact-image 5,000-pair Monte Carlo post-reuse WOTS diagnostic for BLINCS-128 HC8
+     (w=8, L=48, Sigma=108), Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS
      (HC image counter validated against brute-force on small truncated instances).
-  5. BENCHMARK & MCU MODELS: Table 5 Cortex-M33 instruction/cycle models, Table 6 R1CS,
-     and Table 7A/7B measured 0x5B + Bonsai + SLH-DSA-128s/f + comparator pooled-median
-     ratio checks (bench-sigs commit 35ff5104 raw TSVs).
+  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 instruction/cycle models, tab:snark R1CS,
+     and tab:bench7 Panel A (signet 0245ea60 head-to-head 0x5F vs ML-DSA-44) & Panel B
+     (bench-sigs 35ff5104 comparator pooled medians), structurally parsed directly from
+     BLINCS_COMPARISON.tex against transcribed measurements.
 """
 
 import math
 import random
 from fractions import Fraction
-from math import comb, isqrt
 
 
 def b3_comps(n_bytes: int) -> int:
@@ -269,39 +268,6 @@ def fmt_x100(e: int) -> str:
     return f"{e // 100}.{e % 100:02d}"
 
 
-def exact_abel_fors_frac(h_bits: int, t: int, k: int, n_exp: int, U: int = 1) -> tuple[Fraction, str]:
-    n = 1 << n_exp
-    alpha = Fraction(1, 1 << h_bits)
-    cutoff = Fraction(1, 1 << 240)
-    a_r = Fraction(U << h_bits, 1)
-    total = Fraction(0)
-    p_prev = Fraction(0)
-    for r in range(1, min(t, n) + 1):
-        a_r = a_r * (n - r + 1) * alpha / r
-        if a_r < cutoff:
-            total += (Fraction(1) - p_prev) * a_r
-            return total, fmt_x100(exact_floor_neg_log2_x100(total))
-        p_r = Fraction(r, t) ** k
-        dp = p_r - p_prev
-        total += dp * (a_r if a_r < 1 else Fraction(1))
-        p_prev = p_r
-    return total, fmt_x100(exact_floor_neg_log2_x100(total))
-
-
-def exact_abel_fors_bound(h_bits: int, t: int, k: int, n_exp: int, U: int = 1) -> str:
-    return exact_abel_fors_frac(h_bits, t, k, n_exp, U)[1]
-
-
-def sqrt_up(x: Fraction, precision: int = 448) -> Fraction:
-    scale = 1 << precision
-    num = x.numerator * scale * scale
-    den = x.denominator
-    k = isqrt(num // den)
-    k += k * k * den != num
-    assert k * k * den >= num and (k == 0 or (k - 1) * (k - 1) * den < num)
-    return Fraction(k, scale)
-
-
 def fors_avg_slot_poisson(h_live: int, h_total: int, q_s: int, k: int, a: int, r_cap: int | None = None) -> float:
     lam_f = q_s / (1 << h_live)
     if r_cap is None:
@@ -354,122 +320,60 @@ def main():
     test_exact_image_dp_exhaustive()
 
     print("=" * 78)
-    print("1. EXACT IDENTITIES: BLINCS-128 (0x5B), BLINCS-144 (0x5C), BLINCS-160 (0x5D)")
+    print("1. EXACT IDENTITIES: BLINCS-128 (PID = 0x5F, HC8, FORS 16x2^10, d=4 [7,7,7,14])")
     print("=" * 78)
-    T5b = build_hc_table(36, 16, 169)
-    T5c = build_hc_table(44, 16, 219)
-    T5d = build_hc_table(52, 16, 270)
-    Q5b = build_q_table(T5b, 36, 169)
-    Q5c = build_q_table(T5c, 44, 219)
-    Q5d = build_q_table(T5d, 52, 270)
-    assert T5b[36][169] >= (1 << 128) and T5b[36][168] < (1 << 128)
-    assert T5c[44][219] >= (1 << 160) and T5c[44][218] < (1 << 160)
-    assert T5d[52][270] >= (1 << 192) and T5d[52][269] < (1 << 192)
-    # Exact bit widths of Q[0..L-2][*] prefix-sum lookup tables & lookup/ROM counts
-    q5b_bits = max(max(row) for row in Q5b).bit_length()
-    q5c_bits = max(max(row) for row in Q5c).bit_length()
-    q5d_bits = max(max(row) for row in Q5d).bit_length()
-    assert q5b_bits <= 126 and q5c_bits <= 158 and q5d_bits <= 190, f"Q widths: {q5b_bits}, {q5c_bits}, {q5d_bits}"
-    # 5 layers * (2 * L - 3) Q-table lookups (345 / 425 / 505); 1-row ROM sizes (S+1)*n B
-    assert (5 * (2 * 36 - 3), 5 * (2 * 44 - 3), 5 * (2 * 52 - 3)) == (345, 425, 505)
-    assert ((169 + 1) * 16, (219 + 1) * 20, (270 + 1) * 24) == (2720, 4400, 6504)
-    assert round(2720 / 1024, 2) == 2.66 and round(4400 / 1024, 2) == 4.30 and round(6504 / 1024, 2) == 6.35
+    T5f = build_hc_table(48, 8, 108)
+    Q5f = build_q_table(T5f, 48, 108)
+    assert T5f[48][108] >= (1 << 128) and T5f[48][107] < (1 << 128)
+    assert max(T5f[47]).bit_length() == 127
+    q5f_bits = max(max(row) for row in Q5f).bit_length()
+    assert q5f_bits <= 127, f"Q width: {q5f_bits}"
+    # 4 layers * (2 * L - 3) Q-table lookups (372); 1-row ROM size (108+1)*16 = 1,744 B (1.70 KiB)
+    assert 4 * (2 * 48 - 3) == 372
+    assert (108 + 1) * 16 == 1744 and round(1744 / 1024, 2) == 1.70
 
-    # Wire & VK sizes across Table 1 hash-based schemes (0x5B/0x5C/0x5D)
-    vk5b, sig5b = 32, 32 + 12 * 16 * 13 + 5 * 36 * 16 + 42 * 16
-    vk5c, sig5c = 40, 32 + 14 * 20 * 13 + 5 * 44 * 20 + 42 * 20
-    vk5d, sig5d = 48, 32 + 16 * 24 * 13 + 5 * 52 * 24 + 42 * 24
+    # Wire & VK sizes across Table 1 hash-based schemes (0x5F)
+    vk5f, sig5f = 32, 32 + 16 * 11 * 16 + 4 * 48 * 16 + 35 * 16
     vk_slh, sig_slh_s = 32, 16 * (1 + 14 * 13 + 7 * 35 + 63)
     sig_slh_f = 16 * (1 + 33 * 7 + 22 * 35 + 66)
     vk_bon, sig_bon = 40, 20 + 18 * 220 + 3 * 1064 + 32 * 20
     vk_hss, sig_hss_32 = 60, 4 + 2 * (4 + 4 + 32 + 34 * 32 + 4 + 20 * 32) + 56
     sig_hss_24 = 4 + 2 * (4 + 4 + 24 + 26 * 24 + 4 + 20 * 24) + 48
-    assert (vk5b, sig5b, vk5b + sig5b) == (32, 6080, 6112)
-    assert (vk5c, sig5c, vk5c + sig5c) == (40, 8912, 8952)
-    assert (vk5d, sig5d, vk5d + sig5d) == (48, 12272, 12320)
+    assert (vk5f, sig5f, vk5f + sig5f) == (32, 6480, 6512)
+    assert round((1 - sig5f / sig_slh_s) * 100, 1) == 17.5
     assert (vk_slh, sig_slh_s, sig_slh_f) == (32, 7856, 17088)
     assert (vk_bon, sig_bon, vk_bon + sig_bon) == (40, 7812, 7852)
     assert (vk_hss, sig_hss_32, vk_hss + sig_hss_32, sig_hss_24) == (60, 3604, 3664, 2332)
-    assert ((1 << 14) - 1) * 16 == 262128 and ((1 << 14) - 1) * 20 == 327660 and ((1 << 14) - 1) * 24 == 393192
+    assert ((1 << 14) - 1) * 16 == 262128
 
-    # Field-by-field serialized input lengths for 0x5B / 0x5C / 0x5D -> exact BLAKE3 compressions:
-    # 0x5B (n=16 B): 01=16 B; 03=2+30+32+32+32=128 B; 04=2+30+32+32=96 B;
-    #   05 H_SUBSET=2+30+32=64 B; 06/07=16+16=32 B; 08/09/0A=16+16+16=48 B.
-    # 0x5C (n=20 B): 01=16 B; 03=2+22+40+32+32=128 B; 0B=2+14+20=36 B; 04=2+30+32+32=96 B;
-    #   05 H_SUBSET=2+30+32=64 B; 06/07=16+20=36 B; 08/09/0A=16+20+20=56 B.
-    # 0x5B (n=16 B): 01=16 B; 03=2+30+32+32+32=128 B; 0B=2+14+16=32 B; 04=2+30+32+32=96 B;
-    #   05 H_SUBSET=2+30+32=64 B; 06/07=16+16=32 B; 08/09/0A=16+16+16=48 B.
-    # 0x5C (n=20 B): 01=16 B; 03=2+22+40+32+32=128 B; 0B=2+14+20=36 B; 04=2+30+32+32=96 B;
-    #   05 H_SUBSET=2+30+32=64 B; 06/07=16+20=36 B; 08/09/0A=16+20+20=56 B.
-    # 0x5D (n=24 B): 01=16 B; 03=2+14+48+32+32=128 B; 0B=2+14+24=40 B; 04=2+30+32+32=96 B;
-    #   05 H_SUBSET=2+30+32=64 B; 06/07=16+24=40 B; 08/09/0A=16+24+24=64 B.
-    assert (2 + 30 + 32 + 32 + 32, 2 + 14 + 16, 2 + 30 + 32, 16 + 16, 16 + 16 + 16) == (128, 32, 64, 32, 48)
-    assert (2 + 22 + 40 + 32 + 32, 2 + 14 + 20, 2 + 30 + 32, 16 + 20, 16 + 20 + 20) == (128, 36, 64, 36, 56)
-    assert (16, 2 + 14 + 48 + 32 + 32, 2 + 14 + 24, 2 + 30 + 32 + 32) == (16, 128, 40, 96)
-    assert (2 + 30 + 32, 16 + 24, 16 + 24 + 24) == (64, 40, 64)
-    assert all(b3_comps(n) == 1 for n in (16, 32, 36, 40, 48, 56, 64))
+    # Field-by-field serialized input lengths for 0x5F (n=16 B) -> exact BLAKE3 compressions:
+    # 01=16 B; 03=2+30+32+32+32=128 B; 0B=2+14+16=32 B; 04=2+30+32+32=96 B;
+    # 05 H_SUBSET=2+30+32=64 B; 06/07=16+16=32 B; 09=16+32=48 B; 08/0A 3-ary=16+48=64 B, root=16+32=48 B.
+    assert (2 + 30 + 32 + 32 + 32, 2 + 14 + 16, 2 + 30 + 32, 16 + 16, 16 + 32, 16 + 48) == (128, 32, 64, 32, 48, 64)
+    assert all(b3_comps(n) == 1 for n in (16, 32, 48, 64))
     assert (b3_comps(96), b3_comps(128)) == (2, 2)
     c_m64 = b3_comps(64)
     assert c_m64 == 1
-    pre5b_sign = b3_comps(32) + b3_comps(128) + c_m64 + b3_comps(96) + c_m64 + b3_comps(64)  # 8 (+KDF_VK)
-    pre5b_ver = b3_comps(32) + b3_comps(96) + c_m64 + b3_comps(64)  # 5 (KDF_VK=1 + KDF_MSG=2 + H_MSG=1 + H_SUBSET=1)
-    assert (pre5b_sign, pre5b_ver) == (8, 5)
+    pre5f_sign = b3_comps(32) + b3_comps(128) + c_m64 + b3_comps(96) + c_m64 + b3_comps(64)  # 8
+    pre5f_ver = b3_comps(32) + b3_comps(96) + c_m64 + b3_comps(64)  # 5
+    assert (pre5f_sign, pre5f_ver) == (8, 5)
 
-    wots5b_leaf = 18 + 36 * 15 + 35
-    kg5b = (1 << 14) * wots5b_leaf + ((1 << 14) - 1)
-    fors5b = 12 * (2048 + 4096 + 4095) + 11  # 122,879 (12 trees + 11 H_COMMIT_NODE folds)
-    low5b = 4 * (128 * wots5b_leaf + 127)
-    l4_act5b = 18 + 36 * 15 - 169
-    ver5b_fixed = pre5b_ver + 12 + 144 + 11 + 5 * 35 + 42
-    ver5b = ver5b_fixed + 5 * 169
-    sign5b_2p = pre5b_sign + fors5b + low5b + l4_act5b + wots5b_leaf
-    sign5b_3p = sign5b_2p + ver5b
-    unc5b = pre5b_sign + fors5b + low5b + kg5b
-    assert (wots5b_leaf, fors5b, kg5b, ver5b, sign5b_2p, sign5b_3p, unc5b) == (
-        593, 122879, 9732095, 1234, 427993, 429227, 10159106
+    wots5f_leaf = 24 + 48 * 7 + 24
+    kg5f = (1 << 14) * wots5f_leaf + ((1 << 14) - 1)
+    fors5f = 16 * (512 + 1024 + 1023) + 8  # 40,952 (16 trees + 8 3-ary/2-ary H_COMMIT_NODE folds)
+    low5f = 3 * (128 * wots5f_leaf + 127)
+    l3_act5f = 24 + 48 * 7 - 108
+    ver5f_fixed = pre5f_ver + 16 + 160 + 8 + 4 * 24 + 35
+    ver5f = ver5f_fixed + 4 * 108
+    sign5f_2p = pre5f_sign + fors5f + low5f + l3_act5f + wots5f_leaf
+    sign5f_3p = sign5f_2p + ver5f
+    unc5f = pre5f_sign + fors5f + low5f + kg5f
+    assert (wots5f_leaf, fors5f, low5f, kg5f, ver5f, sign5f_2p, sign5f_3p, unc5f) == (
+        384, 40952, 147837, 6307839, 752, 189433, 190185, 6496636
     )
-
-    pre5c_sign = b3_comps(36) + b3_comps(128) + c_m64 + b3_comps(96) + c_m64 + b3_comps(64)  # 8 (+KDF_VK)
-    pre5c_ver = b3_comps(36) + b3_comps(96) + c_m64 + b3_comps(64)  # 5 (KDF_VK=1 + KDF_MSG=2 + H_MSG=1 + H_SUBSET=1)
-    assert (pre5c_sign, pre5c_ver) == (8, 5)
-
-    wots5c_leaf = 22 + 44 * 15 + 43
-    kg5c = (1 << 14) * wots5c_leaf + ((1 << 14) - 1)
-    fors5c = 14 * (2048 + 4096 + 4095) + 13  # 143,359 (14 trees + 13 H_COMMIT_NODE folds)
-    low5c = 4 * (128 * wots5c_leaf + 127)
-    l4_act5c = 22 + 44 * 15 - 219
-    ver5c_fixed = pre5c_ver + 14 + 168 + 13 + 5 * 43 + 42
-    ver5c = ver5c_fixed + 5 * 219
-    sign5c_2p = pre5c_sign + fors5c + low5c + l4_act5c + wots5c_leaf
-    sign5c_3p = sign5c_2p + ver5c
-    unc5c = pre5c_sign + fors5c + low5c + kg5c
-    assert (wots5c_leaf, fors5c, kg5c, ver5c, sign5c_2p, sign5c_3p, unc5c) == (
-        725, 143359, 11894783, 1552, 516263, 517815, 12409858
-    )
-
-    pre5d_sign = b3_comps(40) + b3_comps(128) + c_m64 + b3_comps(96) + c_m64 + b3_comps(64)  # 8 (+KDF_VK)
-    pre5d_ver = b3_comps(40) + b3_comps(96) + c_m64 + b3_comps(64)  # 5
-    assert (pre5d_sign, pre5d_ver) == (8, 5)
-    wots5d_leaf = 26 + 52 * 15 + 51
-    kg5d = (1 << 14) * wots5d_leaf + ((1 << 14) - 1)
-    fors5d = 16 * (2048 + 4096 + 4095) + 15  # 163,839 (16 trees + 15 H_COMMIT_NODE folds)
-    low5d = 4 * (128 * wots5d_leaf + 127)
-    l4_act5d = 26 + 52 * 15 - 270
-    ver5d_fixed = pre5d_ver + 16 + 192 + 15 + 5 * 51 + 42
-    ver5d = ver5d_fixed + 5 * 270
-    sign5d_2p = pre5d_sign + fors5d + low5d + l4_act5d + wots5d_leaf
-    sign5d_3p = sign5d_2p + ver5d
-    unc5d = pre5d_sign + fors5d + low5d + kg5d
-    assert (wots5d_leaf, fors5d, kg5d, ver5d, sign5d_2p, sign5d_3p, unc5d) == (
-        857, 163839, 14057471, 1875, 604532, 606407, 14660610
-    )
-    assert round((sign5c_2p / sign5b_2p - 1) * 100, 1) == 20.6 and round((sign5d_2p / sign5b_2p - 1) * 100, 1) == 41.2
-    assert round((ver5c / ver5b - 1) * 100, 1) == 25.8 and round((ver5d / ver5b - 1) * 100, 1) == 51.9
-    assert round((ver5c + 17406) / (ver5b + 17406) * 100 - 100, 1) == 1.7
-    assert round((ver5d + 17406) / (ver5b + 17406) * 100 - 100, 1) == 3.4
-    print(f"BLINCS-128 0x5B: Sig={sig5b} KG={kg5b:,} Sign2p={sign5b_2p:,} Ver={ver5b} Q_bits={q5b_bits}")
-    print(f"BLINCS-144 0x5C: Sig={sig5c} KG={kg5c:,} Sign2p={sign5c_2p:,} Ver={ver5c} Q_bits={q5c_bits}")
-    print(f"BLINCS-160 0x5D: Sig={sig5d} KG={kg5d:,} Sign2p={sign5d_2p:,} Ver={ver5d} Q_bits={q5d_bits}")
+    assert round(ver5f / sign5f_2p * 100, 2) == 0.40
+    assert round(unc5f / sign5f_2p, 1) == 34.3
+    print(f"BLINCS-128 0x5F: Sig={sig5f} KG={kg5f:,} Sign2p={sign5f_2p:,} Ver={ver5f} Q_bits={q5f_bits}")
 
     print("\n" + "=" * 78)
     print("2. EXACT IDENTITIES: COMPETITOR COUNTS & ZKGOLF F2-R1CS HASH MODEL")
@@ -494,8 +398,7 @@ def main():
     unc_sbf = 22 * kg_sbf + fors_sbf + 4
     cac_sbf_full = Fraction(21 * kg_sbf + fors_sbf + 4) + Fraction(35 + 35 * 15) - m16f
     ver_sbf_mean = 2 + 33 + 33 * 6 * 2 + tk_bf + 22 * (m16f + tlen_b) + 66 * 2
-    ver_sbf_pool = 2 + 33 + 33 * 6 * 2 + tk_bf + 22 * (fmax16 + tlen_b) + 66 * 2
-    assert (kg_sbf, unc_sbf, ver_sbf_pool) == (4574, 109023, 12012)
+    assert (kg_sbf, unc_sbf) == (4574, 109023)
     assert round(float(cac_sbf_full) / 1e3, 1) == 104.7 and round(float(ver_sbf_mean)) == 6669
 
     # SHA-256 SLH-DSA assumes precomputed public-seed midstate AND HMAC inner/outer keyed states (+3)
@@ -554,9 +457,7 @@ def main():
     r1cs_keccak = 24 * 1600           # 38,400
     assert (r1cs_b3, r1cs_s256, r1cs_s512, r1cs_keccak) == (10298, 22187, 56817, 38400)
 
-    c5b = ver5b * r1cs_b3
-    c5c = ver5c * r1cs_b3
-    c5d = ver5d * r1cs_b3
+    c5f = ver5f * r1cs_b3
     c_bon_mid = bon_v256_mid * r1cs_s256 + bon_v512_mid * r1cs_s512
     c_bon_raw = bon_v256_raw * r1cs_s256 + bon_v512_raw * r1cs_s512
     c_sb = ver_sb_pool * r1cs_b3
@@ -564,18 +465,16 @@ def main():
     c_s2 = ver_s2_pool * r1cs_s256
     c_sk = ver_k_pool * r1cs_keccak
     c_hss = hss_ver_pool * r1cs_s256
-    assert round(c5b / 1e6, 1) == 12.7 and round(c5c / 1e6, 1) == 16.0 and round(c5d / 1e6, 1) == 19.3
+    assert round(c5f / 1e6, 2) == 7.74
     assert round(c_bon_mid / 1e6, 1) == 23.8 and round(c_bon_raw / 1e6, 1) == 45.7
     assert round(c_sb / 1e6, 1) == 42.5 and round(c_sb_mean / 1e6, 1) == 25.0
     assert round(c_s2 / 1e6, 1) == 86.4 and round(c_sk / 1e6, 1) == 148.0 and round(c_hss / 1e6, 1) == 376.1
-    assert (round(c5c / c5b, 2), round(c5d / c5b, 2), round(c_bon_mid / c5b, 2), round(c_sb / c5b, 2),
-            round(c_bon_raw / c5b, 2), round(c_s2 / c5b, 2), round(c_sk / c5b, 2),
-            round(c_hss / c5b, 2)) == (1.26, 1.52, 1.87, 3.34, 3.60, 6.80, 11.65, 29.60)
-    assert round(c_bon_mid / c5c, 2) == 1.49 and round(c_sb / c5c, 2) == 2.66 and round(c_s2 / c5c, 2) == 5.40
-    assert round(c_bon_mid / c5d, 2) == 1.23 and round(c_sb / c5d, 2) == 2.20 and round(c_s2 / c5d, 2) == 4.47
-    assert round(float(ver_sb_mean) / ver5d, 2) == 1.29 and round(float(cac_sb_full) / sign5d_2p, 2) == 3.29
-    assert round(kg5d / kg_sb, 1) == 48.0 and round(unc5d / unc_sb, 2) == 6.43 and round(unc5d / sign5d_2p, 1) == 24.3
-    assert round((c5d - bon_v256_mid * r1cs_s256) / bon_v512_mid / 1e3, 1) == 38.6
+    assert (round(c_bon_mid / c5f, 2), round(c_sb_mean / c5f, 2), round(c_sb / c5f, 2),
+            round(c_bon_raw / c5f, 2), round(c_s2 / c5f, 2), round(c_sk / c5f, 2),
+            round(c_hss / c5f, 2)) == (3.08, 3.22, 5.48, 5.91, 11.15, 19.11, 48.57)
+    assert round((1 - ver5f / float(ver_sb_mean)) * 100, 1) == 69.0
+    assert round(float(ver_sb_mean) / ver5f, 2) == 3.22 and round(float(cac_sb_full) / sign5f_2p, 2) == 10.49
+    assert round(kg5f / kg_sb, 1) == 21.5 and round(unc5f / unc_sb, 2) == 2.85
     # Bonsai WOTS+C expected grinding trials & virtual-tree + ideal-G expected total (~2^47.3)
     T_bon = build_hc_table(53, 8, 232)
     bon_expected_trials = (1 << 160) / T_bon[53][232]
@@ -587,18 +486,16 @@ def main():
     assert abs(math.log2(bon_q2) - 47.2) < 0.06
     assert abs(math.log2(bon_q2 + bon_expected_trials * bon_n_wots) - 47.3) < 0.06
     print(f"zk.golf F2-R1CS/call: B3={r1cs_b3:,}, S256={r1cs_s256:,} ({r1cs_s256/r1cs_b3:.2f}x), S512~{r1cs_s512:,} ({r1cs_s512/r1cs_b3:.2f}x), Keccak={r1cs_keccak:,} ({r1cs_keccak/r1cs_b3:.2f}x)")
-    print(f"Hash-core F2-R1CS (M): 0x5B={c5b/1e6:.1f}, 0x5C={c5c/1e6:.1f} ({c5c/c5b:.2f}x), 0x5D={c5d/1e6:.1f} ({c5d/c5b:.2f}x), Bonsai-mid={c_bon_mid/1e6:.1f} ({c_bon_mid/c5b:.2f}x), Bonsai-raw={c_bon_raw/1e6:.1f} ({c_bon_raw/c5b:.2f}x), SLH-B={c_sb/1e6:.1f} ({c_sb/c5b:.2f}x), SLH-SHA2={c_s2/1e6:.1f} ({c_s2/c5b:.2f}x), SLH-SHAKE={c_sk/1e6:.1f} ({c_sk/c5b:.2f}x), HSS={c_hss/1e6:.1f} ({c_hss/c5b:.2f}x)")
+    print(f"Hash-core F2-R1CS (M): 0x5F={c5f/1e6:.2f}, Bonsai-mid={c_bon_mid/1e6:.1f} ({c_bon_mid/c5f:.2f}x), Bonsai-raw={c_bon_raw/1e6:.1f} ({c_bon_raw/c5f:.2f}x), SLH-B={c_sb/1e6:.1f} ({c_sb/c5f:.2f}x), SLH-SHA2={c_s2/1e6:.1f} ({c_s2/c5f:.2f}x), SLH-SHAKE={c_sk/1e6:.1f} ({c_sk/c5f:.2f}x), HSS={c_hss/1e6:.1f} ({c_hss/c5f:.2f}x)")
 
     print("\n" + "=" * 78)
     print("3. PROOF TARGET COUNTS, AVERAGED-ITSR FLOORS, POISSON & APPENDIX B CONTROLS")
     print("=" * 78)
     for label, h, heights, a, k, w, L, exp in [
-        ("BLINCS-128 0x5B", 42, [7, 7, 7, 7, 14], 12, 12, 16, 36, (42.01, 57.58, 47.18, 51.09)),
-        ("BLINCS-144 0x5C", 42, [7, 7, 7, 7, 14], 12, 14, 16, 44, (42.01, 57.81, 47.47, 51.38)),
-        ("BLINCS-160 0x5D", 42, [7, 7, 7, 7, 14], 12, 16, 16, 52, (42.01, 58.00, 47.71, 51.62)),
-        ("SLH-128s",        63, [9] * 7,          12, 14, 16, 35, (63.00, 78.81, 68.13, 72.04)),
-        ("SLH-128f",        66, [3] * 22,          6, 33, 16, 35, (66.19, 77.04, 71.32, 75.23)),
-        ("Bonsai Cust",     32, [8, 8, 16],       10, 18,  8, 53, (32.01, 46.17, 37.73, 40.54)),
+        ("BLINCS-128 0x5F", 35, [7, 7, 7, 14], 10, 16,  8, 48, (35.01, 49.00, 40.60, 43.40)),
+        ("SLH-128s",        63, [9] * 7,       12, 14, 16, 35, (63.00, 78.81, 68.13, 72.04)),
+        ("SLH-128f",        66, [3] * 22,       6, 33, 16, 35, (66.19, 77.04, 71.32, 75.23)),
+        ("Bonsai Cust",     32, [8, 8, 16],    10, 18,  8, 53, (32.01, 46.17, 37.73, 40.54)),
     ]:
         N_wots, cum = 0, 0
         for hl in heights:
@@ -609,50 +506,32 @@ def main():
         for g, e in zip(vals, exp):
             assert abs(g - e) < 0.01, f"{label}: {g} != {e}"
 
-    # Import exact-rational averaged-ITSR / classical / QROM certificates directly from companion ledgers
-    import check_qrom_ledger_0x5b as l5b
-    import check_qrom_ledger_0x5c as l5c
-    import check_qrom_ledger_0x5d as l5d
+    # Import exact-rational averaged-ITSR / classical / QROM certificates directly from check_qrom_ledger_0x5f
+    import check_qrom_ledger_0x5f as l5f
 
-    # Exact-rational averaged-ITSR single-user, U=2^40, and overrun (2x, 4x, 16x of 10^12) floors
-    Q_CAP = 10 ** 12
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_multi_user(1, Q_CAP))) == "132.11"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_multi_user(1 << 40, Q_CAP))) == "132.07"
-    assert (fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(2 * Q_CAP, Fraction(1, 1 << 42), 70, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(4 * Q_CAP, Fraction(1, 1 << 42), 80, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5b.avg_itsr_u1_exact(16 * Q_CAP, Fraction(1, 1 << 42), 100, True)))) == ("127.79", "122.75", "109.99")
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_multi_user(1, Q_CAP))) == "151.86"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_multi_user(1 << 40, Q_CAP))) == "151.48"
-    assert (fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(2 * Q_CAP, Fraction(1, 1 << 42), 70, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(4 * Q_CAP, Fraction(1, 1 << 42), 80, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5c.avg_itsr_u1_exact(16 * Q_CAP, Fraction(1, 1 << 42), 100, True)))) == ("147.00", "141.35", "127.00")
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_multi_user(1, Q_CAP))) == "171.30"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_multi_user(1 << 40, Q_CAP))) == "169.24"
-    assert (fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(2 * Q_CAP, Fraction(1, 1 << 42), 70, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(4 * Q_CAP, Fraction(1, 1 << 42), 80, True))),
-            fmt_x100(exact_floor_neg_log2_x100(l5d.avg_itsr_u1_exact(16 * Q_CAP, Fraction(1, 1 << 42), 100, True)))) == ("165.92", "159.66", "143.79")
+    Q_CAP = 10 ** 10
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.avg_itsr_multi_user(1, Q_CAP))) == "137.51"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.avg_itsr_multi_user(1 << 40, Q_CAP))) == "130.81"
+    assert (fmt_x100(exact_floor_neg_log2_x100(l5f.avg_itsr_u1_exact(2 * Q_CAP, Fraction(1, 1 << 35), 90, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5f.avg_itsr_u1_exact(4 * Q_CAP, Fraction(1, 1 << 35), 100, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5f.avg_itsr_u1_exact(16 * Q_CAP, Fraction(1, 1 << 35), 130, True))),
+            fmt_x100(exact_floor_neg_log2_x100(l5f.avg_itsr_u1_exact(36 * Q_CAP, Fraction(1, 1 << 35), 180, True)))) == ("131.85", "125.25", "108.42", "96.16")
 
-    # Whole-scheme classical Thm 2 & QROM Thm 5 checks quoted in BLINCS_COMPARISON.tex §1.2
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm2_classical(1 << 64, Q_CAP, 1)[3])) == "62.38"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm2_classical(1 << 124, Q_CAP, 1)[3])) == "2.38"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 1))) == "44.95"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5b.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 60, 1))) == "4.95"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm2_classical(1 << 144, Q_CAP, 17407)[3])) == "7.85"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm2_classical(1 << 150, Q_CAP, 17407)[3])) == "1.85"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 64, 1))) == "21.85"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 74, 1))) == "1.85"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5c.thm5_sharp(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "48.65"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm2_classical(1 << 160, Q_CAP, 17407)[3])) == "11.30"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm2_classical(1 << 170, Q_CAP, 17407)[3])) == "1.30"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 64, 1))) == "41.30"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 80, 1))) == "9.30"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 84, 1))) == "1.30"
-    assert fmt_x100(exact_floor_neg_log2_x100(l5d.thm5_sharp(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "48.65"
+    # Whole-scheme classical Thm 2 (through 1 MiB and 16 MiB) & QROM Thm 5 checks quoted in BLINCS_COMPARISON.tex §1.2
+    cm_16m = b3_comps(16 << 20)
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm2_classical(1 << 64, Q_CAP, 17407)[3])) == "62.41"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm2_classical(1 << 126, Q_CAP, 17407)[3])) == "0.41"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm2_classical(1 << 64, Q_CAP, cm_16m)[3])) == "62.41"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm2_classical(1 << 126, Q_CAP, cm_16m)[3])) == "0.41"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 1))) == "44.99"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 17407))) == "44.99"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 60, 1))) == "4.99"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 60, 17407))) == "4.99"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm5_sharp(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "44.81"
+    assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm5_short(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "44.51"
 
-    # Poisson average-slot approximations (Table 10 & §1.2)
-    assert abs(fors_avg_slot_poisson(42, 42, Q_CAP, 12, 12) - 132.12) < 0.02
-    assert abs(fors_avg_slot_poisson(42, 42, Q_CAP, 14, 12) - 151.87) < 0.02
-    assert abs(fors_avg_slot_poisson(42, 42, Q_CAP, 16, 12) - 171.31) < 0.02
+    # Poisson average-slot approximations (tab:matched & §1.2)
+    assert abs(fors_avg_slot_poisson(35, 35, Q_CAP, 16, 10) - 137.52) < 0.02
     assert abs(fors_avg_slot_poisson(66, 66, 1 << 64, 16, 12) - 170.62) < 0.02
     assert abs(fors_avg_slot_poisson(35, 35, 1 << 32, 16, 11) - 159.38) < 0.02
     assert abs(fors_avg_slot_poisson(23, 32, 1 << 21, 18, 10) - 162.76) < 0.02
@@ -664,22 +543,31 @@ def main():
     assert abs(fors_avg_slot_poisson(32, 32, 1 << 29, 18, 10) - 158.97) < 0.02
     assert abs(fors_avg_slot_poisson(32, 32, 1 << 30, 18, 10) - 153.76) < 0.02
     assert abs(fors_avg_slot_poisson(32, 32, 1 << 32, 18, 10) - 140.78) < 0.02
-    assert abs(((511 / 512) ** 2350) - 0.0101) < 0.0005
 
-    # Appendix B matched controls + exact FORS signing-saving decomposition (k=12)
-    tlen_q, tk_q = b3_comps(48 + 16 * 35), b3_comps(48 + 16 * 12)
+    # Appendix B matched q=1e10 [7^3, 14] 16x2^10 SLH-DSA-B control + exact saving decomposition + HC16 sketch capacity
+    T_hc16 = build_hc_table(36, 16, 169)
+    assert T_hc16[36][169] >= (1 << 128) and T_hc16[36][168] < (1 << 128)
+    tlen_q, tk_q = b3_comps(48 + 16 * 35), b3_comps(48 + 16 * 16)
     wots_q = 35 + 35 * 15 + tlen_q
-    fors_q = 12 * (2 * 4096 + 4095 * 2) + tk_q
-    scac_q = Fraction(fors_q + 4 * (128 * wots_q + 127 * 2) + 4) + Fraction(35 + 35 * 15) - m16f
-    ver_q_m = 2 + 12 + 12 * 12 * 2 + tk_q + 5 * (m16f + tlen_q) + 42 * 2
-    ver_q_p = 2 + 12 + 12 * 12 * 2 + tk_q + 5 * (fmax16 + tlen_q) + 42 * 2
-    assert (fors_q, fors5b, fors_q - fors5b) == (196588, 122879, 73709)
-    # Exact FORS saving breakdown: 49,140 (1-comp binary FORS parent) + 24,576 (PRF_PAIR) - 7 (11 H_COMMIT_NODE vs 4-comp T_k)
-    assert 12 * 4095 == 49140 and 12 * (4096 - 2048) == 24576 and (49140 + 24576 - (11 - tk_q)) == 73709
-    non_fors_offset = (fors_q - fors5b) - (scac_q - sign5b_2p)
-    assert abs(float(non_fors_offset) - 11961.1) < 0.2
-    assert (16 + 12 * 16 * 13 + 5 * 35 * 16 + 42 * 16, ver_q_p) == (5984, 2990)
-    assert abs(float(scac_q) - 489740.9) < 0.2 and abs(float(ver_q_m) - 1775.6) < 0.2
+    fors_q = 16 * (2 * 1024 + 1023 * 2) + tk_q
+    low_q = 3 * (128 * wots_q + 127 * 2)
+    scac_q = Fraction(fors_q + low_q + 4) + Fraction(35 + 35 * 15) - m16f
+    ver_q_m = 2 + 16 + 16 * 10 * 2 + tk_q + 4 * (m16f + tlen_q) + 35 * 2
+    ver_q_p = 2 + 16 + 16 * 10 * 2 + tk_q + 4 * (fmax16 + tlen_q) + 35 * 2
+    sig_q = 16 + 16 * 11 * 16 + 4 * 35 * 16 + 35 * 16
+    assert (sig_q, sig5f - sig_q, ver_q_p) == (5632, 848, 2493)
+    assert (fors_q, fors5f, fors_q - fors5f) == (65509, 40952, 24557)
+    assert (low_q, low5f, low_q - low5f) == (219642, 147837, 71805)
+    # Exact FORS saving breakdown: 16,368 (1-comp binary FORS parent) + 8,192 (PRF_PAIR) - 3 (8 folds vs 5-comp T_k)
+    assert 16 * 1023 == 16368 and 16 * (1024 - 512) == 8192 and (16368 + 8192 - (8 - tk_q)) == 24557
+    top_offset = (fors_q - fors5f) + (low_q - low5f) - (scac_q - sign5f_2p)
+    assert abs(float(top_offset) - 347.1) < 0.2
+    assert round(float(scac_q) / 1e3, 1) == 285.4 and round(float(ver_q_m), 1) == 1521.5
+    assert round((float(scac_q) / sign5f_2p - 1) * 100, 1) == 50.7
+    assert round((1 - sign5f_2p / float(scac_q)) * 100, 1) == 33.6
+    assert round((float(ver_q_m) / ver5f - 1) * 100, 1) == 102.3
+    assert round((1 - ver5f / float(ver_q_m)) * 100, 1) == 50.6
+    assert round(ver_q_p / ver5f, 2) == 3.32 and round((1 - ver5f / ver_q_p) * 100, 1) == 69.8
     assert (32 + 16 * 16 * 13 + 7 * 36 * 16 + 66 * 16, 16 * (2048 + 4096 + 4095) + 15 + 6 * (512 * 593 + 511),
             3 + 16 + 16 * 12 + 15 + 7 * (169 + 35) + 66) == (8448, 1988601, 1720)
     assert (32 + 16 * 16 * 12 + 4 * 36 * 16 + 35 * 16, 16 * (1024 + 2048 + 2047) + 15 + 3 * (128 * 593 + 127),
@@ -687,7 +575,7 @@ def main():
     print("All proof targets, exact averaged-ITSR floors, Poisson approximations, and Appendix B controls PASSED.")
 
     print("\n" + "=" * 78)
-    print("4. EXACT-IMAGE MONTE CARLO POST-REUSE SECURITY (5,000 PAIRS)")
+    print("4. EXACT-IMAGE MONTE CARLO POST-REUSE DIAGNOSTIC (5,000 PAIRS)")
     print("=" * 78)
     N_mc = 5000
     def report_mc(label: str, ps, exp_triple: tuple[float, float, float]):
@@ -701,19 +589,14 @@ def main():
         assert got == exp_triple, f"{label}: got {got} != {exp_triple}"
         print(f"  {label:18s}: -log2(mean P_s) = {b_mid:.2f} b (1-SE: [{b_lo:.2f}, {b_hi:.2f}])")
 
-    for seed, label, T, L, S, nb, exp_t in [
-        (13058, "HC16 0x5B (L=36)", T5b, 36, 169, 128, (35.8, 35.7, 35.9)),
-        (13059, "HC16 0x5C (L=44)", T5c, 44, 219, 160, (42.8, 42.5, 43.1)),
-        (13060, "HC16 0x5D (L=52)", T5d, 52, 270, 192, (50.7, 50.4, 51.1)),
-    ]:
-        rng = random.Random(seed)
-        vmax = unrank_hc(T, L, 16, S, (1 << nb) - 1)
-        assert count_dom_hc_exact_image([15] * L, vmax, S) == (1 << nb)
-        ps = [count_dom_hc_exact_image(
-            [max(a, b) for a, b in zip(unrank_hc(T, L, 16, S, rng.randrange(1 << nb)),
-                                       unrank_hc(T, L, 16, S, rng.randrange(1 << nb)))],
-            vmax, S) / (1 << nb) for _ in range(N_mc)]
-        report_mc(label, ps, exp_t)
+    rng_5f = random.Random(13062)
+    vmax_5f = unrank_hc(T5f, 48, 8, 108, (1 << 128) - 1)
+    assert count_dom_hc_exact_image([7] * 48, vmax_5f, 108) == (1 << 128)
+    ps_5f = [count_dom_hc_exact_image(
+        [max(a, b) for a, b in zip(unrank_hc(T5f, 48, 8, 108, rng_5f.randrange(1 << 128)),
+                                   unrank_hc(T5f, 48, 8, 108, rng_5f.randrange(1 << 128)))],
+        vmax_5f, 108) / (1 << 128) for _ in range(N_mc)]
+    report_mc("HC8 0x5F (L=48)", ps_5f, (40.4, 40.2, 40.7))
 
     # Bonsai WOTS+C (w=8, L=53, Sigma=232): exact-image 5,000-pair MC over complement slice (sum = 53*7 - 232 = 139)
     T_bon_c = build_hc_table(53, 8, 53 * 7 - 232)
@@ -752,41 +635,34 @@ def main():
     report_mc("WOTS+CS 2x64b (36)", ps_cs, (25.2, 25.1, 25.4))
 
     print("\n" + "=" * 78)
-    print("5. CORTEX-M33, SRCC & 7-HOST MEASURED 0x5B BENCHMARK CHECKS (bench-sigs 35ff5104)")
+    print("5. CORTEX-M33, SRCC & REAL-SILICON BENCHMARK CHECKS (signet 0245ea60 + bench-sigs)")
     print("=" * 78)
-    l3_5b, l3_5c, l3_5d = 128 * wots5b_leaf + 127, 128 * wots5c_leaf + 127, 128 * wots5d_leaf + 127
-    assert (l3_5b, l3_5c, l3_5d, 64 * wots5b_leaf + 63, 64 * wots5c_leaf + 63, 64 * wots5d_leaf + 63) == (
-        76031, 92927, 109823, 38015, 46463, 54911
-    )
-    assert round(l3_5b / sign5b_2p * 100, 1) == 17.8 and round(l3_5c / sign5c_2p * 100, 1) == 18.0 and round(l3_5d / sign5d_2p * 100, 1) == 18.2
-    assert (round((64 * wots5b_leaf + 63) / sign5b_2p * 100, 1),
-            round((64 * wots5c_leaf + 63) / sign5c_2p * 100, 1),
-            round((64 * wots5d_leaf + 63) / sign5d_2p * 100, 1)) == (8.9, 9.0, 9.1)
-    assert (round((1 << 14) * l3_5b / 1e9, 2), round((1 << 14) * l3_5c / 1e9, 2), round((1 << 14) * l3_5d / 1e9, 2)) == (1.25, 1.52, 1.80)
-    assert ((1 << 14) * 3 * 16, (1 << 14) * 3 * 20, (1 << 14) * 3 * 24) == (768 * 1024, 960 * 1024, 1152 * 1024)
+    l2_5f = 128 * wots5f_leaf + 127
+    l2_5f_half = 64 * wots5f_leaf + 63
+    assert (l2_5f, l2_5f_half) == (49279, 24639)
+    assert round(l2_5f / sign5f_2p * 100, 1) == 26.0
+    assert round(l2_5f_half / sign5f_2p * 100, 1) == 13.0
+    assert round((1 << 14) * l2_5f / 1e9, 2) == 0.81
+    assert (1 << 14) * 3 * 16 == 768 * 1024
     assert (bon_v256_mid * 1150 + bon_v512_mid * 3600 + 30000) == 1426350
     assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
-    for name, T, L, S, nbits, w_insns, n_fixed, n_chain, ch_insns, sign_c, exp_avg, exp_max, exp_s in [
-        ("0x5B", T5b, 36, 169, 128, 14, ver5b_fixed, 5 * 169, 675.2, sign5b_2p, 15.1, 17.1, 4.16),
-        ("0x5C", T5c, 44, 219, 160, 18, ver5c_fixed, 5 * 219, 705.0, sign5c_2p, 21.5, 25.4, 5.02),
-        ("0x5D", T5d, 52, 270, 192, 22, ver5d_fixed, 5 * 270, 735.0, sign5d_2p, 29.7, 36.6, 5.88),
-    ]:
-        avg_it, max_it = peel_work_stats(T, L, S, 16, nbits)
-        v_avg = (n_fixed * 805 + n_chain * ch_insns + 5 * avg_it * w_insns + 25000) * 1.35 / 1e5
-        v_max = (n_fixed * 805 + n_chain * ch_insns + 5 * max_it * w_insns + 25000) * 1.35 / 1e5
-        s_sec = sign_c * 720 * 1.35 / 1e8
-        assert abs(v_avg - exp_avg) < 0.1 and abs(v_max - exp_max) < 0.1 and abs(s_sec - exp_s) < 0.02
-    # BLINCS-128 0x5B on-device 256 KiB cache build, cold uncached sign, & SLH-DSA-B / SHA2 M33 models
-    kg5b_m33_s = kg5b * 720 * 1.35 / 1e8
-    unc5b_m33_s = unc5b * 720 * 1.35 / 1e8
+
+    avg_it, rank0_it = peel_work_stats(T5f, 48, 108, 8, 128)
+    v_avg = (ver5f_fixed * 805 + (4 * 108) * 675.2 + 4 * avg_it * 14 + 25000) * 1.35 / 1e5
+    v_rank0 = (ver5f_fixed * 805 + (4 * 108) * 675.2 + 4 * rank0_it * 14 + 25000) * 1.35 / 1e5
+    s_sec = sign5f_2p * 720 * 1.35 / 1e8
+    kg5f_m33_s = kg5f * 720 * 1.35 / 1e8
+    unc5f_m33_s = unc5f * 720 * 1.35 / 1e8
+    assert abs(v_avg - 9.7) < 0.1 and abs(v_rank0 - 11.0) < 0.1 and abs(s_sec - 1.84) < 0.02
+    assert abs(kg5f_m33_s - 61.3) < 0.1 and abs(unc5f_m33_s - 63.1) < 0.1
+
     sb_ver_m33_ms = (float(ver_sb_mean - 7 * m16f) * 805 + float(7 * m16f) * 675.2 + 25000) * 1.35 / 1e5
     sb_sign_m33_s = float(cac_sb_full) * 720 * 1.35 / 1e8
     s2_ver_m33_ms = (float(ver_s2_mean) * 1150 + 30000) / 1e5
     s2_sign_m33_s = float(cac_s2_full) * 1150 / 1e8
-    assert abs(kg5b_m33_s - 94.6) < 0.1 and abs(unc5b_m33_s - 98.7) < 0.1
     assert abs(sb_ver_m33_ms - 23.4) < 0.2 and abs(sb_sign_m33_s - 19.3) < 0.1
     assert abs(s2_ver_m33_ms - 25.5) < 0.1 and abs(s2_sign_m33_s - 22.2) < 0.1
-    # pqm4 commit 0dd10ee5 STM32F407 m4f/m4fstack cycle->100 MHz ms & stack KiB conversions (Table 5)
+    # pqm4 commit 0dd10ee5 STM32F407 m4f/m4fstack cycle->100 MHz ms & stack KiB conversions
     assert (round(1421623 / 1e5, 1), round(3943121 / 1e5, 1)) == (14.2, 39.4)
     assert (round(3242333 / 1e5, 1), round(12134284 / 1e5, 1)) == (32.4, 121.3)
     assert (round(396949 / 1e5, 1), round(22469685 / 1e5)) == (4.0, 225)
@@ -794,92 +670,45 @@ def main():
     assert (round(2976 / 1024, 1), round(41952 / 1024)) == (2.9, 41)
 
     # Guessing losses e*(k*q_s + 1) for reducing sm-ow-open back to non-adaptive sm-ow
-    assert abs(math.log2(math.e * (12 * (10 ** 12) + 1)) - 44.89) < 0.01
+    assert abs(math.log2(math.e * (16 * Q_CAP + 1)) - 38.66) < 0.01
     assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
 
-    # Check reported Table 7A/7B measured 0x5B, Bonsai, & SLH-DSA-128s/f ranges using unrounded raw TSV pooled medians
-    # from devonjonte/bench-sigs@35ff5104 (n=32; n=16 for Bonsai Custody & Apple Bonsai Regular)
-    # Also verify SLH-DSA-128f 64 B Sign/Verify, SLH-128s 1 MiB Verify, Bonsai Custody 64 B & 1 MiB Verify,
-    # KeyGen, SLH/FAEST 16 MiB Sign, AND parse every cell of Table 7 Panels A & B directly from BLINCS_COMPARISON.tex:
-    kg5b_ms = [26.948, 33.688, 116.060, 121.170, 67.420, 76.148, 322.548]
-    slh128f_s = [3.7637, 4.7196, 10.6834, 6.6770, 11.8707, 13.8235, 28.4661]
-    slh128f_v = [316.000, 396.191, 952.393, 551.517, 713.484, 826.454, 1696.265]
-    slh128s_1m = [1720.779, 2175.299, 6315.441, 2817.494, 1814.220, 1965.212, 3858.460]
-    slh128s_16m = [128.23, 161.90, 409.61, 220.37, 296.86, 338.69, 698.14]
-    faest_16m = [24.42, 30.76, 61.53, 34.14, 13.96, 15.63, 64.90]
-    bonc_v = [59.511, 73.194, 187.919, 96.987, 34.812, 40.518, 87.239]
-    bonc_1m = [979.17, 1231.33, 3301.04, 1709.30, 536.46, 588.79, 1183.27]
-    # Tuples: (b5b_s_ms, bonR_s_ms, bonC_s_ms, slh_s_ms, mldsa_s_us, faest_s_ms,
-    #          b5b_v_us, bonR_v_us, slh_v_us, mldsa_v_us, faest_v_us,
-    #          b5b_1m_us, bonR_1m_us, mldsa_1m_us, faest_1m_us,
-    #          b5b_16m_ms, bonC_16m_ms, bonR_16m_ms, mldsa_16m_ms)
-    hosts_bm = [
-        (1.2405,  8.4476, 11.4526,  77.126,  37.027, 1.3371, 14.391,  58.555, 118.45, 11.060, 1122.30,  74.37,  977.20, 1360.92, 2558.56,  4.158,  39.773,  7619.3, 21.640),  # 9700X
-        (1.5515, 10.6409, 14.4289,  97.551,  46.657, 1.6827, 18.159,  73.420, 150.48, 13.945, 1413.40,  94.27, 1230.48, 1714.44, 3225.50,  5.185,  49.978,  9567.4, 27.257),  # 9255
-        (5.3393, 29.4343, 38.7263, 219.052, 115.754, 4.4993, 37.840, 187.776, 372.76, 33.038, 3719.85, 296.74, 3304.97, 3752.45, 7301.29, 18.037, 152.467, 30754.3, 59.630),  # 6330
-        (5.4560, 13.3750, 17.1706, 136.695,  64.194, 3.0398, 26.748,  97.149, 207.65, 19.060, 2439.90, 237.53, 1710.59, 1981.53, 4408.37, 15.732,  69.435, 14070.5, 31.452),  # 7443
-        (3.2011, 18.4223, 28.4370, 246.354,  29.286, 1.8173, 19.923,  34.737, 246.81,  9.218, 1491.25, 155.30,  536.43,  846.45, 2206.38,  9.820,  60.232,  8549.0, 13.426),  # M6
-        (3.6845, 19.8749, 31.0400, 282.497,  32.905, 2.2037, 22.210,  40.128, 280.94, 10.450, 1810.08, 177.33,  588.97,  965.17, 2626.38, 11.776,  66.003,  9289.8, 15.320),  # M4
+    # Head-to-head real-silicon 0x5F vs ML-DSA-44 ratios (signet exp/blincs-q10a @ 0245ea60)
+    # Zen 5 (Ryzen 7 9700X)
+    assert round(561.2 / 36.82, 1) == 15.2 and round(806.8 / 52.30, 1) == 15.4
+    assert round(572.7 / 120.84, 2) == 4.74
+    assert round(1489.0 / 748.9, 2) == 1.99 and round(23.44 / 3.475, 2) == 6.75
+    assert round(11.37 / 7.76, 2) == 1.47 and round(16.63 / 12.05, 2) == 1.38
+    assert round(12.71 / 8.66, 2) == 1.47 and round(102.57 / 11.65, 2) == 8.80 and round(1473.0 / 68.27, 1) == 21.6
+    # Apple M6
+    assert round(1476.0 / 38.56, 1) == 38.3 and round(1966.0 / 77.23, 1) == 25.5
+    assert round(1514.0 / 109.71, 1) == 13.8 and round(20.20 / 8.180, 2) == 2.47
+    assert round(12.84 / 12.78, 3) == 1.005 and round(13.94 / 13.47, 2) == 1.03
+    assert round(91.57 / 24.87, 2) == 3.68 and round(1268.0 / 150.42, 2) == 8.43
+
+    # Structurally parse BOTH Panel A (signet 0245ea60) and Panel B (bench-sigs 35ff5104) directly from tab:bench7
+    # in BLINCS_COMPARISON.tex against transcribed measurements, verifying hosts, workloads, units, and printed ratios.
+    panelB_expected = [
+        ( 8.4476, 11.4526,  77.126,  37.027, 1.3371,  58.555, 118.45, 11.060, 1122.30,  977.20, 1360.92,  39.773, 21.640),  # 9700X
+        (10.6409, 14.4289,  97.551,  46.657, 1.6827,  73.420, 150.48, 13.945, 1413.40, 1230.48, 1714.44,  49.978, 27.257),  # 9255
+        (29.4343, 38.7263, 219.052, 115.754, 4.4993, 187.776, 372.76, 33.038, 3719.85, 3304.97, 3752.45, 152.467, 59.630),  # 6330
+        (13.3750, 17.1706, 136.695,  64.194, 3.0398,  97.149, 207.65, 19.060, 2439.90, 1710.59, 1981.53,  69.435, 31.452),  # 7443
+        (18.4223, 28.4370, 246.354,  29.286, 1.8173,  34.737, 246.81,  9.218, 1491.25,  536.43,  846.45,  60.232, 13.426),  # M6
+        (19.8749, 31.0400, 282.497,  32.905, 2.2037,  40.128, 280.94, 10.450, 1810.08,  588.97,  965.17,  66.003, 15.320),  # M4
+        (40.5533, 62.1058, 590.090,  93.104, 7.2383,  86.969, 585.99, 28.360, 5599.27, 1186.87, 2061.53, 130.720, 32.901),  # VM
     ]
-    vm = (14.6541, 40.5533, 62.1058, 590.090, 93.104, 7.2383, 56.807, 86.969, 585.99, 28.360, 5599.27, 715.32, 1186.87, 2061.53, 9133.95, 52.182, 130.720, 18405.9, 32.901)  # VM
-    all_h = hosts_bm + [vm]
-    x86_h = hosts_bm[:4]
-
-    s5b_ml = [h[0] * 1000 / h[4] for h in hosts_bm]
-    assert round(min(s5b_ml)) == 33 and round(max(s5b_ml)) == 112 and round(vm[0] * 1000 / vm[4]) == 157
-    s5b_fa = [h[0] / h[5] for h in all_h]
-    assert round(min(s5b_fa), 2) == 0.92 and round(max(s5b_fa), 2) == 2.02
-    bonR_s = [h[1] / h[0] for h in all_h]
-    bonC_s = [h[2] / h[0] for h in all_h]
-    assert round(min(bonR_s), 1) == 2.5 and round(max(bonR_s), 1) == 6.9
-    assert round(min(bonC_s), 1) == 3.1 and round(max(bonC_s), 1) == 9.3
-    slh_s = [h[3] / h[0] for h in all_h]
-    assert round(min(slh_s)) == 25 and round(max(slh_s)) == 77
-
-    v5b_ml_x86 = [h[6] / h[9] for h in x86_h]
-    v5b_ml = [h[6] / h[9] for h in all_h]
-    assert round(min(v5b_ml_x86), 2) == 1.15 and round(max(v5b_ml_x86), 2) == 1.40
-    assert round(min(v5b_ml), 2) == 1.15 and round(max(v5b_ml), 2) == 2.16
-    bonR_v = [h[7] / h[6] for h in all_h]
-    assert round(min(bonR_v), 1) == 1.5 and round(max(bonR_v), 1) == 5.0
-    slh_v = [h[8] / h[6] for h in all_h]
-    assert round(min(slh_v), 1) == 7.8 and round(max(slh_v), 1) == 12.6
-    fa_v = [h[10] / h[6] for h in all_h]
-    assert round(min(fa_v)) == 75 and round(max(fa_v)) == 99
-
-    m1_ml = [h[13] / h[11] for h in all_h]
-    m1_bon = [h[12] / h[11] for h in all_h]
-    m1_fa = [h[14] / h[11] for h in all_h]
-    assert round(min(m1_ml), 1) == 2.9 and round(max(m1_ml), 1) == 18.3
-    assert round(min(m1_bon), 1) == 1.7 and round(max(m1_bon), 1) == 13.1
-    assert round(min(m1_fa), 1) == 12.8 and round(max(m1_fa), 1) == 34.4
-    m16_ml = [h[18] / h[15] for h in hosts_bm]
-    m16_bonC = [h[16] / h[15] for h in all_h]
-    m16_bonR = [h[17] / h[15] for h in all_h]
-    assert round(min(m16_ml), 2) == 1.30 and round(max(m16_ml), 2) == 5.26
-    assert round(vm[15] / vm[18], 2) == 1.59
-    assert round(min(m16_bonC), 1) == 2.5 and round(max(m16_bonC), 1) == 9.6
-    assert round(min(m16_bonR)) == 353 and round(max(m16_bonR)) == 1845
-
-    f_s = [s / h[0] for s, h in zip(slh128f_s, all_h)]
-    f_v = [v / h[6] for v, h in zip(slh128f_v, all_h)]
-    s1m = [v / h[11] for v, h in zip(slh128s_1m, all_h)]
-    bc_diff_64 = [abs(c / h[7] - 1.0) * 100.0 for c, h in zip(bonc_v, all_h)]
-    bc_diff_1m = [abs(c / h[12] - 1.0) * 100.0 for c, h in zip(bonc_1m, all_h)]
-    assert (round(min(f_s), 2), round(max(f_s), 2)) == (1.22, 3.75)
-    assert (round(min(f_v), 1), round(max(f_v), 1)) == (20.6, 37.2)
-    assert (round(min(s1m), 1), round(max(s1m), 1)) == (5.4, 23.1)
-    assert max(bc_diff_64 + bc_diff_1m) < 1.7 and round(max(bc_diff_64), 2) == 1.63 and max(bc_diff_1m) < 0.35
-
-    # Parse every numeric cell of Table 7 Panels A & B from BLINCS_COMPARISON.tex and verify against exact medians
     import os, re
     tex_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLINCS_COMPARISON.tex")
     tex_src = open(tex_path, encoding="utf-8").read()
     m_tab = re.search(r"\\label\{tab:bench7\}(.*?)\\end\{table\}", tex_src, re.S)
-    assert m_tab is not None, "Table 7 not found in BLINCS_COMPARISON.tex"
+    assert m_tab is not None, "tab:bench7 not found in BLINCS_COMPARISON.tex"
     tab7 = m_tab.group(1)
+
+    def strip_bf(s: str) -> str:
+        return re.sub(r"\\textbf\{([^}]*)\}", r"\1", s).strip()
+
     def parse_val_us(tok: str) -> tuple[float, float]:
-        t = re.sub(r"\\textbf\{([^}]*)\}", r"\1", tok).replace(r"\,", " ").strip()
+        t = strip_bf(tok).replace(r"\,", " ").strip()
         m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)\s*(\\textmu s|ms|s)", t)
         assert m, f"Cannot parse cell token: {tok!r}"
         num_s, unit = m.group(1), m.group(2)
@@ -887,6 +716,46 @@ def main():
         mult = {r"\textmu s": 1.0, "ms": 1e3, "s": 1e6}[unit]
         tol = 0.51 * (10.0 ** (-dec)) * mult
         return float(num_s) * mult, tol
+
+    def parse_pair_us(cell: str) -> list[float | None]:
+        t = strip_bf(cell)
+        parts = [p.strip() for p in t.split("/")]
+        if len(parts) == 1:
+            return [None if parts[0] == "---" else parse_val_us(parts[0])[0]]
+        assert len(parts) == 2, f"Expected 1 or 2 values in {cell!r}"
+        # Inherit trailing unit when omitted on first element (e.g. "561.2 / 806.8\,us")
+        if parts[0] != "---" and not re.search(r"(\\textmu s|ms|s)$", parts[0]):
+            m_u = re.search(r"(\\textmu s|ms|s)$", parts[1])
+            assert m_u, f"No trailing unit in {cell!r}"
+            parts[0] = parts[0] + r"\," + m_u.group(1)
+        return [None if p == "---" else parse_val_us(p)[0] for p in parts]
+
+    def parse_ratios(cell: str) -> tuple[list[tuple[float, float] | None], str]:
+        t = strip_bf(cell)
+        if t == "---":
+            return [None], "none"
+        if "tied" in t:
+            m = re.search(r"([0-9]+(?:\.[0-9]+)?)\$\\times\$", t)
+            assert m, f"Cannot parse tied ratio: {cell!r}"
+            num_s = m.group(1)
+            dec = len(num_s.split(".")[1]) if "." in num_s else 0
+            return [(float(num_s), 0.51 * (10.0 ** (-dec)))], "tied"
+        direction = "faster" if "faster" in t else "slower"
+        nums = []
+        for p in t.split("/"):
+            p = p.strip()
+            if p == "---":
+                nums.append(None)
+            else:
+                m = re.search(r"([0-9]+(?:\.[0-9]+)?)", p)
+                assert m, f"Cannot parse ratio token {p!r} in {cell!r}"
+                num_s = m.group(1)
+                dec = len(num_s.split(".")[1]) if "." in num_s else 0
+                nums.append((float(num_s), 0.51 * (10.0 ** (-dec))))
+        return nums, direction
+
+    # Assert Panel A host/column headers explicitly before parsing rows
+    assert "Ryzen~7 9700X" in tab7 and "Apple~M6" in tab7 and "Workload" in tab7
     host_labels = ["Ryzen 9700X", "EPYC 9255", "Xeon 6330", "EPYC 7443", "Apple M6", "Apple M4", "AmpereOne"]
     panA_rows, panB_rows = [], []
     in_panel = None
@@ -894,36 +763,73 @@ def main():
         if "Panel A:" in line: in_panel = "A"
         elif "Panel B:" in line: in_panel = "B"
         elif "Panel C:" in line: in_panel = "C"
-        if in_panel in ("A", "B") and any(hl in line for hl in host_labels) and "&" in line:
+        if in_panel == "A" and "&" in line and r"\textbf{" in line and "Workload" not in line and "Ryzen~7" not in line:
             cols = [c.strip() for c in line.split(r"\\")[0].split("&")]
-            (panA_rows if in_panel == "A" else panB_rows).append(cols)
-    assert len(panA_rows) == 7 and len(panB_rows) == 7, f"Got {len(panA_rows)}/{len(panB_rows)} rows"
-    for idx, (rowA, rowB, h) in enumerate(zip(panA_rows, panB_rows, all_h)):
-        assert host_labels[idx] in rowA[0] and host_labels[idx] in rowB[0]
-        # Panel A: KG, B-5B S64, Bon R/C S64, SLH-s S64, ML-DSA S64, FAEST S64, B-5B V64, Bon R V64, SLH-s V64, ML-DSA V64, FAEST V64
-        bon_rc = rowA[3].split("/")
-        assert len(bon_rc) == 2
-        expA = [
-            (rowA[1], kg5b_ms[idx] * 1e3), (rowA[2], h[0] * 1e3),
-            (bon_rc[0] + r"\,ms", h[1] * 1e3), (bon_rc[1], h[2] * 1e3),
-            (rowA[4], h[3] * 1e3), (rowA[5], h[4]), (rowA[6], h[5] * 1e3),
-            (rowA[7], h[6]), (rowA[8], h[7]), (rowA[9], h[8]), (rowA[10], h[9]), (rowA[11], h[10]),
-        ]
-        for tok, exp_us in expA:
-            got_us, tol = parse_val_us(tok)
-            assert abs(got_us - exp_us) <= tol, f"Panel A host {idx} {tok}: {got_us} vs {exp_us} (tol {tol})"
-        # Panel B: B-5B 1M, Bon R 1M, SLH-s 1M, ML-DSA 1M, FAEST 1M, B-5B 16M, Bon R/C 16M, SLH-s 16M, ML-DSA 16M, FAEST 16M
-        bon_rc16 = rowB[7].split("/")
-        assert len(bon_rc16) == 2
+            if len(cols) == 7:
+                panA_rows.append(cols)
+        if in_panel == "B" and any(hl in line for hl in host_labels) and "&" in line:
+            cols = [c.strip() for c in line.split(r"\\")[0].split("&")]
+            panB_rows.append(cols)
+
+    # Panel A transcribed signet 0245ea60 medians (us):
+    # (workload_needle, z5_b5f, z5_mldsa, z5_dir, m6_b5f, m6_mldsa, m6_dir)
+    panelA_expected = [
+        ("KeyGen",          [18020.0],         [9.84],           "none",   [47640.0],        [12.53],          "none"),
+        ("Sign 64\\,B",     [561.2, 806.8],    [36.82, 52.30],   "slower", [1476.0, 1966.0], [38.56, 77.23],   "slower"),
+        ("Sign 64\\,KiB",   [572.7],           [120.84],         "slower", [1514.0],         [109.71],         "slower"),
+        ("Sign 1\\,MiB",    [748.9, 3475.0],   [1489.0, 23440.0],"faster", [None, 8180.0],   [None, 20200.0],  "faster"),
+        ("Verify 64\\,B",   [7.76, 12.05],     [11.37, 16.63],   "faster", [12.78, None],    [12.84, None],    "tied"),
+        ("Verify 1\\,KiB",  [8.66],            [12.71],          "faster", [13.47],          [13.94],          "faster"),
+        ("Verify 64\\,KiB", [11.65],           [102.57],         "faster", [24.87],          [91.57],          "faster"),
+        ("Verify 1\\,MiB",  [68.27],           [1473.0],         "faster", [150.42],         [1268.0],         "faster"),
+    ]
+    assert len(panA_rows) == len(panelA_expected), f"Expected {len(panelA_expected)} Panel A rows, got {len(panA_rows)}"
+    for rowA, (wlabel, z5_b, z5_m, z5_d, m6_b, m6_m, m6_d) in zip(panA_rows, panelA_expected):
+        assert wlabel in rowA[0], f"Panel A row mismatch: {wlabel} not in {rowA[0]}"
+        for host_tag, col_b, col_m, col_r, exp_b, exp_m, exp_d in [
+            ("9700X", rowA[1], rowA[2], rowA[3], z5_b, z5_m, z5_d),
+            ("M6",    rowA[4], rowA[5], rowA[6], m6_b, m6_m, m6_d),
+        ]:
+            got_b, got_m = parse_pair_us(col_b), parse_pair_us(col_m)
+            assert len(got_b) == len(exp_b) and len(got_m) == len(exp_m)
+            for gb, eb in zip(got_b, exp_b):
+                assert (gb is None) == (eb is None) and (gb is None or abs(gb - eb) < 1e-6), f"Panel A {host_tag} {wlabel} 0x5F: {got_b} != {exp_b}"
+            for gm, em in zip(got_m, exp_m):
+                assert (gm is None) == (em is None) and (gm is None or abs(gm - em) < 1e-6), f"Panel A {host_tag} {wlabel} ML-DSA: {got_m} != {exp_m}"
+            got_r, got_d = parse_ratios(col_r)
+            assert got_d == exp_d, f"Panel A {host_tag} {wlabel} dir: {got_d} != {exp_d}"
+            if exp_d == "tied":
+                # M6 Verify 64 B has warm value + absent idle value ("---") and single ratio "tied (1.00x)"
+                assert len(got_r) == 1 and got_b[1] is None and got_m[1] is None
+                vr, tol = got_r[0]
+                assert abs(vr - (got_m[0] / got_b[0])) <= tol
+            elif exp_d != "none":
+                assert len(got_r) == len(got_b), f"Panel A {host_tag} {wlabel} missing ratio: {got_r} vs {got_b}"
+                for vb, vm, r_entry in zip(got_b, got_m, got_r):
+                    if vb is None or vm is None:
+                        assert r_entry is None
+                    else:
+                        vr, tol = r_entry
+                        exact_r = (vm / vb) if exp_d == "faster" else (vb / vm)
+                        assert abs(vr - exact_r) <= tol, f"Panel A {host_tag} {wlabel} ratio {vr} vs {exact_r:.4f} (tol {tol})"
+
+    assert len(panB_rows) == 7, f"Expected 7 Panel B rows, got {len(panB_rows)}"
+    for idx, (rowB, h) in enumerate(zip(panB_rows, panelB_expected)):
+        assert host_labels[idx] in rowB[0]
+        bon_rc = rowB[1].split("/")
+        s16 = rowB[11].split("/")
+        assert len(bon_rc) == 2 and len(s16) == 2
         expB = [
-            (rowB[1], h[11]), (rowB[2], h[12]), (rowB[3], slh128s_1m[idx]), (rowB[4], h[13]), (rowB[5], h[14]),
-            (rowB[6], h[15] * 1e3), (bon_rc16[0], h[17] * 1e3), (bon_rc16[1], h[16] * 1e3),
-            (rowB[8], slh128s_16m[idx] * 1e3), (rowB[9], h[18] * 1e3), (rowB[10], faest_16m[idx] * 1e3),
+            (bon_rc[0] + r"\,ms", h[0] * 1e3), (bon_rc[1], h[1] * 1e3),
+            (rowB[2], h[2] * 1e3), (rowB[3], h[3]), (rowB[4], h[4] * 1e3),
+            (rowB[5], h[5]), (rowB[6], h[6]), (rowB[7], h[7]), (rowB[8], h[8]),
+            (rowB[9], h[9]), (rowB[10], h[10]),
+            (s16[0].strip() + r"\,ms", h[11] * 1e3), (s16[1].strip(), h[12] * 1e3),
         ]
         for tok, exp_us in expB:
             got_us, tol = parse_val_us(tok)
             assert abs(got_us - exp_us) <= tol, f"Panel B host {idx} {tok}: {got_us} vs {exp_us} (tol {tol})"
-    print("Verified all 161 numeric cells of Table 7 Panels A & B directly against BLINCS_COMPARISON.tex.")
+    print("Structurally verified all 8 Panel A rows (times, units, cardinality & displayed-precision ratios) & all 91 Panel B timing values directly against BLINCS_COMPARISON.tex.")
 
     print("ALL ASSERTIONS IN check_comparison_counts.py EXECUTED (NO -O) AND PASSED.")
 
