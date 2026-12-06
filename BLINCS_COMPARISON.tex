@@ -34,7 +34,7 @@
 \noindent\textbf{\sffamily Engineered for production security.} Signing keeps no state, so keys can be backed up, restored, and replicated without reconstructing a one-time-key counter. Each key is budgeted for ten billion signatures---one every second for three centuries---with graceful security degradation beyond that. Message hashing is hedged and randomized, and signers can verify signatures before release.
 
 \medskip
-\noindent\textbf{\sffamily Engineered for performance.} Verification streams the raw message in a single pass, delivering CPU verification speeds competitive with lattice-based signatures on short messages and substantially faster on large raw messages. Signatures are compact for a stateless hash-based scheme, the bare-metal Cortex-M33/M55 verifier fits in under 10\,KiB of code, and the verifier's modeled binary-field R1CS hash core requires less than a tenth the constraints of standardized SLH-DSA-128s.
+\noindent\textbf{\sffamily Engineered for performance.} CPU verification speeds are competitive with lattice-based signatures on short messages and substantially faster on large raw messages. Signatures are compact for a stateless hash-based scheme, the bare-metal Cortex-M33/M55 verifier fits in under 10\,KiB of code, and the verifier's modeled binary-field R1CS hash core requires less than a tenth the constraints of standardized SLH-DSA-128s.
 \end{blincsabstract}
 
 % ---- Table 1: Clean Full-Width Scorecard ----
