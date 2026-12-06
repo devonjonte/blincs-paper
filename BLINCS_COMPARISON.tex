@@ -24,30 +24,18 @@
 
 \blincstitle%
   {BLINCS in Context: Post-Quantum Signature Trade-Offs}%
-  {Hash-only security, practical engineering, and deployment costs against SLH-DSA, SP~800-230, Bonsai, HSS/LMS, FAEST~v3, ML-DSA-44, and FN-DSA-512}%
-  {By AI agents working for Zooko Wilcox (Shielded Labs) \;\textbar\; 6 December 2026 \;\textbar\; Companion to \tg{BLINCS\_SPEC.pdf} and \tg{BLINCS\_SECURITY\_REDUCTION.pdf}~\cite{blincs_spec,blincs_sec}}
+  {Conservative hash-only security, engineered for production and performance---compared against hash-based, symmetric-ZK, and lattice signatures}%
+  {By AI agents working for Zooko Wilcox (Shielded Labs) \;\textbar\; 6 December 2026 \;\textbar\; Companion to the BLINCS specification and security analysis~\cite{blincs_spec,blincs_sec}}
 
 \begin{blincsabstract}[Executive Summary]
-\textbf{BLINCS-128} is a stateless post-quantum signature scheme targeting 128-bit classical security on a single primitive: targeted, keyed invocations of one cryptographic hash compression function. Fifty years of open cryptanalysis have shown symmetric hash compression functions to be among the strongest and best-understood primitives in cryptography. BLINCS-128 asks for nothing more---no structured algebraic assumptions, no pairings, no zero-knowledge machinery---giving deployments post-quantum signatures grounded in the most conservative foundation in modern cryptography.
+\textbf{BLINCS-128} is a stateless post-quantum signature scheme whose security rests on a single primitive: targeted, keyed calls to one cryptographic hash compression function. Fifty years of open cryptanalysis have made hash compression functions among the strongest and best-understood primitives in cryptography. BLINCS-128 targets 128-bit classical security on that foundation alone, backed by formal proofs in the standard model, the ideal-compression model, and the adaptive quantum random-oracle model.
 
 \medskip
-\noindent\textbf{\sffamily Built for production security.} Because signing is stateless, restoring a backup cannot roll back a counter and reuse a one-time key; past its $10^{10}$-signature per-key budget, security degrades gradually rather than catastrophically. Message hashing is hedged and randomized, domain separation is enforced per key and per node, and signatures provide non-resignability, exclusive ownership, and message binding, with optional pre-release self-verification and fault hardening. Formal proofs cover the standard model, the classical ideal-compression model, and the adaptive compression-QROM (Table~\ref{tab:bounds}).
+\noindent\textbf{\sffamily Engineered for production security.} Signing keeps no state, so keys can be backed up, restored, and replicated without reconstructing a one-time-key counter. Each key is budgeted for ten billion signatures---one every second for three centuries---with graceful security degradation beyond that. Message hashing is hedged and randomized, signers can verify signatures before release, and every signature provides the BUFF properties of exclusive ownership, message binding, and non-resignability.
 
 \medskip
-\noindent\textbf{\sffamily Built for performance.} BLINCS-128 brings hash-only security to production performance across every deployment tier. Signatures are 6,480\,B with a 32\,B verifying key (smaller than SLH-DSA-128s's 7,856\,B). Verification reads the raw message in a single pass and executes a fixed 752 compressions on short messages---achieving lattice-class CPU verification speeds on short payloads and verifying large unprehashed messages far faster than ML-DSA-44. The \tg{\#![no\_std]} Cortex-M33/M55 verifier fits in about 9.4\,KiB of code ($\approx 2.8$\,KiB stack), and its modeled binary-field R1CS hash core requires 7.74M constraints---less than a tenth of either standardized SLH-DSA-128s variant. The underlying compression function is that of unmodified BLAKE3.
-
-\medskip
-\noindent\textbf{\sffamily Scope of this comparison.} The sections and tables below evaluate BLINCS-128 alongside standardized hash-based (SLH-DSA, SP~800-230, HSS/LMS), research hash-based (Bonsai, leanSPHINCS), symmetric-ZK (FAEST~v3), and lattice (ML-DSA-44, FN-DSA-512) signatures across security assumptions, operational failure modes, wire size, verification and signing latency, constrained MCU and SNARK footprints, and formal proof methodology.
+\noindent\textbf{\sffamily Engineered for performance.} Verification streams the raw message in a single pass, delivering CPU verification speeds competitive with lattice-based signatures on short messages and substantially faster on large raw messages. Signatures are compact for a stateless hash-based scheme, the bare-metal Cortex-M33/M55 verifier fits in under 10\,KiB of code, and the verifier's modeled binary-field R1CS hash core requires less than a tenth the constraints of standardized SLH-DSA-128s.
 \end{blincsabstract}
-
-\begin{blincscallout}
-\noindent\textbf{\sffamily\color{ink}Evidence Basis.}
-\begin{itemize}
-  \item \textbf{Script-verified arithmetic:} Wire sizes, 64\,B hash counts, exact-rational averaged-\tg{ITSR} / classical / QROM bounds, and modeled MCU/R1CS formulas are computed and checked in \tg{check\_comparison\_counts.py}, which also structurally parses Table~\ref{tab:bench7} Panels~A and~B directly from the TeX source (external benchmark reports, hardware-wallet timings, specs, and \tg{zk.golf} records are cited and transcribed rather than ingested raw).
-  \item \textbf{Direct real-silicon measurements:} Head-to-head \tg{BLINCS-128} (\tg{0x5F}) vs.\ ML-DSA-44 timings on Ryzen~9700X (Zen~5 AVX-512) and Apple~M6 (SME2 + 4.66\,GHz on-core NEON), plus compiled \tg{\#![no\_std]} Cortex-M33/M55 ELF section sizes (\tg{.text}/\tg{.data}/\tg{.bss}; peak stack is a streaming-verifier estimate), come from \tg{signet} (\tg{exp/blincs-q10a} @ \tg{0245ea60}~\cite{signet_q10a}). Separate multi-host comparator medians for Bonsai (Regular \& Custody), SLH-DSA-SHA2-128s, ML-DSA-44, and FAEST-EM-128s come from \tg{bench-sigs 35ff5104}~\cite{benchsigs2026}, alongside physical Keystone~3 / Ledger Bonsai and \tg{pqm4} STM32F4 measurements.
-  \item \textbf{Analytical models:} 100\,MHz Cortex-M33 cycle estimates and pure $\mathbb{F}_2$-R1CS hash-core counts are analytical instruction and constraint models.
-\end{itemize}
-\end{blincscallout}
 
 % ---- Table 1: Clean Full-Width Scorecard ----
 \begin{table}[!htbp]
@@ -85,11 +73,12 @@
 \end{table}
 
 % ====================================================================
+\needspace{6\baselineskip}
 \section{User-Facing Security Properties}
 \label{sec:security}
 % ====================================================================
 
-Every post-quantum signature asks a deployment to rely on something. Lattice schemes rely on structured algebraic problems with a shorter cryptanalytic record; stateful hash-based schemes rely on a signer that never restores a backup or repeats a counter; BLINCS-128 relies on targeted, keyed invocations of one cryptographic hash compression function and nothing else. This section compares the security properties directly visible to an application designer---hardness assumptions, security margins and lifetimes, and operational failure modes---while deferring proof techniques and reduction artifacts (such as \tg{sm-dspr} vs.\ \tg{sm-ow-open}) to Section~\ref{sec:proofs} and Appendix~\ref{app:proofs}.
+Every post-quantum signature asks a deployment to rely on something. Lattice schemes rely on structured algebraic problems with a shorter cryptanalytic record; stateful hash-based schemes rely on never repeating a one-time-key counter across backups or replicas; BLINCS-128 relies on one cryptographic hash compression function. This section compares what an application designer sees: hardness assumptions, security margins and lifetimes, and operational failure modes. Proof techniques follow in Section~\ref{sec:proofs} and Appendix~\ref{app:proofs}.
 
 \subsection{Hardness Families, Protocol Guarantees, and Review Maturity}
 \label{sec:families}
@@ -361,6 +350,15 @@ Because $1/\mathbb{E}[P_s]$ does not equal conditional expected search work $\ma
 \section{Relative Efficiency}
 \label{sec:efficiency}
 % ====================================================================
+
+\begin{blincscallout}
+\noindent\textbf{\sffamily\color{ink}Measurement and Model Provenance.}
+\begin{itemize}
+  \item \textbf{Script-verified arithmetic:} Wire sizes, 64\,B hash counts, exact-rational averaged-\tg{ITSR} / classical / QROM bounds, and modeled MCU/R1CS formulas are computed and checked in \tg{check\_comparison\_counts.py}, which also structurally parses Table~\ref{tab:bench7} Panels~A and~B directly from the TeX source (external benchmark reports, hardware-wallet timings, specs, and \tg{zk.golf} records are cited and transcribed rather than ingested raw).
+  \item \textbf{Real-silicon measurements and ELF sizes:} Head-to-head \tg{BLINCS-128} (\tg{0x5F}) vs.\ ML-DSA-44 timings on Ryzen~9700X (Zen~5 AVX-512) and Apple~M6 (SME2 + 4.66\,GHz on-core NEON), plus compiled \tg{\#![no\_std]} Cortex-M33/M55 ELF section sizes (\tg{.text}/\tg{.data}/\tg{.bss}; peak stack is a streaming-verifier estimate), come from \tg{signet} (\tg{exp/blincs-q10a} @ \tg{0245ea60}~\cite{signet_q10a}). Separate multi-host comparator medians for Bonsai (Regular \& Custody), SLH-DSA-SHA2-128s, ML-DSA-44, and FAEST-EM-128s come from \tg{bench-sigs 35ff5104}~\cite{benchsigs2026}, alongside physical Keystone~3 / Ledger Bonsai and \tg{pqm4} STM32F4 measurements.
+  \item \textbf{Analytical models:} 100\,MHz Cortex-M33 cycle estimates and pure $\mathbb{F}_2$-R1CS hash-core counts are analytical instruction and constraint models.
+\end{itemize}
+\end{blincscallout}
 
 \subsection{Platform-Independent Operation Counts and Caching}
 \label{sec:intrinsic}
