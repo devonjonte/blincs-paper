@@ -501,31 +501,35 @@ if __name__ == "__main__":
     b40 = F(comb(R_res40, 2) + 2 * U40 * R_res40 + 3 * s40 * s40, D)
     L40 = (F(4 * q40 * q40, N) + (2 * q40 + sqrt_up(F(C128))) ** 2 / N + 4 * q40 * q40 * A_U40
            + F(4 * q0_40 * q0_40 * (3 * s40 + 3 * U40), D))
+    L40_lo = (F(4 * q40 * q40, N) + F(4 * q40 * q40, N) + 4 * q40 * q40 * A_U40
+              + F(4 * q0_40 * q0_40 * (3 * s40 + 3 * U40), D))
     # 256-bit relocation e0 accounts for ~0.27% of sqrt(L+b); summary 256-bit term / (10 q^2 / N) ~ 8.9e-5
-    # Two-sided exact-rational certificate avoiding sqrt_up(num)/sqrt_up(den):
-    # bound e0_lo <= e0_exact <= e0_hi directly via integer squares against (L40 + b40).
-    e0_hi = 2 * s40 * 7 * sqrt_up(F(Q40, D)) + 2 * q0_40 * sqrt_up(F(R_priv40, D))
-    # Lower bound: drop the tiny second term and use sqrt_down(Q40/D) = sqrt_up(Q40/D) - 2^-448
-    e0_lo = 2 * s40 * 7 * (sqrt_up(F(Q40, D)) - F(1, 1 << 448))
+    # Two-sided exact-rational certificate:
+    #   lower check: e0_lo^2 / (L40 + b40)     > 0.0025^2  (uses upper denominator L40 + b40)
+    #   upper check: e0_hi^2 / (L40_lo + b40)  < 0.0029^2  (uses genuine lower denominator L40_lo + b40)
+    sqrt_QD40_exact = F(1, 1 << 108)  # Q40 / D = 2^40 / 2^256 = 2^-216 is an exact square
+    check(sqrt_QD40_exact * sqrt_QD40_exact == F(Q40, D), "Q40/D exact square root check")
+    e0_hi = 2 * s40 * 7 * sqrt_QD40_exact + 2 * q0_40 * sqrt_up(F(R_priv40, D))
+    e0_lo = 2 * s40 * 7 * sqrt_QD40_exact
     check(e0_lo * e0_lo > (F(25, 10000) ** 2) * (L40 + b40), "e0/sqrt(L+b) lower bound < 0.25%")
-    check(e0_hi * e0_hi < (F(29, 10000) ** 2) * (L40 + b40), "e0/sqrt(L+b) upper bound > 0.29%")
+    check(e0_hi * e0_hi < (F(29, 10000) ** 2) * (L40_lo + b40), "e0/sqrt(L+b) upper bound > 0.29%")
     sum256_40 = F(2 * R_res40 * R_res40 + 64 * q0_40 * q0_40 * R_res40 + 110 * R_res40 * R_res40 * Q40, D)
     sum_ratio = sum256_40 / F(10 * q40 * q40, N)
     check(F(85, 1000000) < sum_ratio < F(93, 1000000), f"Expected ~8.9e-5 summary ratio, got {float(sum_ratio):.3e}")
-    # Extreme regime c_max = 17,407: squared first relocation term (2 * s * (5 + 2*cm) * sqrt(Q/D))^2 ~ 2^-37.39
+    # Extreme regime c_max = 17,407: squared first relocation term (2 * s * (5 + 2*cm) * sqrt(Q/D))^2 <= 2^-37.38 (~2^-37.39)
     e0_first_sq_1m = F(4 * (s40 * (5 + 2 * 17407)) ** 2 * Q40, D)
-    check(exact_floor_neg_log2_x100(e0_first_sq_1m) == 3738, "Extreme regime squared first relocation term ~2^-37.39 (floor 37.38)")
+    check(exact_floor_neg_log2_x100(e0_first_sq_1m) == 3738, "Extreme regime squared first relocation term floor 37.38 (~37.39 nearest)")
 
     # Admissible uniform-on-B biased-router lower-bound regression test (same router on fresh trial; alpha = 1.10 * 2^-35)
     B_bias = (10 * M_BINS + 10) // 11
     lb_cov = F(0)
-    for l_load in range(5, 10):
+    for l_load in range(1, 21):
         p_bin_lb = F(B_bias - Q_CAP, B_bias) * F(comb(Q_CAP, l_load)) * (F(1, B_bias) ** l_load)
         p_hit = (F(1) - F(T_LEAVES - 1, T_LEAVES) ** l_load) ** K_FORS
         lb_cov += p_bin_lb * p_hit
     ub_110 = avg_itsr_u1_exact(Q_CAP, F(11, 10 * M_BINS), 80, True)
-    check(lb_cov < ub_110, "Biased-router counterexample violated upper bound")
-    # Independent lower floor ensures reintroducing a spurious B/M factor (< 0.91) or dropping terms cannot silently pass
-    check(exact_floor_neg_log2_x100(lb_cov) <= 13720, "Biased-router lower bound unexpectedly tiny (missing mass / spurious factor)")
+    # Direct mathematical regression: summing loads 1..20 puts lb_cov strictly above (B_bias/M_BINS)*ub_110,
+    # directly refuting any spurious B/M (< 0.91) prefactor in the routing-bias upper bound!
+    check(F(B_bias, M_BINS) * ub_110 < lb_cov < ub_110, "Biased-router regression failed: expected (B/M)*ub < lb < ub")
 
     print("\nALL BLINCS-128 (PID = 0x5F, q_s = 10^10) EXACT-RATIONAL SECURITY CERTIFICATES PASSED.")
