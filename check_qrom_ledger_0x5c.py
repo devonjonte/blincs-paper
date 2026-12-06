@@ -8,9 +8,9 @@ via exact Python `Fraction` arithmetic and integer inequalities.
 
 Certifies:
   1. §4.1 Exact-rational averaged-ITSR FORS occupancy floors for 14 x 2^12:
-     - Single-user exact Binomial(2^40, 2^-42) with independent uniform tree leaves
+     - Single-user exact Binomial(10^12, 2^-42) with independent uniform tree leaves
      - Multi-user U in {2^10, 2^20, 2^30, 2^40} via exact cumulative Poissonization
-     - Inflated-alpha stochastic-domination rows & overuse n in {2^41, 2^42, 2^44}
+     - Inflated-alpha stochastic-domination rows & overuse n in {2*10^12, 4*10^12, 16*10^12}
   2. §4.3 Theorem 2 direct classical ideal-f_B3 ledger (C_144 = 1,547, W_144 = 234).
   3. §5.3 Theorem 5 & Appendix C Theorem C.1 adaptive multi-user QROM bounds
      (sharp & 3-term summary with constants 10, 5, 2, 64, 110).
@@ -460,4 +460,17 @@ if __name__ == "__main__":
 
     for sa_exp, exp_ai in [(40, 6014), (50, 5014), (60, 4014), (70, 3014), (80, 2014)]:
         check(exact_floor_neg_log2_x100(ai_qrom_single(1 << sa_exp, Q_CAP, Q_CAP, 1 << 40, 1)) == exp_ai, f"AI-QROM 2^{sa_exp}")
+
+    # Admissible uniform-on-B biased-router lower-bound regression test (alpha = 1.10 * 2^-42)
+    B_bias = (10 * M_BINS + 10) // 11  # ceil(M_BINS / 1.10), so 1/B_bias <= 1.10/M_BINS
+    lb_cov = F(0)
+    for l_load in range(4, 8):
+        p_bin_lb = F(B_bias - Q_CAP, B_bias) * F(comb(Q_CAP, l_load)) * (F(1, B_bias) ** l_load)
+        p_hit = (F(1) - F(4095, 4096) ** l_load) ** 14
+        lb_cov += F(B_bias, M_BINS) * p_bin_lb * p_hit
+    ub_110 = avg_itsr_u1_exact(Q_CAP, F(11, 10 * M_BINS), 55, True)
+    check(lb_cov < ub_110, f"Biased-router counterexample violated upper bound: {float(lb_cov)} >= {float(ub_110)}")
+    tex_src = open("BLINCS144_SECURITY_REDUCTION.tex").read()
+    check(", 151.24 (domination bound)" in tex_src, f"Missing certified 1.10*2^-42 cell 151.24 in BLINCS144_SECURITY_REDUCTION.tex")
+
     print("\nALL BLINCS-144 (PID = 0x5C, q_s = 10^12) EXACT-RATIONAL ARITHMETIC LEDGER CHECKS PASSED.")
