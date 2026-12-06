@@ -179,7 +179,7 @@ $P$ & \tgu{0A H_COMMIT_NODE} & $D(\mathtt{0A}, \mathtt{00}, h, J) \parallel \ope
 \tblnote{In \tgu{08}, \tgu{09}, and \tgu{0A}, byte $h$ is the \emph{child} height (0 at leaves). In \tgu{08} and \tgu{0A}, non-root heights ($h < 3$ for \tgu{08}; $h < 2$ for \tgu{0A}) take 3 children (64\,B); the root compression ($h = 3$ for \tgu{08}; $h = 2$ for \tgu{0A}) takes 2 children (48\,B). For FORS calls, \tgu{01} and \tgu{09} set $\ell = \mathtt{FF}$ (disjoint from hypertree layers $\ell \in [0, 4)$), while dedicated FORS tags \tgu{06} and \tgu{0A} set $\alpha = \mathtt{00}$.}
 \end{table}
 
-\paragraph{Domain separation and raw-message compression counts.} Structured domains (\hex{01}, \hex{03}--\hex{0B}) are structurally disjoint by their tag bytes and fixed input layouts. The two raw-message domains (\tgu{H_SALT} and \tgu{H_MSG}) carry no prefix tag and hash $M$ directly from byte~0; they may hash identical strings and rely on computational separation of their derived keys $K_{\mathrm{salt}}$ and $K_1$. For any $m$-byte message ($m < 2^{64}$), BLAKE3 executes
+\paragraph{Domain separation and raw-message compression counts.} Structured domains (\hex{01}, \hex{03}--\hex{0B}) are structurally disjoint as logical BLAKE3 inputs by their tag bytes and fixed input layouts. (For the two multi-block structured domains, block~0 of \tgu{03 KDF_SALT} ($\mathtt{5F\,03} \parallel 0^{30} \parallel v$) repeats across signing calls under the same $(S, v)$, and block~0 of \tgu{04 KDF_MSG} ($\mathtt{5F\,04} \parallel 0^{30} \parallel R$) repeats if the same $(v, R)$ recurs; these shared first-block prefixes are accounted for explicitly in~\cite{blincs_sec}.) The two raw-message domains (\tgu{H_SALT} and \tgu{H_MSG}) carry no prefix tag and hash $M$ directly from byte~0; they may hash identical strings and rely on computational separation of their derived keys $K_{\mathrm{salt}}$ and $K_1$. For any $m$-byte message ($m < 2^{64}$), BLAKE3 executes
 \[
 \operatorname{comp}(m) = \begin{cases} 1, & m = 0, \\ \lceil m / 64 \rceil + \lceil m / 1024 \rceil - 1, & m > 0 \end{cases}
 \]
@@ -252,7 +252,7 @@ Instantiating $\operatorname{Fold3}$ yields the two fixed schedules:
   \item \tgu{0A H_COMMIT_NODE} ($\tau = \mathtt{0A}, \alpha = \mathtt{00}, i = J$, 8 calls): $16 \xrightarrow{h=0,\; 5{\times}3 + \text{prom.}} 6 \xrightarrow{h=1,\; 2{\times}3} 2 \xrightarrow{h=2,\; 1{\times}2} 1$, promoting $\mathrm{root}_{15}$ unchanged at $h = 0$.
   \item \tgu{08 WOTS_OTK_NODE} ($\tau = \mathtt{08}, \alpha = \ell, i =$ global layer key index, 24 calls): $48 \xrightarrow{h=0,\; 16{\times}3} 16 \xrightarrow{h=1,\; 5{\times}3 + \text{prom.}} 6 \xrightarrow{h=2,\; 2{\times}3} 2 \xrightarrow{h=3,\; 1{\times}2} 1$, promoting index~15 of the 16-node level unchanged at $h = 1$.
 \end{itemize}
-In both domains, 3-child and 2-child calls are separated twice: by height byte $h$ (fixed uniquely by arity) and by BLAKE3's \tgu{block_len} compression parameter (64 versus 48 bytes).
+In both domains, 3-child and 2-child calls are separated twice: by height byte $h$ (which uniquely determines the arity and input length) and by BLAKE3's \tgu{block_len} compression parameter (64 versus 48 bytes).
 
 \subsection{Hypercube Constant-Sum Winternitz Encoding (\tg{HC8})}
 \label{sec:hc8}
@@ -460,7 +460,7 @@ The root check $\mathrm{cache}[1] = v[16:32)$ verifies only the header and does 
 \textbf{Condition} & \textbf{Normative rule} \\
 \midrule
 Caller omits optional cache & \tgu{Sign_internal} \reqkw{MUST} run the uncached layer-3 path (emitting wire bytes identical to a valid cache). \\
-Caller passes wrong-length handle or mismatched stored root (for layouts carrying a root, e.g.\ $\ne 262{,}128$\,B or $\mathrm{cache}[1] \ne v[16:32)$ for the canonical heap) & \tgu{Sign_internal} \reqkw{MUST} abort ($\bot$) and \reqkw{MUST NOT} silently fall back. \\
+Caller passes wrong-length handle or cache bound to a different $(\tg{PID}, v)$ (e.g.\ $\ne 262{,}128$\,B or $\mathrm{cache}[1] \ne v[16:32)$ for the canonical heap, or mismatched $(\tg{PID}, v)$ metadata / active-path root for an alternative layout) & \tgu{Sign_internal} \reqkw{MUST} verify key binding to $(\tg{PID}, v)$ for every cache layout and \reqkw{MUST} abort ($\bot$) without silent fallback on any length, key-binding, or root mismatch. \\
 Signer reads cached nodes from replaceable or unprotected storage & Signer \reqkw{MUST} authenticate every cached blob used (binding $(\tg{PID}, v)$, cache kind/layout, and---for independently authenticated fragments---their position or covered range), \textbf{or} \reqkw{MUST} validate the active layer-3 Merkle path from the active leaf to $v[16:32)$ before release. For either alternative, the signer \reqkw{MUST} consume the exact immutable bytes authenticated or path-validated. \\
 Loader detects corrupt persisted cache file & Loader \reqkw{MAY} omit the cache (uncached signing) or rebuild from $(S, \tgu{pk_seed})$, and \reqkw{MUST} abort if the rebuilt root disagrees with $v[16:32)$. \\
 \bottomrule
@@ -490,7 +490,7 @@ Fixed-width byte arguments \reqkw{MUST} have exact length ($|S| = |v| = |\tg{ctx
   \item \textbf{Emit hypertree layers 0--2:} For $\ell = 0, 1, 2$ (with $s_\ell = 7\ell$): compute $\delta \leftarrow \tg{HC8Unrank}(\mathrm{val}_\ell)$, build the height-7 subtree at $(\ell, \mathrm{tree})$ using global layer key index $(\mathrm{tree} \ll 7) + k$ for local leaf $k \in [0, 128)$, write the active leaf's 48 states $z_{7 - \delta_c}^{(c)}$ (768\,B) to $\mathrm{buf}[2848 + 768\ell : 2848 + 768(\ell+1))$, write its 7 siblings bottom-to-top (112\,B) to $\mathrm{buf}[5920 + 16 s_\ell : 5920 + 16(s_\ell + 7))$, and set $\mathrm{val}_{\ell+1}$ to the subtree root.
   \item \textbf{Emit layer 3 and release:} At layer~3 ($s_3 = 21, k_3 = J \gg 21$), compute $\delta \leftarrow \tg{HC8Unrank}(\mathrm{val}_3)$, compute the active leaf's 48 states $z_{7 - \delta_c}^{(c)}$, and write them to $\mathrm{buf}[5152:5920)$.
   \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=1pt]
-    \item \emph{With validated canonical cache:} compute the height-0 sibling leaf at $k_3 \oplus 1$ (unless using an authenticated separate leaf cache) and read the 13 siblings at heights $h = 1..13$ from $\mathrm{cache}[2^{14-h} + ((k_3 \gg h) \oplus 1)]$, writing all 14 siblings bottom-to-top to $\mathrm{buf}[5920 + 16 s_3 : 5920 + 16(s_3 + 14))$ ($= \mathrm{buf}[6256:6480)$). Alternative cache layouts supply the same 14 ordered siblings under the authentication or active-path validation and immutable-byte rules of Table~\ref{tab:cache} (without requiring a stored root slot).
+    \item \emph{With validated canonical cache:} compute the height-0 sibling leaf at $k_3 \oplus 1$ (unless using an authenticated separate leaf cache) and read the 13 siblings at heights $h = 1..13$ from $\mathrm{cache}[2^{14-h} + ((k_3 \gg h) \oplus 1)]$, writing all 14 siblings bottom-to-top to $\mathrm{buf}[5920 + 16 s_3 : 5920 + 16(s_3 + 14))$ ($= \mathrm{buf}[6256:6480)$). Alternative cache layouts supply the same 14 ordered siblings while enforcing unconditional $(\tg{PID}, v)$ binding plus the authentication or active-path validation and immutable-byte rules of Table~\ref{tab:cache}.
     \item \emph{Without cache:} rebuild the layer-3 tree (capturing active states and all 14 siblings) to write $\mathrm{buf}[6256:6480)$.
   \end{itemize}
   The signer \reqkw{MUST NOT} release $\mathrm{sig} = \mathrm{buf}$ until all normative checks succeed (and, where enabled, any optional self-checks).
@@ -571,7 +571,7 @@ Standard model & Thm.~1, App.~A & Arbitrary $q_s \le 10^{10}$ & 7-term reduction
 \addlinespace[2pt]
 Classical ideal compression & Thm.~2, App.~A & $U = 1, |M| \le 1$\,MiB & Averaged-\tg{ITSR} FORS floor $137.51$\,bits ($130.81$\,bits at $U = 2^{40}$). Whole-scheme advantage $\le 2^{-62.41}$ at $q_c = 2^{64}$, $\le 2^{-6.41}$ at $q_c = 2^{120}$, $\le 2^{-2.41}$ at $q_c = 2^{124}$, $\le 2^{-0.41}$ at $q_c = 2^{126}$ (linear query-scaling factor $\approx 2^{-126.41} q_c$). \\
 \addlinespace[2pt]
-Adaptive compression-QROM & Thm.~5, App.~A & $U = 1, q_s = 10^{10}$ & Advantage $\le 2^{-44.99}$ at $Q = 2^{40}$ ($|M| \le 1$\,MiB; 3-term summary $\le 2^{-44.67}$) and $\le 2^{-4.99}$ at $Q = 2^{60}, c_{\max} = 1$; $U = 2^{40}, Q = 2^{40}$ yields $\le 2^{-44.81}$. \\
+Adaptive compression-QROM & Thm.~5, App.~A & $U = 1, q_s = 10^{10}$ & Advantage $\le 2^{-44.99}$ at $Q = 2^{40}$ ($|M| \le 1$\,MiB; 3-term summary $\le 2^{-44.67}$) and $\le 2^{-4.99}$ at $Q = 2^{60}, c_{\max} = 1$; $U = 2^{40}, Q = 2^{40}, c_{\max} = 1$ ($|M| \le 64$\,B) yields $\le 2^{-44.81}$. \\
 \bottomrule
 \end{tabularx}
 \tblnote{Symbols from~\cite{blincs_sec}: $U$ is the number of independent keys (multi-user \tgu{pk_seed} collisions are budgeted in $\binom{U}{2}/2^{128}$), $q_c$ is the classical ideal-compression query budget, $Q$ is the quantum ideal-compression query budget, and $c_{\max} = \operatorname{comp}(|M|)$ caps raw-message compressions.}
@@ -587,7 +587,7 @@ Within the models of~\cite{blincs_sec}, the EUF-CMA, SUF-CMA, and QROM bounds ho
 
   \emph{Informative guidance:} Satisfying this cap meets the signing-query hypothesis of~\cite{blincs_sec}. For most deployments, upper-bounding aggregate signing rate $\times$ key lifetime across all copies enforces the cap without distributed counters (for example, $\le 10$ signatures/second stays under $10^{10}$ for over 31~years). Unlike stateful schemes, accidental overuse degrades FORS margins gradually rather than catastrophically: evaluating the single-user ideal-compression formula of~\cite{blincs_sec} on $|M| \le 1$\,MiB up to 360~billion signatures ($36 \times 10^{10} < 2^{39}$) retains a linear query-scaling factor below $2^{-96} q_c$ (inverse leading coefficient $\ge 2^{96}$; this observation does not extend the permitted $10^{10}$ budget).
 
-  \item\label{req:rng} \textbf{Randomness generation and RNG failure.} \tg{KeyGen} \reqkw{MUST} draw $(S, \tgu{pk_seed})$ from a cryptographic RBG providing at least 256-bit security strength and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Public \tg{Sign} uses hedged, secret-keyed randomization with the same 256-bit-strength RBG requirement: on every call it \reqkw{MUST} draw 32 fresh bytes for \tgu{opt_rand} (never substituting a constant such as the $0^{32}$ Section~\ref{sec:kats} test value) and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill.
+  \item\label{req:rng} \textbf{Randomness generation and RNG failure.} \tg{KeyGen} \reqkw{MUST} draw $(S, \tgu{pk_seed})$ from a cryptographic RBG providing at least 256-bit security strength and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Production \tg{Sign} uses hedged, secret-keyed randomization with the same 256-bit-strength RBG requirement: on every call it \reqkw{MUST} draw 32 fresh bytes for \tgu{opt_rand} (never substituting a constant such as the $0^{32}$ Section~\ref{sec:kats} test value) and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill. \tgu{Sign_internal} \reqkw{MUST NOT} be invoked with non-fresh \tgu{opt_rand} outside Section~\ref{sec:kats} conformance testing.
 
   \item\label{req:immut} \textbf{Message immutability and streaming completion.} \tg{Sign} reads $M$ at least twice (\tgu{H_SALT} and \tgu{H_MSG}, plus a third pass if running optional pre-release \tg{Verify}). Implementations \reqkw{MUST} keep $(S, v, \tg{ctx32})$ stable across all passes, ensure every signing pass consumes the same complete byte string, treat read errors or declared-length mismatches on any pass as abort ($\bot$) rather than EOF, and enforce $|M| < 2^{64}$ without wrapping arithmetic. Conforming mechanisms include:
   \begin{itemize}[itemsep=1pt,topsep=1.5pt]
@@ -849,7 +849,9 @@ Fresh \tgu{opt_rand} is not a fault countermeasure either: it does not randomize
 
 \paragraph{Layer-2 root checking and SRCC (optional).} As a lower-latency alternative to double execution against top-layer grafting faults, fault-exposed signers can check the layer-2 subtree root $\mathrm{val}_3$ before layer-3 WOTS signing---either via Subtree Root Children Caching (SRCC~\cite{li_srcc}, comparing $\mathrm{val}_3$ against an authenticated cached value bound to $(\tg{PID}, v, \text{layer}, \text{index})$), or by independently recomputing layer~2 on protected common inputs ($+26.0\%$ cached \tg{Sign} work, no extra persistent storage) and aborting on mismatch---with no wire or verifier changes. Both checks cover layer-3 target $\mathrm{val}_3$ only; layers $0..2$ remain exposed to glitches.
 
-\begin{thebibliography}{99}
+\vspace{-8pt}
+{\raggedright
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blake3spec} J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere}, version 2021-11-02, \url{https://github.com/BLAKE3-team/BLAKE3-specs/blob/ac78a71/blake3.pdf}.
 \bibitem{rfc2119} S.~Bradner, \emph{Key words for use in RFCs to Indicate Requirement Levels}, RFC~2119, Mar.\ 1997.
 \bibitem{rfc8174} B.~Leiba, \emph{Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words}, RFC~8174, May 2017.
@@ -863,6 +865,6 @@ Fresh \tgu{opt_rand} is not a fault countermeasure either: it does not randomize
 \bibitem{heninger2012} N.~Heninger, Z.~Durumeric, E.~Wustrow, and J.~A.~Halderman, \emph{Mining Your Ps and Qs: Detection of Widespread Weak Keys in Network Devices}, USENIX Security 2012.
 \bibitem{cve20080166} Debian Security Advisory DSA-1571-1 / CVE-2008-0166, \emph{openssl --- predictable random number generator}, May 2008.
 \bibitem{ristenpart2010} T.~Ristenpart and S.~Yilek, \emph{When Good Randomness Goes Bad: Virtual Machine Reset Vulnerabilities and Hedging Deployed Cryptography}, NDSS 2010.
-\end{thebibliography}
+\end{thebibliography}}
 
 \end{document}

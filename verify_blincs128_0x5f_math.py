@@ -313,7 +313,7 @@ def rank_hc8_circuit(Q, R0, digits: list[int]) -> int:
 
 
 def verify_hc8_witness(Q, R0, y: bytes, digits: list[int]) -> bool:
-    """Normative integer-rank circuit acceptance predicate (Section 3.2)."""
+    """Normative integer-rank circuit acceptance predicate (Section 3.3)."""
     if len(y) != N_BYTES or len(digits) != L_CHAINS:
         return False
     if not (0 <= digits[0] < 6) or any(not (0 <= d < W_HC) for d in digits[1:]):
@@ -709,6 +709,29 @@ def main() -> None:
         assert b3_hash(sig, 32).hex() == vec["sig_blake3"]
         assert hashlib.sha256(sig).hexdigest() == vec["sig_sha256"]
 
+        # Independently verify all 16 released FORS leaf secrets and all 4*48 released WOTS cut states from S
+        J_val = info["J"]
+        for r, xr in enumerate(info["xs"]):
+            g_leaf = 1024 * r + xr
+            pair_bytes = b3_keyed(S_kp, hdr16(0x01, 0xFF, 0x00, J_val, g_leaf >> 1), 32)
+            half = g_leaf & 1
+            exp_sec = pair_bytes[16 * half : 16 * (half + 1)]
+            assert sig[32 + 16 * r : 32 + 16 * (r + 1)] == exp_sec, f"{vname} FORS secret r={r} mismatch"
+        for l_idx in range(D_LAYERS):
+            i_gl = J_val >> (7 * l_idx)
+            digs_l = unrank_hc8(T, info["vals"][l_idx])
+            wots_base = 2848 + 768 * l_idx
+            for pair in range(L_CHAINS // 2):
+                pair_bytes = b3_keyed(S_kp, hdr16(0x01, l_idx, 0x01, i_gl, pair), 32)
+                for half in (0, 1):
+                    c = 2 * pair + half
+                    st = pair_bytes[16 * half : 16 * (half + 1)]
+                    for p_step in range(7 - digs_l[c]):
+                        st = b3_keyed(P_kp, hdr16(0x07, l_idx, c, i_gl, p_step) + st, 16)
+                    assert sig[wots_base + 16 * c : wots_base + 16 * (c + 1)] == st, (
+                        f"{vname} WOTS cut l={l_idx} c={c} mismatch"
+                    )
+
         # 23 negative conformance checks per vector (69 total)
         neg_cases = [
             (v_kp, ctx, msg, sig[:-1]),
@@ -742,7 +765,7 @@ def main() -> None:
             bad_ok, _ = verify_0x5f(T, row47, Q, R0, vv, cc, mm, ss)
             assert not bad_ok, f"negative check accepted on {vname}"
             total_neg += 1
-    print(f"[OK] All 3 end-to-end vectors (R==sig[:32], measured comps) + {total_neg} negative checks PASSED")
+    print(f"[OK] All 3 end-to-end vectors (S->R, S->FORS/WOTS wire secrets, measured comps) + {total_neg} negative checks PASSED")
 
     # 9. Exact baseline schedule compression counts
     wots_leaf = 24 + 48 * 7 + 24
@@ -757,7 +780,7 @@ def main() -> None:
     assert keygen_tree == 6307839
     assert fors_build == 40952 and ht_low == 147837 and l3_active == 252
     assert sign_cached_0 == 189431 and sign_uncached_0 == 6496634 and verify_0 == 751
-    # Verify all Table 5 columns (0-64 B, 1 KiB, 4 KiB) across all 5 rows
+    # Verify all Table 6 columns (0-64 B, 1 KiB, 4 KiB) across all 5 rows
     for msg_len, c_m, exp_sc, exp_sv, exp_su, exp_ver in [
         (64,   1,  189433, 190185, 6496636, 752),
         (1024, 16, 189463, 190230, 6496666, 767),
@@ -768,7 +791,7 @@ def main() -> None:
         assert (sign_cached_0 + verify_0) + 3 * c_m == exp_sv
         assert sign_uncached_0 + 2 * c_m == exp_su
         assert verify_0 + c_m == exp_ver
-    print(f"[OK] Baseline schedule counts (all Table 5 rows/cols): KeyGen={keygen_tree:,}, Sign(cached,64B)=189,433, Verify(64B)=752")
+    print(f"[OK] Baseline schedule counts (all Table 6 rows/cols): KeyGen={keygen_tree:,}, Sign(cached,64B)=189,433, Verify(64B)=752")
 
     # 10. Exact-rational classical spot certificates (full QROM ledger in check_qrom_ledger_0x5f.py)
     alpha = Fraction(1, 1 << H_TOT)

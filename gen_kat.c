@@ -866,12 +866,17 @@ static int verify_sig(const Suite *st, const uint8_t *v, size_t v_len,
 }
 
 static void compute_top_auth_uncached(const Suite *st, const uint32_t S[8], const uint32_t P[8],
-                                      uint32_t k_top, uint8_t *auth_out, uint8_t *root_out) {
+                                      uint32_t k_top, const uint8_t *target, uint8_t *wots_sig_out,
+                                      uint8_t *auth_out, uint8_t *root_out) {
     uint8_t top_l = (uint8_t)(st->d_layers - 1);
     uint8_t *leaves = (uint8_t *)malloc(16384u * (size_t)st->nB);
     if (!leaves) { fprintf(stderr, "FATAL OOM\n"); exit(1); }
     for (uint32_t u = 0; u < 16384; u++) {
-        wots_pk_and_sign(st, S, P, top_l, u, NULL, NULL, leaves + (size_t)u * (size_t)st->nB);
+        if (u == k_top) {
+            wots_pk_and_sign(st, S, P, top_l, u, target, wots_sig_out, leaves + (size_t)u * (size_t)st->nB);
+        } else {
+            wots_pk_and_sign(st, S, P, top_l, u, NULL, NULL, leaves + (size_t)u * (size_t)st->nB);
+        }
     }
     build_sub_tree(st, P, top_l, 0, 0, 14, leaves, k_top, auth_out, root_out);
     free(leaves);
@@ -890,10 +895,13 @@ typedef struct {
     uint8_t sig_sha256[32];
 } SignTrace;
 
-static void sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uint8_t *v,
-                               const uint8_t opt_rand[32], const uint8_t ctx32[32],
-                               const uint8_t *msg, size_t msglen, int use_cache, SignTrace *tr) {
+static int sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uint8_t *v,
+                              const uint8_t opt_rand[32], const uint8_t ctx32[32],
+                              const uint8_t *msg, size_t msglen, int use_cache, SignTrace *tr) {
     memset(tr, 0, sizeof(*tr));
+    if (use_cache && memcmp(g_top_cache[1], v + st->nB, (size_t)st->nB) != 0) {
+        return -1;
+    }
     uint8_t P_b[32] = {0};
     memcpy(P_b, v, (size_t)st->nB);
     uint32_t S[8], P[8], Ksalt[8], Kv[8], K1[8];
@@ -1027,9 +1035,9 @@ static void sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uin
     }
     uint32_t k_top = (uint32_t)(tr->J >> (7 * (int)top_l));
     uint8_t *top_wots_dst = st->fors_soa ? (tr->sig + wots_base + (size_t)((int)top_l * st->L * st->nB)) : (tr->sig + off);
-    wots_sign(st, S, P, top_l, k_top, tr->vals[top_l], top_wots_dst);
     uint8_t *top_sib_dst = st->fors_soa ? (tr->sig + sibs_off) : (tr->sig + off + (size_t)(st->L * st->nB));
     if (use_cache) {
+        wots_sign(st, S, P, top_l, k_top, tr->vals[top_l], top_wots_dst);
         wots_pk_and_sign(st, S, P, top_l, k_top ^ 1u, NULL, NULL, top_sib_dst);
         for (int h = 1; h < 14; h++) {
             uint32_t cidx = (1u << (14 - h)) + ((k_top >> h) ^ 1u);
@@ -1037,7 +1045,8 @@ static void sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uin
         }
         memcpy(tr->vals[st->d_layers], g_top_cache[1], (size_t)st->nB);
     } else {
-        compute_top_auth_uncached(st, S, P, k_top, top_sib_dst, tr->vals[st->d_layers]);
+        compute_top_auth_uncached(st, S, P, k_top, tr->vals[top_l], top_wots_dst,
+                                  top_sib_dst, tr->vals[st->d_layers]);
     }
     off = st->fors_soa ? (sibs_off + (size_t)(14 * st->nB)) : (off + (size_t)((st->L + 14) * st->nB));
     if (off != st->sig_len) { fprintf(stderr, "FATAL off=%zu != %zu\n", off, st->sig_len); exit(1); }
@@ -1045,14 +1054,19 @@ static void sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uin
     if (!ok) { fprintf(stderr, "FATAL self-verify failed!\n"); exit(1); }
     b3_hash_std(tr->sig, st->sig_len, tr->sig_b3);
     sha256_hash(tr->sig, st->sig_len, tr->sig_sha256);
+    return 0;
 }
 
-static void run_c_negative_checks(const Suite *st, const uint8_t *v, const uint8_t ctx32[32],
-                                  const uint8_t *msg, size_t msglen, const uint8_t *sig) {
+static int run_c_negative_checks(const Suite *st, const uint8_t S_b[32], const uint8_t *v,
+                                 const uint8_t opt_rand[32], const uint8_t ctx32[32],
+                                 const uint8_t *msg, size_t msglen, const uint8_t *sig) {
+    int count = 0;
     uint8_t ext[MAX_SIG + 1];
     memcpy(ext, sig, st->sig_len); ext[st->sig_len] = 0;
     if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len - 1, NULL) != 0) exit(2);
+    count++;
     if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, ext, st->sig_len + 1, NULL) != 0) exit(2);
+    count++;
     size_t fors_off = st->has_kj ? (size_t)(32 + st->nB) : 32u;
     size_t ht0_off = fors_off + (size_t)(st->k_fors * (st->a_fors + 1) * st->nB);
     size_t ht_top_off = st->fors_soa
@@ -1062,33 +1076,52 @@ static void run_c_negative_checks(const Suite *st, const uint8_t *v, const uint8
     for (int i = 0; i < 6; i++) {
         uint8_t bad[MAX_SIG]; memcpy(bad, sig, st->sig_len); bad[flip_offs[i]] ^= 1u;
         if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, bad, st->sig_len, NULL) != 0) exit(2);
+        count++;
     }
     if (verify_sig(st, v, st->v_len - 1, ctx32, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    count++;
     if (verify_sig(st, v, st->v_len, ctx32, 31, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    count++;
     uint8_t bctx[32]; memcpy(bctx, ctx32, 32); bctx[0] ^= 1u;
     if (verify_sig(st, v, st->v_len, bctx, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    count++;
     uint8_t bv[48]; memcpy(bv, v, st->v_len); bv[0] ^= 1u;
     if (verify_sig(st, bv, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    count++;
     memcpy(bv, v, st->v_len); bv[st->v_len - 1] ^= 1u;
     if (verify_sig(st, bv, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    count++;
     uint8_t *bm = (uint8_t *)malloc(msglen + 1);
     if (!bm) exit(1);
     if (msglen == 0) { bm[0] = 0; if (verify_sig(st, v, st->v_len, ctx32, 32, bm, 1, sig, st->sig_len, NULL) != 0) exit(2); }
     else { memcpy(bm, msg, msglen); bm[0] ^= 1u; if (verify_sig(st, v, st->v_len, ctx32, 32, bm, msglen, sig, st->sig_len, NULL) != 0) exit(2); }
+    count++;
     free(bm);
+    /* Direct cache stored-root mismatch abort check (Table 4 / Algorithm 3) */
+    SignTrace tr_bad;
+    g_top_cache[1][0] ^= 1u;
+    int rc_bad = sign_internal_mode(st, S_b, v, opt_rand, ctx32, msg, msglen, 1, &tr_bad);
+    g_top_cache[1][0] ^= 1u;
+    if (rc_bad == 0) { fprintf(stderr, "FATAL corrupted cache root accepted!\n"); exit(2); }
+    count++;
+    return count;
 }
 
-static void sign_internal_checked(const Suite *st, const uint8_t S_b[32], const uint8_t *v,
-                                  const uint8_t opt_rand[32], const uint8_t ctx32[32],
-                                  const uint8_t *msg, size_t msglen, SignTrace *tr) {
+static int sign_internal_checked(const Suite *st, const uint8_t S_b[32], const uint8_t *v,
+                                 const uint8_t opt_rand[32], const uint8_t ctx32[32],
+                                 const uint8_t *msg, size_t msglen, SignTrace *tr) {
     SignTrace tr_uncached;
-    sign_internal_mode(st, S_b, v, opt_rand, ctx32, msg, msglen, 1, tr);
-    sign_internal_mode(st, S_b, v, opt_rand, ctx32, msg, msglen, 0, &tr_uncached);
+    if (sign_internal_mode(st, S_b, v, opt_rand, ctx32, msg, msglen, 1, tr) != 0) {
+        fprintf(stderr, "FATAL cached sign failed!\n"); exit(1);
+    }
+    if (sign_internal_mode(st, S_b, v, opt_rand, ctx32, msg, msglen, 0, &tr_uncached) != 0) {
+        fprintf(stderr, "FATAL uncached sign failed!\n"); exit(1);
+    }
     if (memcmp(tr->sig, tr_uncached.sig, st->sig_len) != 0 ||
         memcmp(tr->vals[st->d_layers], tr_uncached.vals[st->d_layers], (size_t)st->nB) != 0) {
         fprintf(stderr, "FATAL cached vs uncached mismatch!\n"); exit(1);
     }
-    run_c_negative_checks(st, v, ctx32, msg, msglen, tr->sig);
+    return run_c_negative_checks(st, S_b, v, opt_rand, ctx32, msg, msglen, tr->sig);
 }
 
 static void print_hex(FILE *f, const uint8_t *b, size_t n) {
@@ -1343,9 +1376,10 @@ static int generate_suite_json(int mode, const char *outpath) {
     snprintf(msg_a_buf, sizeof(msg_a_buf), "%s test vector", st.suite_name);
     const char *msg_a = msg_a_buf;
     SignTrace tr_a, tr_b, tr_c;
-    sign_internal_checked(&st, S_kp, v_kp, opt_a, ctx_a, (const uint8_t *)msg_a, strlen(msg_a), &tr_a);
-    sign_internal_checked(&st, S_kp, v_kp, z32, z32, (const uint8_t *)"", 0, &tr_b);
-    sign_internal_checked(&st, S_kp, v_kp, z32, ctx_ex, mpat, 1025, &tr_c);
+    int neg_total = 0;
+    neg_total += sign_internal_checked(&st, S_kp, v_kp, opt_a, ctx_a, (const uint8_t *)msg_a, strlen(msg_a), &tr_a);
+    neg_total += sign_internal_checked(&st, S_kp, v_kp, z32, z32, (const uint8_t *)"", 0, &tr_b);
+    neg_total += sign_internal_checked(&st, S_kp, v_kp, z32, ctx_ex, mpat, 1025, &tr_c);
 
     char desc_a[96];
     snprintf(desc_a, sizeof(desc_a), "Hedged + explicit ctx32 + %zu B ASCII message", strlen(msg_a));
@@ -1381,8 +1415,8 @@ static int generate_suite_json(int mode, const char *outpath) {
         perror("write/fclose");
         return 1;
     }
-    printf("GENERATED %s cleanly (PID=0x%02x, sig=%zu B, KeyGen + 3 full cached==uncached sigs + 39 C negative checks + 3-way Hypercube cross-checks PASSED!)\n",
-           outpath, st.pid, st.sig_len);
+    printf("GENERATED %s cleanly (PID=0x%02x, sig=%zu B, KeyGen + 3 full cached==uncached sigs + %d C negative checks + 3-way Hypercube cross-checks PASSED!)\n",
+           outpath, st.pid, st.sig_len, neg_total);
     return 0;
 }
 

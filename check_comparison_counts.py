@@ -20,9 +20,10 @@ TSVs, hardware-wallet timings, and zk.golf records are transcribed constants, no
      and exact-image 5,000-pair Monte Carlo post-reuse WOTS diagnostic for BLINCS-128 HC8
      (w=8, L=48, Sigma=108), Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS
      (HC image counter validated against brute-force on small truncated instances).
-  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 instruction/cycle models, tab:snark R1CS,
-     and tab:bench7 Panel A (signet 0245ea60 head-to-head 0x5F vs ML-DSA-44) & Panel B
-     (bench-sigs 35ff5104 comparator pooled medians), structurally parsed directly from
+  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 instruction/cycle models and tab:snark
+     R1CS formulas (computed and verified against the paper's equations), plus tab:bench7
+     Panel A (signet 0245ea60 head-to-head 0x5F vs ML-DSA-44) and Panel B (bench-sigs
+     35ff5104 comparator pooled medians), which are structurally parsed directly from
      BLINCS_COMPARISON.tex against transcribed measurements.
 """
 
@@ -568,6 +569,44 @@ def main():
     assert round((float(ver_q_m) / ver5f - 1) * 100, 1) == 102.3
     assert round((1 - ver5f / float(ver_q_m)) * 100, 1) == 50.6
     assert round(ver_q_p / ver5f, 2) == 3.32 and round((1 - ver5f / ver_q_p) * 100, 1) == 69.8
+    # Matched-radix w=8 checksum-WOTS control (SLH-DSA-B-q1e10-w8: L=46, 42 full 3-bit + 1 top 2-bit digit)
+    dp8 = {0: 1}
+    for _ in range(42):
+        ndp = {}
+        for s_m, cnt in dp8.items():
+            for d_m in range(8):
+                ndp[s_m + d_m] = ndp.get(s_m + d_m, 0) + cnt
+        dp8 = ndp
+    ndp = {}
+    for s_m, cnt in dp8.items():
+        for d_m in range(4):
+            ndp[s_m + d_m] = ndp.get(s_m + d_m, 0) + cnt
+    dp8 = ndp
+    assert sum(dp8.values()) == (1 << 128)
+    sum_v8, max_v8 = 0, 0
+    for s_m, cnt in dp8.items():
+        cs = 43 * 7 - s_m
+        vs = cs + (21 - ((cs & 7) + ((cs >> 3) & 7) + ((cs >> 6) & 7)))
+        sum_v8 += cnt * vs
+        if vs > max_v8: max_v8 = vs
+    m8f = Fraction(sum_v8, 1 << 128)
+    tlen_q8 = b3_comps(48 + 16 * 46)
+    wots_q8 = 46 + 46 * 7 + tlen_q8
+    low_q8 = 3 * (128 * wots_q8 + 127 * 2)
+    scac_q8 = Fraction(fors_q + low_q8 + 4) + Fraction(46 + 46 * 7) - m8f
+    ver_q8_m = 2 + 16 + 16 * 10 * 2 + tk_q + 4 * (m8f + tlen_q8) + 35 * 2
+    ver_q8_p = 2 + 16 + 16 * 10 * 2 + tk_q + 4 * (max_v8 + tlen_q8) + 35 * 2
+    sig_q8 = 16 + 16 * 11 * 16 + 4 * 46 * 16 + 35 * 16
+    assert (sig_q8, sig5f - sig_q8, low_q8, ver_q8_p) == (6336, 144, 147066, 1697)
+    assert round(float(scac_q8) / 1e3, 1) == 212.8 and round(float(ver_q8_m), 1) == 1125.3
+    assert round((float(scac_q8) / sign5f_2p - 1) * 100, 1) == 12.3
+    assert round((1 - sign5f_2p / float(scac_q8)) * 100, 1) == 11.0
+    assert round((float(ver_q8_m) / ver5f - 1) * 100, 1) == 49.6
+    assert round((1 - ver5f / float(ver_q8_m)) * 100, 1) == 33.2
+    assert round(ver_q8_p / ver5f, 2) == 2.26 and round((1 - ver5f / ver_q8_p) * 100, 1) == 55.7
+    # Virtual-tree target count for BLINCS-128 0x5F (~2^50.02 in tab:proof_compare)
+    q2_5f = (1 << 35) * (16 * 1024 + 16 * 1023 + 8) + sum((1 << (35 - 7 * l)) * (48 * 7 + 24) for l in range(4)) + (1 << 28) * 127 + (1 << 21) * 127 + (1 << 14) * 127 + 16383
+    assert round(math.log2(q2_5f), 2) == 50.02
     assert (32 + 16 * 16 * 13 + 7 * 36 * 16 + 66 * 16, 16 * (2048 + 4096 + 4095) + 15 + 6 * (512 * 593 + 511),
             3 + 16 + 16 * 12 + 15 + 7 * (169 + 35) + 66) == (8448, 1988601, 1720)
     assert (32 + 16 * 16 * 12 + 4 * 36 * 16 + 35 * 16, 16 * (1024 + 2048 + 2047) + 15 + 3 * (128 * 593 + 127),
@@ -754,8 +793,9 @@ def main():
                 nums.append((float(num_s), 0.51 * (10.0 ** (-dec))))
         return nums, direction
 
-    # Assert Panel A host/column headers explicitly before parsing rows
+    # Assert Panel A host/column headers explicitly AND in column order (Ryzen 7 9700X left, Apple M6 right)
     assert "Ryzen~7 9700X" in tab7 and "Apple~M6" in tab7 and "Workload" in tab7
+    assert tab7.index("Ryzen~7 9700X") < tab7.index("Apple~M6"), "Panel A host column order changed"
     host_labels = ["Ryzen 9700X", "EPYC 9255", "Xeon 6330", "EPYC 7443", "Apple M6", "Apple M4", "AmpereOne"]
     panA_rows, panB_rows = [], []
     in_panel = None
