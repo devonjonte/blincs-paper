@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verification & modeling script for BLINCS_COMPARISON.tex and BLINCS144_VS_BONSAI_SECURITY.md (run with `python3 -B`, NOT `-O`).
+"""Verification & modeling script for BLINCS_COMPARISON.tex (run with `python3 -B`, NOT `-O`).
 
 Explicitly separates five categories of verified quantities (note: external benchmark
 TSVs, hardware-wallet timings, and zk.golf records are transcribed constants, not ingested raw):

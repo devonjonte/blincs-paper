@@ -436,4 +436,17 @@ if __name__ == "__main__":
             check((e(sh_fn(U_v, Q_CAP, U_v * Q_CAP, Q_v, cm)), e(st_fn(U_v, Q_CAP, U_v * Q_CAP, Q_v, cm))) == exp_q, f"Thm5/C1 {u_e},{Q_v},{cm}")
     check([e(ai_qrom_single(1 << i, Q_CAP, Q_CAP, 1 << 40, 1)) for i in (40, 50, 60)] == [2841, 1841, 841], "Thm D.3 AI-QROM")
 
+
+    # Admissible uniform-on-B biased-router lower-bound regression test (alpha = 1.10 * 2^-42)
+    B_bias = (10 * M_BINS + 10) // 11  # ceil(M_BINS / 1.10), so 1/B_bias <= 1.10/M_BINS
+    lb_cov = F(0)
+    for l_load in range(4, 8):
+        p_bin_lb = F(B_bias - Q_CAP, B_bias) * F(comb(Q_CAP, l_load)) * (F(1, B_bias) ** l_load)
+        p_hit = (F(1) - F(4095, 4096) ** l_load) ** 12
+        lb_cov += F(B_bias, M_BINS) * p_bin_lb * p_hit
+    ub_110 = avg_itsr_u1_exact(Q_CAP, F(11, 10 * M_BINS), 55, True)
+    check(lb_cov < ub_110, f"Biased-router counterexample violated upper bound: {float(lb_cov)} >= {float(ub_110)}")
+    tex_src = open("BLINCS_SECURITY_REDUCTION.tex").read()
+    check(", 131.55 (domination bound)" in tex_src, f"Missing certified 1.10*2^-42 cell 131.55 in BLINCS_SECURITY_REDUCTION.tex")
+
     print("\nALL BLINCS-128 (PID = 0x5B, q_s = 10^12) EXACT-RATIONAL SECURITY CERTIFICATES & TABLE REGRESSIONS PASSED.")
