@@ -182,7 +182,7 @@ static void b3_derive_key(const char *ctx, const uint8_t *mat, size_t mat_len, u
  * BLINCS-128 (0x62) counter-tweak helpers (all t < 2^58)
  * ------------------------------------------------------------------------- */
 static inline uint64_t pid_shift(void) { return ((uint64_t)BLINCS_PID) << 46; }
-static inline uint64_t t_k_v(void) { return (0x1ULL << 54); }
+static inline uint64_t t_k_v(void) { return (0x1ULL << 54) | pid_shift(); }
 static inline uint64_t t_k_1(void) { return (0x2ULL << 54) | pid_shift(); }
 static inline uint64_t t_h_subset(uint32_t cf) { return (0x3ULL << 54) | pid_shift() | cf; }
 static inline uint64_t t_fors_prf(uint32_t j, uint16_t quad) { return (0x4ULL << 54) | pid_shift() | ((uint64_t)j << 13) | quad; }
@@ -223,8 +223,11 @@ static int parse_subset(const uint8_t x0[32], uint32_t *j_out, uint16_t fors_idx
     if (x0[4] != 0u) return 0; /* 8-bit FORS grinding */
     *j_out = load32le(x0) & 0x0FFFFFFFu;
     for (size_t m = 0; m < FORS_K; m++) {
-        size_t bit = m * 11u, byte = 8u + (bit >> 3), sh = bit & 7u;
-        fors_idx[m] = (uint16_t)((load32le(x0 + byte) >> sh) & 0x7FFu);
+        size_t bit = m * 11u, byte = 10u + (bit >> 3), sh = bit & 7u;
+        uint32_t w = (uint32_t)x0[byte]
+                   | ((byte + 1u < 32u) ? ((uint32_t)x0[byte + 1u] << 8) : 0u)
+                   | ((byte + 2u < 32u) ? ((uint32_t)x0[byte + 2u] << 16) : 0u);
+        fors_idx[m] = (uint16_t)((w >> sh) & 0x7FFu);
     }
     return 1;
 }
@@ -517,7 +520,7 @@ static void print_hex(const uint8_t *b, size_t n) {
 int main(int argc, char **argv) {
     int emit_json = (argc > 1 && strcmp(argv[1], "--emit-json") == 0);
     uint8_t seed[32];
-    for (size_t i = 0; i < 32; i++) seed[i] = (uint8_t)(0xE0u + i);
+    for (size_t i = 0; i < 32; i++) seed[i] = (uint8_t)(0x2Au + i);
 
     blincs_key *kp = malloc(sizeof(*kp));
     if (!kp) return 1;

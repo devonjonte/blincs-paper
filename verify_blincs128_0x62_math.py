@@ -174,7 +174,7 @@ def expand_pub_key(pk_seed):
     return pk_seed + b"BLINCS\x00" + bytes([PID])
 
 
-def t_k_v(): return 0x1 << 54
+def t_k_v(): return (0x1 << 54) | (PID << 46)
 def t_k_1(): return (0x2 << 54) | (PID << 46)
 def t_h_subset(cf): return (0x3 << 54) | (PID << 46) | cf
 def t_fors_prf(j, quad): return (0x4 << 54) | (PID << 46) | (j << 13) | quad
@@ -203,9 +203,9 @@ def parse_subset(x0):
     idxs = []
     for m in range(FORS_K):
         bit = 11 * m
-        byte = 8 + (bit >> 3)
+        byte = 10 + (bit >> 3)
         sh = bit & 7
-        val = (struct.unpack_from("<I", x0, byte)[0] >> sh) & 0x7FF
+        val = (int.from_bytes(x0[byte : byte + 3], "little") >> sh) & 0x7FF
         idxs.append(val)
     return j, idxs
 
@@ -405,8 +405,8 @@ def main():
     raw_bytes = open(kat_path, "rb").read()
     sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
     b3_hex = b3_hash(raw_bytes).hex()
-    assert sha256_hex == "aa9bba800947f3abcfdd4593b1c00170720b36ff47d61e792e7e01d093d6986f", sha256_hex
-    assert b3_hex == "a8ba74457c3b038280a37af269ea874df2d4949c79f20db1fdde5251813d16d1", b3_hex
+    assert sha256_hex == "3ee967c8585d049ffa0cc8ce94b8a21f0cfb7713bf1b1b88cfc305b378c1606f", sha256_hex
+    assert b3_hex == "431e251dcedb9db813d0b2675b1356540c02c633b50f181312deff5779ff1687", b3_hex
     kat = json.loads(raw_bytes)
     assert kat["suite"] == SUITE and kat["pid"] == "0x62" and kat["imprint_len"] == SIG_LEN
 

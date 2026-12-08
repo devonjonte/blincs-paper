@@ -77,7 +77,7 @@ def check_domain_packing(heights=HEIGHTS):
     max_h_ht = max(heights)                              # 14 (4 bits)
     max_u_ht = (1 << (max(heights) - 1)) - 1            # 2^13 - 1
     domains = {
-        0x1: [],                                                                         # K_V: P already carries PID in byte 31
+        0x1: [("pid", 46, 0xFF)],                                                        # K_V: PID also in P[31] (defense in depth, matches 0x60)
         0x2: [("pid", 46, 0xFF)],
         0x3: [("pid", 46, 0xFF), ("ctr_f", 0, (1 << 32) - 1)],
         0x4: [("pid", 46, 0xFF), ("j", 13, max_j), ("quad", 0, (K_FORS * T_LEAVES // 4) - 1)],
