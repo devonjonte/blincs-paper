@@ -504,9 +504,45 @@ def main():
 
     assert counts == [511, 511, 528], f"Unexpected Verify counts: {counts}"
     assert neg_count == 78
+
+    # 3. Verify all 15 domain KATs, 5 chunk KATs, and E2E KAT tokens printed in BLINCS_SPEC.tex
+    spec_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLINCS_SPEC.tex")
+    tex = open(spec_path).read().replace("\\allowbreak ", "").replace("\\allowbreak", "")
+    k_dom = bytes(range(0x00, 0x20))
+    k_msg = bytes(range(0x80, 0xA0))
+    kw_dom = key_words(k_dom)
+    b16, b32, b64, m3 = bytes(range(0x10, 0x20)), bytes(range(0x20, 0x40)), bytes(range(0x40, 0x80)), bytes([0x00, 0x80, 0xFF])
+    tokens = [sha256_hex]
+    for t, inp, olen in [
+        (t_k_v(), b16, 32), (t_k_1(), b32, 32), (t_h_subset(0x00012345), b32, 32),
+        (t_fors_prf(0x01234567, 0x15A3), b"", 64), (t_fors_leaf(0x01234567, 0x5ABC), b16, 16),
+        (t_fors_node(0x01234567, 5, 0x2123), b32, 16), (t_h_commit(0x01234567, 1, 0), b64, 16),
+        (t_wots_prf(2, 0x00001234, 11), b"", 64), (t_wots_chain(1, 0x00123456, 42, 2), b16, 16),
+        (t_wots_otk(0, 0x01234567, 2, 0), b64, 16), (t_ht_node(2, 0, 14, 0), b32, 16),
+        (t_h_wots(1, 0x00123456, 0x123456), b16, 16), (t_kdf_salt(), b64, 32),
+    ]:
+        tokens.append(f"0x{t:015x}")
+        tokens.append(b3_xof(kw_dom, inp, t, olen).hex())
+    tokens.append(b3_keyed_hash(k_dom, m3).hex())
+    tokens.append(b3_keyed_hash(k_msg, m3).hex())
+    for L in (0, 64, 65, 1024, 1025):
+        ml = bytes(i % 251 for i in range(L))
+        tokens.append(b3_keyed_hash(k_dom, ml).hex())
+    v0 = kat["vectors"][0]
+    seed0 = bytes.fromhex(v0["seed"])
+    sk0 = b3_derive_key(CTX_S, seed0)
+    pk0 = b3_derive_key(CTX_P, seed0)[:PK_SEED_LEN]
+    tokens += [seed0.hex(), sk0.hex(), pk0.hex(), v0["vk"]]
+    sk0_w, pub0_w = key_words(sk0), key_words(expand_pub_key(pk0))
+    tokens += [wots_pk_leaf(sk0_w, pub0_w, 2, 0).hex(), wots_pk_leaf(sk0_w, pub0_w, 2, 1).hex()]
+    for vec in kat["vectors"]:
+        sig_b = bytes.fromhex(vec["sig"])
+        tokens += [vec["opt_rand"], sig_b[0:32].hex(), b3_hash(sig_b).hex(), hashlib.sha256(sig_b).hexdigest()]
+    for tok in tokens:
+        assert tok in tex, f"Missing KAT token in BLINCS_SPEC.tex: {tok}"
     print(
-        f"PASS: BLINCS-128 (PID = 0x62) conformance verified: 3 end-to-end 6,728 B vectors "
-        f"(Verify = {counts} comps, full FORS+L0+L1+L2_sib0 rebuild on Vec 0) + {neg_count} negative checks."
+        f"PASS: BLINCS-128 (PID = 0x62) conformance verified: 15 domain KATs + 5 chunk KATs + 3 end-to-end 6,728 B vectors "
+        f"(Verify = {counts} comps, full FORS+L0+L1+L2_sib0 rebuild on Vec 0) + {neg_count} negative checks + {len(tokens)} TeX KAT tokens."
     )
 
 
