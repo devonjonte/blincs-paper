@@ -490,7 +490,7 @@ let WOTS_CUT_TO_SINGLE_STEP = prove
      3. 0xA WOTS_OTK collision at layer 2, 1, or 0
      4. 0xC H_WOTS S-TCR(+C) digit-vector collision on distinct signed targets
         with verified legal 58-bit tweaks (< 2^58 via Params.T_H_WOTS_LT)
-     5. 0x8 WOTS_CHAIN single-step preimage (sm-ow) on an unrevealed node or
+     5. 0x9 WOTS_CHAIN single-step preimage (sm-ow) on an unrevealed node or
         single-step collision (sm-tcr) on a revealed suffix
      6. 0x7 H_COMMIT collision or 0x6 FORS_NODE second preimage
      7. 0x5 FORS_LEAF single-call preimage on an unopened leaf
