@@ -19,7 +19,7 @@ TSVs, hardware-wallet timings, and zk.golf records are transcribed constants, no
      and exact-image 5,000-pair Monte Carlo post-reuse WOTS diagnostic for BLINCS-128
      WOTS+C (w=4, L=64, Sigma=72), Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS.
   5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 cycle models and tab:snark R1CS formulas,
-     plus tab:bench7 Panels A and B (bench-sigs @ 436ee78c / a60a357),
+     plus tab:bench7 Panels A and B (bench-sigs @ 4654fb7, dataset 2026-12-08-blincs-0x63),
      which are structurally parsed directly from BLINCS_COMPARISON.tex against transcribed
      measurements.
 """
@@ -773,7 +773,7 @@ def main():
     report_mc("WOTS+CS 2x64b (36)", ps_cs, (25.2, 25.1, 25.4))
 
     print("\n" + "=" * 78)
-    print("5. CORTEX-M33 & UNIFIED 7-HOST BENCHMARK CHECKS (bench-sigs @ a60a357)")
+    print("5. CORTEX-M33 & UNIFIED 7-HOST BENCHMARK CHECKS (bench-sigs @ 4654fb7)")
     print("=" * 78)
     assert (bon_v256_mid * 1150 + bon_v512_mid * 3600 + 30000) == 1426350
     assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
@@ -900,33 +900,33 @@ def main():
     assert abs(math.log2(math.e * (16 * Q_CAP + 1)) - 35.34) < 0.01
     assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
 
-    # Dataset arrays: BLINCS-128 0x62 (c9cf39a9, bench-sigs @ 436ee78c; col 0 = empirical single-call p99 64 B Sign,
-    # col 9 = 64 B Verify, Panel B col 0 = 1 MiB Verify) + contenders from bench-sigs @ a60a357.
+    # Dataset arrays: locked BLINCS-128 0x63 (b7630560) + all 8 co-measured contenders
+    # from bench-sigs @ 4654fb7 (dataset 2026-12-08-blincs-0x63, batch medians across all contenders).
     panelA_expected = [
-        # (BLINCS 0x62 s64 p99, BonR s64, BonC s64, SLHf s64, SLHs s64, FN s64, MLn s64, MLvg s64, FAEST s64,
-        #  BLINCS 0x62 v64, BonR v64, BonC v64, SLHs v64, FN v64, MLn v64, MLvg v64)
-        (  432.6, 11780.0556, 17967.9915,  3763.6873, 77125.9707,   100.7993,    37.0267,    21.9437,  1337.0973,     3.29,    43.9495,    44.0462,   118.4523,    20.3646,    11.4462,     7.0055),  # Ryzen 9700X
-        (  537.2, 14851.7371, 22647.0403,  4719.6261, 97551.0425,   127.2688,    46.6567,    27.5558,  1682.7075,     4.16,    55.5236,    55.5190,   150.4817,    25.7307,    14.4444,     8.7763),  # EPYC 9255
-        ( 1758.0, 43377.8663, 66261.0225, 10683.4268, 219052.1450,   323.2267,   115.7541,    70.9711,  4499.3228,    11.74,   163.1473,   163.0442,   372.7579,    72.6213,    33.0380,    23.1538),  # Xeon 6330
-        ( 2289.0, 19535.0156, 29751.7809,  6677.0382, 136694.7840,   160.6607,    64.1943,    47.7652,  3039.8208,     8.98,    74.1932,    74.6432,   207.6515,    34.9148,    19.1482,    17.4868),  # 2x EPYC 7443
-        ( 1058.0, 11550.2614, 17709.3691, 11870.6970, 246353.6040,    80.9625,    38.1640,    25.3841,  1817.3221,     7.05,    43.3501,    43.3355,   246.8131,    11.8324,    12.6863,     8.7339),  # Apple M6
-        ( 1216.0, 12471.4813, 19060.8809, 13823.4699, 282496.5420,   101.0017,    42.4067,    28.5860,  2203.6750,     7.94,    47.6236,    47.3679,   280.9406,    14.5671,    13.9229,     9.9328),  # Apple M4
-        ( 4852.0, 23423.8133, 35759.6225, 28466.0920, 590089.7700,   248.8478,   126.4140,    91.5383,  7238.3271,    21.60,    90.3675,    90.2489,   585.9907,    35.7102,    41.8985,    32.7575),  # AmpereOne VM
+        # (BLINCS 0x63 s64, BonR s64, BonC s64, SLHf s64, SLHs s64, FN s64, MLn s64, MLvg s64, FAEST s64,
+        #  BLINCS 0x63 v64, BonR v64, BonC v64, SLHs v64, FN v64, MLn v64, MLvg v64)
+        (  368.1418, 11780.0556, 17967.9915,  3763.6873, 77125.9707,   100.7993,    37.0267,    21.9437,  1337.0973,     3.2400,    43.9495,    44.0462,   118.4523,    20.3646,    11.4462,     7.0055),  # Ryzen 9700X
+        (  460.4542, 14851.7371, 22647.0403,  4719.6261, 97551.0425,   127.2688,    46.6567,    27.5558,  1682.7075,     4.0625,    55.5236,    55.5190,   150.4817,    25.7307,    14.4444,     8.7763),  # EPYC 9255
+        ( 1541.1531, 43377.8663, 66261.0225, 10683.4268, 219052.1450,   323.2267,   115.7541,    70.9711,  4499.3228,    11.6817,   163.1473,   163.0442,   372.7579,    72.6213,    33.0380,    23.1538),  # Xeon 6330
+        ( 1492.0014, 19535.0156, 29751.7809,  6677.0382, 136694.7840,   160.6607,    64.1943,    47.7652,  3039.8208,     8.8569,    74.1932,    74.6432,   207.6515,    34.9148,    19.1482,    17.4868),  # 2x EPYC 7443
+        (  932.6268, 11550.2614, 17709.3691, 11870.6970, 246353.6040,    80.9625,    38.1640,    25.3841,  1817.3221,     6.8735,    43.3501,    43.3355,   246.8131,    11.8324,    12.6863,     8.7339),  # Apple M6
+        ( 1067.9296, 12471.4813, 19060.8809, 13823.4699, 282496.5420,   101.0017,    42.4067,    28.5860,  2203.6750,     7.7432,    47.6236,    47.3679,   280.9406,    14.5671,    13.9229,     9.9328),  # Apple M4
+        ( 4085.7953, 23423.8133, 35759.6225, 28466.0920, 590089.7700,   248.8478,   126.4140,    91.5383,  7238.3271,    20.7708,    90.3675,    90.2489,   585.9907,    35.7102,    41.8985,    32.7575),  # AmpereOne VM
     ]
     panelB_expected = [
-        # (BLINCS 0x62 v1m, BonR v1m, BonC v1m, SLHs v1m, FN v1m, MLn v1m, MLvg v1m,
-        #  BLINCS s1m (a60a357), FN s1m, MLn s1m, MLvg s1m,
-        #  BLINCS s16m (a60a357), MLn s16m, MLvg s16m)
-        (   63.6,   568.8888,   568.4301,  1720.7790,  1779.9958,  1476.5345,  1355.2892,   527.3754,  1858.4710,  1492.6818,  1370.4644,  2356.6428, 23496.3727, 21596.8813),  # Ryzen 9700X
-        (   80.1,   715.4468,   714.8878,  2175.2993,  2237.8312,  1864.7655,  1707.8094,   660.0253,  2337.4334,  1885.8481,  1727.5862,  2939.5766, 29670.2576, 27222.3634),  # EPYC 9255
-        (  269.4,  2312.3733,  2312.7766,  6315.4406,  5977.4897,  3752.4486,  4364.1962,  2212.4871,  6236.0919,  3807.5900,  4400.5259, 10162.5929, 59630.2690, 68781.8393),  # Xeon 6330
-        (  218.0,   952.2990,   955.6139,  2817.4935,  2987.2758,  1981.5293,  2088.9356,  2152.1188,  3109.6287,  2011.8446,  2119.6943,  8586.9745, 31452.2461, 33169.7418),  # 2x EPYC 7443
-        (  144.9,   625.0352,   625.1581,  1814.2198,  2185.8235,  1263.0134,   844.8873,  1367.3851,  2249.5058,  1279.5095,   862.1659,  5557.4089, 20135.7707, 13406.4768),  # Apple M6
-        (  165.3,   690.7262,   685.7737,  1965.2120,  2258.9456,  1336.8812,   944.4614,  1531.3452,  2344.0517,  1352.3310,   965.9602,  6640.1231, 21276.2918, 15007.0810),  # Apple M4
-        (  680.9,  1177.2499,  1172.5796,  3858.4600,  5059.1842,  3246.2546,  3147.5543,  5807.7253,  5277.8857,  3302.0541,  3211.0624, 29048.5900, 52768.4300, 50353.8833),  # AmpereOne VM
+        # (BLINCS 0x63 v1m, BonR v1m, BonC v1m, SLHs v1m, FN v1m, MLn v1m, MLvg v1m,
+        #  BLINCS 0x63 s1m, FN s1m, MLn s1m, MLvg s1m,
+        #  BLINCS 0x63 s16m, MLn s16m, MLvg s16m)
+        (   62.8872,  568.8888,   568.4301,  1720.7790,  1779.9958,  1476.5345,  1355.2892,   490.0095,  1858.4710,  1492.6818,  1370.4644,  2315.7429, 23496.3727, 21596.8813),  # Ryzen 9700X
+        (   78.4316,  715.4468,   714.8878,  2175.2993,  2237.8312,  1864.7655,  1707.8094,   611.5207,  2337.4334,  1885.8481,  1727.5862,  2880.3904, 29670.2576, 27222.3634),  # EPYC 9255
+        (  268.3298, 2312.3733,  2312.7766,  6315.4406,  5977.4897,  3752.4486,  4364.1962,  2062.3228,  6236.0919,  3807.5900,  4400.5259,  9995.3900, 59630.2690, 68781.8393),  # Xeon 6330
+        (  219.4611,  952.2990,   955.6139,  2817.4935,  2987.2758,  1981.5293,  2088.9356,  1916.7562,  3109.6287,  2011.8446,  2119.6943,  8343.0502, 31452.2461, 33169.7418),  # 2x EPYC 7443
+        (  144.6209,  625.0352,   625.1581,  1814.2198,  2185.8235,  1263.0134,   844.8873,  1209.1035,  2249.5058,  1279.5095,   862.1659,  5402.9411, 20135.7707, 13406.4768),  # Apple M6
+        (  164.8830,  690.7262,   685.7737,  1965.2120,  2258.9456,  1336.8812,   944.4614,  1383.9385,  2344.0517,  1352.3310,   965.9602,  6464.0965, 21276.2918, 15007.0810),  # Apple M4
+        (  677.2115, 1177.2499,  1172.5796,  3858.4600,  5059.1842,  3246.2546,  3147.5543,  5510.7350,  5277.8857,  3302.0541,  3211.0624, 29168.3120, 52768.4300, 50353.8833),  # AmpereOne VM
     ]
 
-    # Verify all cross-host min/max speedup bounds quoted in "Reading the benchmarks" (0x62)
+    # Verify all cross-host min/max speedup bounds quoted in "Reading the benchmarks" (0x63)
     def minmax_ratio(rows, i_num, i_den, idxs=range(7)):
         vals = [rows[i][i_num] / rows[i][i_den] for i in idxs]
         return min(vals), max(vals)
@@ -935,18 +935,20 @@ def main():
         vals = [min(rows[i][i_a], rows[i][i_b]) / rows[i][i_den] for i in idxs]
         return min(vals), max(vals)
 
-    # 64 B Verify: ALL 7 hosts (BLINCS-128 0x62 is fastest on every host!)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 15, 9)) == (1.24, 2.13)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 14, 9)) == (1.75, 3.48)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 13, 9)) == (1.65, 6.19)
-    assert tuple(round(x, 2) for x in minmax_minpair_ratio(panelA_expected, 10, 11, 9)) == (4.18, 13.89)
-    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 12, 9, range(4))) == (23.1, 36.2)
-    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 12, 9, range(4, 7))) == (27.1, 35.4)
+    # 64 B Verify: ALL 7 hosts (BLINCS-128 0x63 is fastest on every host!)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 15, 9)) == (1.27, 2.16)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 14, 9)) == (1.80, 3.56)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 13, 9)) == (1.72, 6.33)
+    assert tuple(round(x, 2) for x in minmax_minpair_ratio(panelA_expected, 10, 11, 9)) == (4.34, 13.96)
+    x86_slhs = minmax_ratio(panelA_expected, 12, 9, range(4))
+    assert abs(x86_slhs[0] - 23.45) < 0.05 and abs(x86_slhs[1] - 37.04) < 0.05
+    arm_slhs = minmax_ratio(panelA_expected, 12, 9, range(4, 7))
+    assert abs(arm_slhs[0] - 28.21) < 0.05 and abs(arm_slhs[1] - 36.28) < 0.05
     # 1 MiB Verify (all 7 hosts)
-    assert tuple(round(x, 2) for x in minmax_minpair_ratio(panelB_expected, 1, 2, 0)) == (1.72, 8.94)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 6, 0)) == (4.62, 21.32)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 5, 0)) == (4.77, 23.28)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 4, 0)) == (7.43, 27.99)
+    assert tuple(round(x, 2) for x in minmax_minpair_ratio(panelB_expected, 1, 2, 0)) == (1.73, 9.11)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 6, 0)) == (4.65, 21.77)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 5, 0)) == (4.79, 23.78)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 4, 0)) == (7.47, 28.53)
 
     import os, re
     tex_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLINCS_COMPARISON.tex")
@@ -1013,7 +1015,7 @@ def main():
         # Strict schema & column-order verification for Panel B headers
         assert len(panB_headers) == 2, f"Expected 2 Panel B header rows, got {len(panB_headers)}"
         assert [re.sub(r"\\multicolumn\{\d+\}\{[^}]*\}\{(.*)\}", r"\1", c) for c in panB_headers[0]] == [
-            "", r"\textbf{1\,MiB Verify}", r"\textbf{1\,MiB Sign\textsuperscript{\S}}", r"\textbf{16\,MiB Sign\textsuperscript{\S}}",
+            "", r"\textbf{1\,MiB Verify}", r"\textbf{1\,MiB Sign}", r"\textbf{16\,MiB Sign}",
         ], f"Panel B group header mismatch: {panB_headers[0]}"
         assert [strip_bf(c) for c in panB_headers[1]] == [
             "Machine", "BLINCS", "Bonsai", "SLH-s", "FN-DSA", "ML-DSA",
@@ -1052,13 +1054,13 @@ def main():
         ("swapped Panel A ML-DSA/FAEST headers",
          tab7.replace(r"\textbf{ML-DSA} & \textbf{FAEST}", r"\textbf{FAEST} & \textbf{ML-DSA}", 1)),
         ("mutated Panel B 16 MiB -> 8 MiB group header",
-         tab7.replace(r"\textbf{16\,MiB Sign\textsuperscript{\S}}", r"\textbf{8\,MiB Sign}", 1)),
+         tab7.replace(r"\textbf{16\,MiB Sign}", r"\textbf{8\,MiB Sign}", 1)),
         ("Panel A Bonsai Sign unit mismatch (us instead of ms)",
          tab7.replace(r"& 11.8\,ms &", r"& 11.8\,\textmu s &", 1)),
         ("Panel A ML-DSA Verify shows the slower build on Ryzen 9700X",
          tab7.replace(r"& 7.01\,\textmu s \\", r"& 11.4\,\textmu s \\", 1)),
         ("Panel B perturbed BLINCS 1 MiB Verify median",
-         tab7.replace(r"\textbf{63.6\,\textmu s}", r"\textbf{69.9\,\textmu s}", 1)),
+         tab7.replace(r"\textbf{62.9\,\textmu s}", r"\textbf{69.9\,\textmu s}", 1)),
     ]
     for label, bad_tab in neg_cases:
         assert bad_tab != tab7, f"Negative test setup did not mutate tab7 for {label}"

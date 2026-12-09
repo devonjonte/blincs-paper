@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Independent pure-Python conformance verifier for BLINCS-128 (PID = 0x62):
-BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14.
+"""Independent pure-Python conformance verifier for BLINCS-128 (PID = 0x63):
+BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16.
 
 Zero external packages required (uses an embedded pure-Python implementation of
 standard unmodified BLAKE3 keyed hash, 32/64 B keyed XOF at byte seek 64*t for
@@ -10,7 +10,7 @@ Verifies:
   1. All 13 structured 58-bit BLAKE3 counter-tweak domains (0x1..0xD): zero bit
      overlap and strict t < 2^58 standard XOF range.
   2. Standard BLAKE3 32 B and 64 B XOF outputs cross-checked against `b3sum`.
-  3. Exact blincs_0x62_kat.json SHA-256 and all 3 end-to-end 6,728-byte vectors
+  3. Exact blincs_0x63_kat.json SHA-256 and all 3 end-to-end 6,520-byte vectors
      (msg_len = 0, 27, 1025):
        - Master-seed key derivation -> (S, pk_seed (24 B), P),
        - Normative smallest valid ctr_f and ctr_w[0..2] (< 2^21),
@@ -18,10 +18,10 @@ Verifies:
        - Full off-path FORS + L0 + L1 subtree rebuild from S on Vector 0
          (or all 3 vectors with --full-sign),
        - Instrumented pure-Python Verify asserting exact compression counts
-         (511, 511, 528 = 510 + c_M),
+         (498, 498, 515 = 497 + c_M),
        - 93 negative rejection checks (31 per vector).
 
-Run with `python3 -B verify_blincs128_0x62_math.py` (never `-O`).
+Run with `python3 -B verify_blincs128_0x63_math.py` (never `-O`).
 """
 
 import hashlib

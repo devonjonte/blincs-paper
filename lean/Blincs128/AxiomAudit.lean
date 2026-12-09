@@ -56,3 +56,9 @@ Every theorem must depend ONLY on Lean's standard axioms (`propext`,
 #print axioms Blincs128.theorem5_U1e15_Q60_64B
 #print axioms Blincs128.theoremC1_U1e15_Q40_64B
 #print axioms Blincs128.theorem2_qc64_1MiB_closed
+#print axioms Blincs128.tweakedMerkle_vs_honestTree
+#print axioms Blincs128.wotsC_exists_pos_digit
+#print axioms Blincs128.blincs0x63_forgery_forces_blake3_break_or_itsr
+#print axioms Blincs128.exactBinom_le_series_ub
+#print axioms Blincs128.fors_binom_A1_1e9_le_A1_ub
+#print axioms Blincs128.theorem2_qc64_1MiB_binom_closed
