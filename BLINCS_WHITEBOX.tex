@@ -1,0 +1,502 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.92in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\IfFileExists{microtype.sty}{\usepackage{microtype}}{}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\emergencystretch=1.8em
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\BLINCS}{\mathsf{BLINCS}}
+\newcommand{\SLINCS}{\mathsf{SLINCS}}
+\newcommand{\SLHDSA}{\mathsf{SLH\text{-}DSA}}
+\newcommand{\Adv}{\mathrm{Adv}}
+\newcommand{\InSec}{\mathrm{InSec}}
+\newcommand{\ITSR}{\mu\text{-}\mathsf{ITSR}}
+\newcommand{\SMTCR}{\mathsf{SM\text{-}TCR}}
+\newcommand{\SMUD}{\mathsf{SM\text{-}UD}}
+\newcommand{\SMPRE}{\mathsf{SM\text{-}PRE}}
+\newcommand{\SMoPRE}{\mathsf{SM\text{-}oPRE}}
+\newcommand{\SMDSPR}{\mathsf{SM\text{-}DSPR}}
+\newcommand{\PRFS}{\mathsf{PRF}_S}
+\newcommand{\PRFmsg}{\mathsf{PRF}_{\mathrm{msg}}}
+\newcommand{\KeyGen}{\mathsf{KeyGen}}
+\newcommand{\Sign}{\mathsf{Sign}}
+\newcommand{\Verify}{\mathsf{Verify}}
+\newcommand{\BinFold}{\mathsf{BinFold}}
+\newcommand{\TriFold}{\mathsf{TriFold}}
+\newcommand{\QuadFold}{\mathsf{QuadFold}}
+\newcommand{\addr}{\mathsf{addr}}
+\newcommand{\roottt}{\mathsf{root}_{16}}
+\newcommand{\skseed}{\mathsf{sk}_{\mathrm{seed}}}
+\newcommand{\skprf}{\mathsf{sk}_{\mathrm{prf}}}
+\newcommand{\fB}{f_{\mathrm{B3}}}
+\newcommand{\IVB}{\mathrm{IV}_{\mathrm{B3}}}
+\newcommand{\HR}{\mathsf{HR}}
+
+\title{\textbf{White-Box Cryptanalysis, Quantum Cost Modeling, and\\Whole-System Design Analysis of $\BLINCS$}\\[4pt]
+\large Evaluating BLAKE3 inside the $\SLINCS\text{-}128$ Stateless Hash-Based Signature Scheme}
+\author{Devon Jonte (Shielded Labs)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+$\BLINCS$ is a stateless hash-based post-quantum digital signature scheme instantiating the $\SLINCS\text{-}128$ framework with standard unmodified 7-round BLAKE3 compression. Targeting 128-bit classical security across $10^{15}$ users and $10^9$ signatures per key (with gradual degradation to $\ge 64$-bit security at $10^{11}$ signatures), $\BLINCS$ combines a 48-byte verifying key, an indivisible 64-byte secret seed, strictly hedged signing, table-free constant-sum Winternitz chains ($\mathrm{WOTS\text{-}MT}$), 4-ary Merkle folding ($\QuadFold$), a three-compression message hash ($H_{\mathrm{msg}}$), and a 57-bit structured address packed directly into BLAKE3's block counter ($t < 2^{57}$). Because generic black-box reductions treat BLAKE3 as an opaque oracle, this paper evaluates $\BLINCS$ at the 32-bit ARX quarter-round level, the reversible quantum-gate level, and the hardware/circuit level.
+
+First, we map every $\BLINCS$ call onto BLAKE3's initial state, pair the straight-line standard-model reduction with an assumption-based QROM composition, and show that a 16-byte top root preserves $O(UST/2^{256}+T/2^{128})$ non-uniform security. Second, an 18-class taxonomy of hypothetical full-round BLAKE3 breaks isolates three honest-signer forgery paths from fifteen immune or non-forging classes. Third, four automated cryptanalytic campaigns (bit-based division property, large-sample differential-linear/$\SMUD$/boomerang sweeps, exact SAT differential/linear bounds with 1,000-key Z3 carry-coupling, and slide/rotational-XOR analysis) quantify every call-shape trade-off: counter-only $\PRFS$ achieves the steepest Round-0 differential weight ($37$) and slide expectation $2^{-398}$; the finalization call in $H_{\mathrm{msg}}$ recovers one full half-round on the message digest for $+0.18\%$ verification cost; and 4-ary $\QuadFold$ trades one half-round on $68/560$ calls (leaving 10 untouched half-rounds beyond the strongest detected distinguisher) for $22.5\%$ smaller packed 64-bit R1CS verification circuits. Fourth, reversible-circuit modeling of $\mathrm{BLAKE3f}$ itself estimates $\approx 2^{113.5}$--$2^{114.2}$ logical $T$-gates under NIST $\mathsf{MAXDEPTH}{=}2^{40}$ (or $15.6$--$49.0$~billion serial years), demonstrating that abstract $2^{64}$-query Grover complexity substantially understates fault-tolerant attack cost.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Stateless hash-based signatures such as NIST FIPS~205 ($\SLHDSA$~\cite{FIPS205}) derive post-quantum unforgeability solely from symmetric hash assumptions, avoiding algebraic lattice or isogeny structure. In practice, however, $\SLHDSA$ is tuned for $2^{64}$-signature lifetimes and incurs large signatures, deep verification circuits inside zero-knowledge proof systems, and heavy signing latency on resource-constrained devices.
+
+$\SLINCS$ is a stateless hash-based signature family parameterized by security level $N\in\{128,144,160\}$ and designed around practical operational budgets ($q_s \le 10^9$ signatures per key across $U = 10^{15}$ users, degrading gracefully to $\ge 64$-bit security after a $100\times$ overrun at $10^{11}$ signatures). Its architecture combines a multi-layer Merkle hypertree of one-time constant-sum Winternitz signatures ($\mathrm{WOTS\text{-}MT}$, eliminating checksum digits and requiring zero ROM lookup tables via on-the-fly binomial unranking) with a few-time Forest of Random Subsets ($\mathrm{FORS}$) signature at the bottom layer. The generic $\SLINCS$ security proof establishes strong existential unforgeability ($\mathsf{SUF\text{-}CMA}$) in the standard model without collision resistance ($\mathsf{CR}$), without decisional second-preimage resistance ($\SMDSPR$), without rewinding, and without random-oracle programming, mechanized independently in Lean~4 and HOL~Light~3.2.0.
+
+$\BLINCS$ instantiates $\SLINCS\text{-}128$ with standard unmodified 7-round BLAKE3~\cite{BLAKE3Spec}, targeting three simultaneous environments: fast desktop signing, bare-metal ARM Cortex-M33 microcontrollers (small stack and zero lookup tables), and zero-knowledge signature verification inside packed 64-bit word-based Rank-1 Constraint Systems (R1CS) such as the Ironwood proof backend (which operates natively on packed 64-bit words rather than prime-field arithmetic).
+
+\paragraph{Why white-box and whole-system analysis is necessary.}
+Black-box proofs treat the underlying compression function as an ideal oracle. Once $\SLINCS\text{-}128$ is bound to 7-round BLAKE3, every architectural decision interacts directly with BLAKE3's internal ARX (addition--rotation--XOR) geometry:
+\begin{itemize}
+  \item Packing the 57-bit hypertree/FORS address into BLAKE3's 64-bit block counter $t<2^{57}$ leaves all 16 message words zero during secret-key generation ($\PRFS$), making all 7 compression rounds execute the identical round permutation $R^7$. Does this create a slide or rotational-XOR weakness?
+  \item Folding four 16-byte nodes per compression ($\QuadFold$, 64\,B input) cuts verification compressions by $22.5\%$ relative to binary folding ($\BinFold$, 32\,B), but exposes diagonal message words $m[8..15]$---specifically $m[9]$, the entry point of the best published reduced-round BLAKE boomerang~\cite{Hao23}. How much reduced-round margin does $\QuadFold$ actually give up, and how does 3-ary folding ($\TriFold$, 48\,B) compare?
+  \item Including a third finalization compression ($\mathsf{H\_MSG\_FIN}$) in the message hash $H_{\mathrm{msg}}$ adds one compression ($+0.18\%$ verification). What concrete white-box separation does it buy on arbitrary-length messages?
+  \item Using a 48-byte verifying key ($\mathsf{VK}=P_{32}\,\|\,\roottt$, pairing a fresh 256-bit user seed $P$ with a 16-byte root) avoids key-compression hashing. Does a 16-byte root create a multi-user or preprocessing bottleneck?
+  \item Finally, how costly is Grover's algorithm against 128-bit $\mathrm{BLAKE3f}$ at the actual reversible-circuit and fault-tolerant surface-code level, beyond the abstract $2^{64}$-query bound?
+\end{itemize}
+
+\paragraph{Contributions and organization.}
+This paper answers all five questions quantitatively:
+\begin{enumerate}
+  \item \textbf{Complete white-box interface map (\S\ref{sec:interface}):} We define $\BLINCS$'s three primitive layers and map every call shape onto BLAKE3's 16-word state, zero-padding pattern, counter tweak, and adversary control.
+  \item \textbf{Standard-model, QROM, and 48-byte key analysis (\S\ref{sec:decomp}):} We lower variable-length $\PRFmsg$ to single-block $\fB$ (Proposition~\ref{thm:treeprf}), combine the straight-line generic reduction with assumption-based QROM bounds (\S\ref{sec:qrom4}), and derive $O(UST/2^{256}+T/2^{128})$ non-uniform security for the 48-byte verifying key (\S\ref{sec:vk48}).
+  \item \textbf{Scheme-level impact taxonomy for hypothetical BLAKE3 breaks (\S\ref{sec:catalog}):} Across 18 cryptanalytic attack families, we isolate three honest-signer forgery paths from fifteen structurally immune or non-forging failure modes.
+  \item \textbf{Four automated white-box ARX campaigns and design trade-offs (\S\ref{sec:whitebox}):} Across division-property SAT models, large-sample differential-linear/$\SMUD$/boomerang sweeps, exact SAT differential/linear bounds with 1,000-key Z3 carry-coupling, and slide/rotational-XOR analysis, we quantify every call shape and synthesize the fold-arity, $H_{\mathrm{msg}}$, and $\PRFS$ design trade-offs.
+  \item \textbf{Reversible-circuit quantum cost (\S\ref{sec:crqc}) and whole-system engineering (\S\ref{sec:wholesystem}):} We derive exact logical $T$-counts, $T$-depths, and illustrative surface-code costs for Grover inversion on $\mathrm{BLAKE3f}$ across four adder families and NIST $\mathsf{MAXDEPTH}$ caps, then summarize Ironwood packed R1CS, Cortex-M33 embedded footprints, and signing-time fault/side-channel boundaries. Full reproducibility artifacts and SAT proof digests appear in Appendix~\ref{app:repro}.
+\end{enumerate}
+
+\section{BLINCS Architecture and BLAKE3 Call Interface}
+\label{sec:interface}
+
+\paragraph{High-level signature structure.}
+A $\BLINCS$ keypair consists of an indivisible 64-byte secret seed $(\skseed\,\|\,P)$ and a 48-byte public verifying key $\mathsf{VK}=(P\,\|\,\roottt)$, where $P\in\{0,1\}^{256}$ is a fresh per-user public BLAKE3 key and $\roottt\in\{0,1\}^{128}$ is the top Merkle root. To sign a message $M$, $\Sign$ draws 32 fresh random bytes $\mathsf{opt\_rand}$ (aborting fail-closed on any RNG error), derives a per-signature randomizer $R = \PRFmsg(\skprf, \mathsf{opt\_rand}\,\|\,M)$ using the derived key $\skprf := \PRFS(\skseed, \addr_{\texttt{0x0}})$, and computes a message digest $D = H_{\mathrm{msg}}(P, R, M)$ via three calls: $K_{\mathrm{msg}} = \mathrm{BLAKE3f}(P, R, \addr_{\texttt{0x3}})$, $h_1 = \mathrm{BLAKE3\_keyed}(K_{\mathrm{msg}}, M)$, and $D = \mathsf{H\_MSG\_FIN}(P, h_1, \addr_{\texttt{0x2}})$. The digest selects a leaf in a multi-layer Merkle hypertree and a set of leaves in that leaf's bottom-layer $\mathrm{FORS}$ forest. $\Sign$ reveals the selected $\mathrm{FORS}$ secrets and authentication paths, signs the $\mathrm{FORS}$ root with a table-free constant-sum $\mathrm{WOTS\text{-}MT}$ one-time key (whose digits sum to a fixed constant, eliminating checksum chains and preventing forward forgery), and authenticates each hypertree layer up to $\roottt$. No counter grinding is used ($\mathrm{p99}=\text{mean}$), and execution is strictly single-threaded under a crash-only resource model.
+
+\paragraph{Three primitive layers and counter-tweak binding.}
+We distinguish three BLAKE3 layers throughout~\cite{BLAKE3Spec}:
+\begin{enumerate}
+  \item the unmodified 7-round single-block compression function $\fB(h,m,t,b,d)$;
+  \item the single-block keyed family $\mathrm{BLAKE3f}(K,X,\addr) := \fB(K,\allowbreak\mathrm{pad}_{64}(X),\allowbreak t{=}\addr,\allowbreak b{=}|X|,\allowbreak d{=}27)$ truncated to 16 or 32 bytes; and
+  \item the full variable-length keyed BLAKE3 tree hash $\mathrm{BLAKE3\_keyed}(K,M)$, invoked solely for $\PRFmsg$ and the streaming message hash $h_1$.
+\end{enumerate}
+Every internal $\mathrm{BLAKE3f}$ call packs a 57-bit structured domain-and-tree address $\addr \in [0, 2^{57})$ directly into BLAKE3's 64-bit block counter $t < 2^{57}$ (inside BLAKE3's $t < 2^{58}$ byte-seek envelope) with byte length $b=|X|\in\{0,16,32,64\}$ and standard single-block keyed flags $d=\texttt{0x1B}=27$ ($\mathsf{CHUNK\_START}\mid\mathsf{CHUNK\_END}\mid\mathsf{ROOT}\mid\mathsf{KEYED\_HASH}$). On any single-block \texttt{ROOT} input $|X|\le 64$\,B, bytes $0..31$ match stock \texttt{b3sum} \texttt{--keyed --raw --seek (64*t)} bit-for-bit.
+
+\paragraph{Half-round convention and final output fold.}
+BLAKE3 initializes its 16-word (512-bit) state $V^0=(v_0,\dots,v_{15})$ with key $h_{0..7}$ in rows~0--1, constants $\IVB^{(0..3)}=(\texttt{0x6A09E667},\allowbreak\texttt{0xBB67AE85},\allowbreak\texttt{0x3C6EF372},\allowbreak\texttt{0xA54FF53A})$ in row~2, and $(t_{\mathrm{lo}},t_{\mathrm{hi}},b,27)$ in row~3. Full 7-round BLAKE3 executes 14 half-rounds ($\HR\;0..13$): even $\HR\;2r$ applies four column quarter-rounds $(0,4,8,12)$, $(1,5,9,13)$, $(2,6,10,14)$, $(3,7,11,15)$ injecting $m[0..7]$; odd $\HR\;2r{+}1$ applies four diagonal quarter-rounds $(0,5,10,15)$, $(1,6,11,12)$, $(2,7,8,13)$, $(3,4,9,14)$ injecting $m[8..15]$, followed between rounds by message permutation $\sigma=[2,6,3,10,\allowbreak 7,0,4,13,\allowbreak 1,11,12,5,\allowbreak 9,14,15,8]$. Output bytes $0..31$ equal $y_i=s_i\oplus s_{i+8}$ ($0\le i<8$; 16-byte nodes keep only the first four words $y_{0..3}$). BLAKE3 places its chaining-value feedforward $s_{8..15}\oplus h_{0..7}$ strictly in bytes $32..63$, which $\BLINCS$ discards everywhere; hence $h$ never XORs directly into $y_{0..7}$, and $y_{0..3}$ conceals all 256~bits of $(s_{4..7},s_{12..15})$.
+
+\paragraph{Evaluated alternatives.}
+$\BLINCS$ uses 4-ary folding ($\QuadFold$, 64\,B input, 560 verification compressions total, of which $492/560 = 87.9\%$ use $b\le 32$\,B) and 3-call $H_{\mathrm{msg}}$ (including $\mathsf{H\_MSG\_FIN}$). Binary folding ($\BinFold$, 32\,B), ternary folding ($\TriFold$, 48\,B), and 2-call $H_{\mathrm{msg}}$ (omitting $\mathsf{H\_MSG\_FIN}$) appear in Table~\ref{tab:s1map} and \S\ref{sec:whitebox} solely as reference alternatives evaluated to quantify the security--cost trade-off. Table~\ref{tab:s1map} maps every call shape's exact register layout and adversarial exposure.
+
+\begin{table}[tbp]
+\centering
+\caption{White-box register, zero-padding, and adversary-control map of $\BLINCS$ ($t < 2^{57}$, $d{=}27$, 48\,B $\mathsf{VK}=P_{32}\,\|\,\roottt$, 64\,B indivisible seed $(\skseed\,\|\,P)$, 3-call $H_{\mathrm{msg}}$). The bottom row lists evaluated fold alternatives compared in \S\ref{sec:whitebox}.}
+\label{tab:s1map}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}rll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Call Class & Key $h$ & Active / Zero $m[0..15]$ & $b$ & $d, t$ & Out & Adversary Exposure \& White-Box Geometry \\
+\midrule
+$\PRFS$ (secret gen) & $\skseed$ & \textbf{$m[0..15]{=}0$ (16 zero)} & 0 & $27,\addr$ & 16/32\,B & Counter-only $t<2^{57}$: identical $R^7$ rounds (\S\ref{sec:study_slide}); also derives $\skprf$. \\
+$\PRFmsg$ (blk\,0 / ch.\,$c{\ge}1$) & $\skprf$ & $m[0..7]{=}\mathsf{opt\_rand}$, $8..15{=}M$ & $\le 64$ & tree, $c$ & 32\,B & Strictly hedged: fresh 32\,B $\mathsf{opt\_rand}$ in blk\,0; ch.\,$c{\ge}1$ ($|M|{>}992$\,B) unwhitened. \\
+$\mathsf{H\_MSG\_KEY}$ & $P$ & $m[0..7]{=}R$; $8..15{=}0$ & 32 & $27,\addr$ & 32\,B & Known $P$; $R$ attacker-chosen offline on forgery; output $K_{\mathrm{msg}}$ public. \\
+$h_1$ (short / stream) & $K_{\mathrm{msg}}$ & $m[0..15]{=}M$ (full 64\,B) & $\le 64$ & tree, $t$ & 32\,B & Widest surface: known $K_{\mathrm{msg}}$, arbitrary $|M|$, 512\,b/blk DoF, $t{>}0$ if $|M|{>}1$\,KiB. \\
+$\mathsf{H\_MSG\_FIN}$ (3-call) & $P$ & $m[0..7]{=}h_1$; $8..15{=}0$ & 32 & $27,\addr$ & 32\,B & Known $P$; shields parsed digest bits of $D$ from last half-round of $h_1$. \\
+$C_1$ (leaf, chains) & $P$ & $m[0..3]{=}x$; \textbf{$4..15{=}0$} & 16 & $27,\addr$ & 16\,B & 128\,b$\to$128\,b (0 spare DoF); sole public $\SMUD$ + $\SMPRE$/$\SMoPRE$/$\SMTCR$; 12 zero words. \\
+$C_2$ Merkle (2-to-1) & $P$ & $m[0..7]{=}L\|R$; \textbf{$8..15{=}0$} & 32 & $27,\addr$ & 16\,B & All active words in $\HR{=}0$; $\Delta m[9]{=}0$ statically ($492/560$ calls use $b\le 32$). \\
+$\QuadFold$ (4-ary fold) & $P$ & \textbf{$m[0..15]$ (0 zero)} & 64 & $27,\addr$ & 16\,B & Full 512-b block (free $m[9]$) on 68 fold calls; saves 126 Verify calls vs.\ $\BinFold$. \\
+Top root $\roottt$ & $P$ & $m[0..7]$ (or fold) & 32/64 & $27,\addr$ & \textbf{16\,B} & Truncated to first 16\,B ($y_{0..3}$); paired with 256-b $P$ for 48\,B $\mathsf{VK}$ (\S\ref{sec:vk48}). \\
+\midrule
+$\BinFold$ / $\TriFold$ (alt.) & $P$ & $m[0..7]$ / $m[0..11]$ & 32/48 & $27,\addr$ & 16\,B & Evaluated 2-ary ($+126$ Ver) and 3-ary (exposes $m[9]$) fold alternatives (\S\ref{sec:study_fold}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Standard-Model Decomposition, QROM Composition, and 48-Byte Verifying Key Security}
+\label{sec:decomp}
+
+We first pin down the exact primitive assumption surface consumed by the generic $\SLINCS$ security reduction across classical, quantum, and non-uniform attackers.
+
+\subsection{Standard-Model Tree-PRF Decomposition for Variable-Length \texorpdfstring{$\PRFmsg$}{PRF\_msg}}
+Write $\InSec^{\mu\text{-}\mathsf{PRF}}(g; U_{\mathrm{keys}}, Q_{\mathrm{tot}})$ for the maximum distinguishing advantage against $U_{\mathrm{keys}}$ independent uniform 256-bit-keyed instances of $g$ under at most $Q_{\mathrm{tot}}$ total adaptive queries across all keys.
+\begin{proposition}[Standard-Model Tree-PRF Bound for $\mathrm{BLAKE3\_keyed}$ $\PRFmsg$]
+\label{thm:treeprf}
+Let $\mathcal{D}$ make at most $q_s$ adaptive queries per user across $U$ users ($Q_s = U q_s$) to $\mathrm{BLAKE3\_keyed}(\skprf^{(u)}, \mathsf{opt\_rand}_i \,\|\, M_i)$, where each input has length at most $32 + L_{\max}$ bytes, spanning at most $C_{\max} = \lceil (32+L_{\max})/1024 \rceil$ 1\,KiB chunks. Let $Q_{\mathrm{out}} \le Q_s(2C_{\max}-1)$ be total outer-key compressions (keyed by $\skprf^{(u)}$ on flags $d\in\{17,19,20,27,28\}$), $Q_{\mathrm{ch}} \le Q_s C_{\max}$ total multi-block chunks ($Q_{\mathrm{ch}}=0$ whenever $|M_i|\le 32$\,B), and $\sigma_{\mathrm{int}} \le Q_{\mathrm{out}} + 15 Q_{\mathrm{ch}}$ total non-\texttt{ROOT} internal CV outputs ($\sigma_{\mathrm{int}} = 0$ for single-block queries). Then
+\begin{equation}
+  \InSec^{\PRFmsg}_{U,q_s}(\mathrm{B3}_{\mathrm{keyed}})
+  \;\le\; \InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{outer}}}(\fB;\,U, Q_{\mathrm{out}})
+  + 15\,\InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{cont}}}(\fB;\,Q_{\mathrm{ch}}, Q_{\mathrm{ch}})
+  + \frac{\binom{\sigma_{\mathrm{int}}}{2}}{2^{256}},
+  \label{eq:treeprf}
+\end{equation}
+where $\mu\text{-}\mathsf{PRF}_{\mathrm{outer}}$ restricts $\fB$ to outer-key calls ($d \in \{17,19,20,27,28\}$, key $\skprf^{(u)}$) and $\mu\text{-}\mathsf{PRF}_{\mathrm{cont}}$ restricts $\fB$ to continuation calls ($d \in \{16,18,26\}$, keyed by intermediate 256-bit chaining values, at most one query per distinct prefix CV at each intra-chunk depth $k\in\{1,\dots,15\}$).
+\end{proposition}
+\begin{proof}[Proof sketch]
+Hybrid~0 replaces each user's outer-key $\fB(\skprf^{(u)},\cdot)$ on flags $\{17,19,20,27,28\}$ (chunk-start blocks, parent merges, and single-block \texttt{ROOT}s) with an independent uniform random function $\rho_u$, costing at most $\InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{outer}}}(\fB;\,U, Q_{\mathrm{out}})$. On $|M_i|\le 32$\,B every query is a single \texttt{ROOT} block ($d{=}27$) under $\rho_u$ ($Q_{\mathrm{ch}}{=}\sigma_{\mathrm{int}}{=}0$). For longer messages, each 1\,KiB chunk starts from a fresh uniform CV emitted by $\rho_u$ and executes a cascade of length $L\le 15$ on flags $\{16,18,26\}$ (disjoint from outer-key flags). Conditioning on no collision among the $\le\sigma_{\mathrm{int}}$ internal 256-bit CVs (cost $\le\binom{\sigma_{\mathrm{int}}}{2}/2^{256}$), the Bellare--Canetti--Krawczyk cascade hybrid~\cite{BCK96} steps through depths $k=1,\dots,15$: at depth $k$, at most $Q_{\mathrm{ch}}$ distinct uniform depth-$(k{-}1)$ CVs act as independent 256-bit keys for $\fB$ on flags $\{16,18,26\}$, each queried on the next 64-byte block (cost $\le \InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{cont}}}(\fB;\,Q_{\mathrm{ch}}, Q_{\mathrm{ch}})$ per depth, summing to $15\times$ without double counting). Prefix-freeness holds because BLAKE3 emits output solely on \texttt{ROOT}-flagged final blocks ($d\in\{26,27,28\}$), separated by flags and exact byte length $b$ from every intermediate non-\texttt{ROOT} compression.
+\end{proof}
+
+\subsection{Assumption-Based QROM Composition}
+\label{sec:qrom4}
+We model a quantum adversary $\mathcal{A}$ making at most $Q$ quantum superposition queries solely to the idealized $\mathrm{BLAKE3f}$/$\mathrm{BLAKE3}$ oracle alongside classical $\Sign$/$\Verify$ queries ($Q_s = U q_s$). The generic $\SLINCS$ standard-model $\mathsf{SUF\text{-}CMA}$ reduction is straight-line, history-free, and uses zero rewinding and zero random-oracle programming: each reduction $\mathcal{B}_i$ forwards $\mathcal{A}$'s hash queries directly to the underlying primitive oracle without measuring, copying, or reprogramming them, while answering classical $\Sign$ queries with classical state. Consequently, the classical game-hop inequality enables a concise assumption-based QROM composition under standard history-free online lifting arguments~\cite{HRS16} (Section~4):
+\begin{enumerate}
+  \item \textbf{Multi-user $\PRFS$ and $\PRFmsg$ (independent 256-bit secret keys):} By multi-key quantum PRF/search bounds~\cite{Zhandry12,HRS16}, distinguishing $U$ independent 256-bit-keyed instances in $Q$ quantum queries satisfies $\Adv^{\PRFS}(Q) \le O(U Q^2 / 2^{256})$ and $\Adv^{\PRFmsg}(Q) \le O(U Q^2 / 2^{256})$ separately (at $U{=}10^{15}\approx 2^{49.8}$, both remain negligible until $Q \gg 2^{100}$).
+  \item \textbf{Multi-target $\SMTCR$, $\SMPRE$, and $\SMoPRE$ ($N$-bit output, unique $(P_u, t)$ salt):} By H\"ulsing--Rijneveld--Song~\cite{HRS16} (Theorem~4 / Lemma~2), because each target occupies a distinct public salted input domain $(P_u, t)$ and any single query point can satisfy at most one target condition, the linear $p$ amplification of unsalted multi-target search disappears, giving $O((Q+1)^2 / 2^N)$ across $p$ distinct salted targets.
+  \item \textbf{Known-key $\SMUD$ on $C_1$ ($N$-bit uniform secret input $\to N$-bit output):} Against an adversary without access to $f$, $f(x)$ for uniform $x$ is identically uniform (advantage~$0$); against an adversary with public oracle access to a random function $f_{P_u,t}$, distinguishing $f_{P_u,t}(x)$ from uniform $y$ is nontrivial because by random-mapping occupancy $(1-2^{-N})^{2^N}\approx 1/e$, roughly $36.8\%$ of outputs $y\in\{0,1\}^N$ have no preimage. Because \cite{HRS16} establishes search rather than distinguishing bounds, we retain $\SMUD$ as an explicit single-call assumption in the QROM composition---backed by our fixed-key $\SMUD$ sweep (\S\ref{sec:study_sweeps}) and our exact classical ROM defense-in-depth bound (even under an 8-bit output truncation to $\{0\}^8\times\{0,1\}^{120}$, $r$-step $\mathrm{WOTS\text{-}MT}$ chain inversion stays $\le 3q/2^{120}$ for $q\le 2^{119}$, with size-biased preimage work $2^{127.00}$ / $2^{127.58}$ on 1-/3-step guesses).
+  \item \textbf{1-stage $\ITSR$ on $H_{\mathrm{msg}}$:} With per-query classical multi-user FORS cover density $p_{\mathrm{FORS}}(U,q_s)$ (e.g., $2^{-129.24}$ at $U{=}10^{15}, q_s{=}10^9$), quantum search over $H_{\mathrm{msg}}$ succeeds with probability at most $O((Q+1)^2 \cdot p_{\mathrm{FORS}})$~\cite{HRS16}.
+\end{enumerate}
+Summing these terms yields total quantum forging probability $O((Q+1)^2 / 2^N + (Q+1)^2 p_{\mathrm{FORS}} + 2UQ^2/2^{256}) + \Adv^{\SMUD}_{\mathrm{QROM}}(Q)$---reaching $N/2$ quantum queries purely in the abstract query model, before the reversible-circuit and $\mathsf{MAXDEPTH}$ costs modeled in \S\ref{sec:crqc}.
+
+\subsection{Security of the 48-Byte Verifying Key (\texorpdfstring{$\mathsf{VK}=P_{32}\,\|\,\roottt$}{VK = P\_32 || root\_16})}
+\label{sec:vk48}
+Using the natural 16-byte internal node width for the top root yields a 48-byte verifying key $\mathsf{VK}=P_{32}\,\|\,\roottt$ with \emph{no reduction-visible loss} below the scheme's existing 128-bit internal-node bottleneck:
+\begin{itemize}
+  \item \textbf{Multi-user seed separation ($U=10^{15}$):} Every user draws a fresh uniform 256-bit BLAKE3 key $P_u$; cross-user $P_u$ collision probability is $\binom{U}{2}/2^{256} \le 2^{-157.34}$, whether $\roottt$ is 16 or 32 bytes.
+  \item \textbf{Non-uniform / preprocessing resistance:} Non-uniform preprocessing advantage across $U$ users stays bounded by $O(UST/2^{256} + T/2^{128})$ under Coretti--Dodis--Guo--Steinberger's salted-oracle theorem~\cite{CDGS18} (idealized public oracle $\fB$, 256-bit per-user salt $P_u$, $S$-bit offline advice independent of $\{P_u\}$, and $T$ online queries to invert or second-preimage any 128-bit node including $\roottt$). At $U{=}10^{15}$ and $S{=}T{=}2^{80}$, $UST/2^{256}\approx 2^{-46.2}$, defeating rainbow-table precomputation.
+  \item \textbf{No top-root bottleneck:} Because the top hypertree layer's children are already 128-bit nodes keyed by $P_u$, widening only the final root to 256 bits cannot raise classical ($2^{128}$) or abstract quantum ($2^{64}$ queries) $\mathsf{SUF\text{-}CMA}$ bounds above the 128-bit internal tree width.
+\end{itemize}
+
+\section{Scheme-Level Impact of Hypothetical Full-Round BLAKE3 Breaks}
+\label{sec:catalog}
+
+With the reduction's assumption surface fixed (\S\ref{sec:decomp}), we ask a systematic counterfactual across the symmetric, ARX, and hash cryptanalysis literature: \textbf{if attack class~$X$ became practical ($O(1)$--$2^{32}$ work) against full 7-round BLAKE3, what breaks in $\BLINCS$, what survives, and what capability escalates the impact?}
+
+\paragraph{Summary of honest-signer forgery paths.}
+Across all 18 literature attack families, only \textbf{three direct paths} produce an honest-signer forgery (\textsf{T4}/\textsf{T5}):
+(i)~secret-key recovery on $\PRFS$ (Classes~6--10b, \textsf{T5});
+(ii)~honest-target preimage or second-preimage breaks on $C_1$ or Merkle/fold nodes (Classes~1b, 12, 17, \textsf{T4}); and
+(iii)~honest-target second preimages on multi-block $h_1$ (Class~13, \textsf{T4}).
+By contrast, unkeyed $\IVB$, upper XOF bytes, and \texttt{derive\_key} breaks have zero surface in $\BLINCS$ (\textsf{T0}); pure chosen-pair collisions (Classes~2, 14) yield offline colliding pairs without forging (\textsf{T2}); and chosen-input boomerangs or zero-sum distinguishers (Classes~5, 10a) neither break uniform-input $\SMUD$ nor invert fixed targets (\textsf{T0}). Table~\ref{tab:catalog} provides an architectural impact heuristic across all 18 classes (not a formal reduction), organized into six severity tiers around honest-signer $\mathsf{SUF\text{-}CMA}$:
+\begin{center}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}X@{}}
+\textsf{\bfseries T0} & \textbf{Structurally Immune} (no exposed call surface or direct reduction break) &
+\textsf{\bfseries T3} & \textbf{Conditional Hazard} (stuck $\mathsf{opt\_rand}$ / RBG fault, $|M|{>}1$\,KiB, weak keys, bad seeds) \\
+\textsf{\bfseries T1} & \textbf{Proof-Tightness Only} (falsifies reduction assumption; no forgery) &
+\textsf{\bfseries T4} & \textbf{Existential / Selective Forgery} (breaks honest-signer $\mathsf{SUF\text{-}CMA}$) \\
+\textsf{\bfseries T2} & \textbf{Offline / Self-Key Only} (chosen-pair collisions or attacker-chosen $P$; $\mathsf{SUF\text{-}CMA}$ intact) &
+\textsf{\bfseries T5} & \textbf{Universal Forgery / Secret-Key Recovery} (recovers $\skseed$) \\
+\end{tabularx}
+\end{center}
+
+{\scriptsize
+\renewcommand{\arraystretch}{0.88}
+\setlength{\tabcolsep}{1.8pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}c>{\raggedright\arraybackslash}p{0.44\textwidth}@{}}
+\caption{Architectural impact heuristic across 18 literature attack classes assuming a hypothetical practical break against full 7-round BLAKE3 inside $\BLINCS$. \emph{Tier} lists baseline tier(s) matching the bold text; escalation tiers appear after \emph{Escalation:}. $\SMUD$ on $C_1$ is a uniform-hidden-input game: chosen-input distinguishers do not falsify $\SMUD$ without a uniform-input output bias.}
+\label{tab:catalog}\\
+\toprule
+Literature Attack Class & Exposed Call(s) & Red.\ Term & Tier & Scheme Impact \& Escalation Condition \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\scriptsize\emph{Table~\ref{tab:catalog} (continued): Scheme-level impact heuristic for hypothetical full-round BLAKE3 breaks.}}\\[2pt]
+\toprule
+Literature Attack Class & Exposed Call(s) & Red.\ Term & Tier & Scheme Impact \& Escalation Condition \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r@{}}{\scriptsize\emph{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\textbf{1a. Unkeyed $\IVB$-specific break} ($d<16$) & None (all calls keyed $d\ge 16$) & None & \textsf{\bfseries T0} & \textbf{Immune:} $\BLINCS$ never hashes under $\IVB$. \emph{Escalation:} generalizing to arbitrary CV $P$ moves to Classes~2 or 12--13. \\
+\textbf{1b. Arbitrary-CV compression break} & Public $P$/$K_{\mathrm{msg}}$ ($C_1$, folds, $h_1$) & $\SMTCR$, $\SMUD$, $\SMPRE$, $\SMoPRE$, $\ITSR$ & \textsf{\bfseries T1/T2/T4} & Public $P$ acts as a known random CV; \textbf{uniform-input $C_1$ bias = \textsf{T1}}, \textbf{chosen-pair CR = \textsf{T2}}, \textbf{honest-target 2nd preimage/inversion = \textsf{T4}}. \\
+\textbf{2. Keyed chosen-pair $\mathsf{CR}$} under $P$ or $K_{\mathrm{msg}}$ & $C_1$, folds, $h_1$ (public key) & None ($\mathsf{CR}$-free) & \textsf{\bfseries T0/T2} & \textbf{Honest $\mathsf{SUF\text{-}CMA}$ = \textsf{T0}} (zero $\mathsf{CR}$ term); \textbf{offline chosen-pair collision = \textsf{T2}}. \emph{Escalation:} matching an honest target moves to \textsf{T4}. \\
+\textbf{3a. Upper XOF bytes} ($s_{8..15}\oplus h$, bytes $32..63$) & None (all outputs $\le 32$\,B) & None & \textsf{\bfseries T0} & \textbf{Immune:} $\BLINCS$ discards bytes $32..63$ everywhere; $t<2^{57}$ counter seek uses bytes $0..31$ only. \\
+\textbf{3b. Non-zero counter $t>0$ / multi-chunk breaks} & All internal ($t<2^{57}$), $h_1$ ($|M|{>}1$\,KiB), $\PRFmsg$ ($|M|{>}992$\,B) & All / $\ITSR$, $\PRFmsg$ & \textsf{\bfseries T3/T4/T5} & Because internal domains pack $\addr$ into $t<2^{57}$, any counter-specific break hits internal calls directly (\textbf{\textsf{T4}/\textsf{T5}}); multi-chunk $h_1$ / $\PRFmsg$ stays live (\textbf{\textsf{T3}/\textsf{T4}}). \\
+\textbf{4. \texttt{derive\_key} / flag $d\ge 32$} & None in core wire spec & None & \textsf{\bfseries T0} & \textbf{Immune} on core signer and verifier (\texttt{derive\_key} is unused). \\
+\textbf{5. Known-/chosen-key boomerang} (\cite{BNR11,Hao23}) & $C_1$, $\QuadFold$ (free $m[9]$), $h_1$ & None directly (chosen-in) & \textsf{\bfseries T0} & \textbf{No direct reduction break:} chosen-input quartets neither break uniform-input $\SMUD$ nor invert fixed targets ($\Delta y{=}0$). \emph{Escalation:} uniform bias (\textsf{T1}) or inversion (\textsf{T4}). \\
+\textbf{6. Amplified boomerang / rectangle} & $\PRFmsg$ ($R$), $\PRFS$ ($b{=}0, m{=}0$) & $\PRFmsg$, $\PRFS$ & \textsf{\bfseries T0/T3/T5} & \textbf{Hedged $\PRFmsg$ blk\,0 = \textsf{T0}} (fresh $\mathsf{opt\_rand}$ in $m[0..7]$ blocks quartets); \textbf{ch.\,$c{\ge}1$ ($|M|{>}992$\,B) or stuck-RNG fault = \textsf{T3}} (\emph{Escalation:} stuck $\mathsf{opt\_rand}$ + $\skprf$ recovery $\to$ $\sim 2^{48}$ selective forgery, \textsf{T4}); \textbf{$\PRFS$ key-rec.\ = \textsf{T5}}. \\
+\textbf{7. Diff.\ / truncated- / impossible-diff.} (\cite{Aum10}) & $C_1$ (pub.), $\PRFS$ (sec.) & $\SMUD$ (unif.), $\PRFS$ & \textsf{\bfseries T0/T1/T5} & \textbf{Chosen-pair dist.\ on $C_1$ = \textsf{T0}}; \textbf{uniform-input bias = \textsf{T1}}; \textbf{secret-key recovery on $\PRFS$ = \textsf{T5}} ($h$ never XORs into $y_{0..3}$). \\
+\textbf{8. Linear \& Differential-Linear (DL)} (\cite{AFK+08,BLT20,CS21}) & $\PRFS$ ($b{=}0, m{=}0$), $C_1$ & $\PRFS$, $\SMUD$ (unif.) & \textsf{\bfseries T0/T1/T5} & \textbf{Chosen-pair DL on $C_1$ = \textsf{T0}}; \textbf{uniform-input linear bias on $C_1$ = \textsf{T1}}; \textbf{ChaCha-style PNB key recovery on $\PRFS$} from revealed raw 128-b halves = \textsf{T5}. \\
+\textbf{9. Rotational-XOR (RX)} (\cite{KNPS15,AL16}) & $C_1$ (pub.), $\PRFS$ (sec.) & $\SMUD$ (unif.), $\PRFS$ & \textsf{\bfseries T0/T1/T5} & Public constants $(\IVB,b,27)$ break RX symmetry by $\ge 60$--$64$ bits before key $P$; if full-round RX survives: \textbf{chosen-pair = \textsf{T0}}, \textbf{uniform bias = \textsf{T1}}, \textbf{key-rec.\ = \textsf{T5}}. \\
+\textbf{10a. Zero-sum / integral distinguishers} (\cite{AM09,GKL+14}) & $C_1$, folds, $h_1$ & None directly (chosen-in) & \textsf{\bfseries T0} & \textbf{No direct reduction break:} balanced affine sums over chosen inputs neither break uniform-input $\SMUD$ nor invert a fixed target $y^*$. \emph{Escalation:} uniform bias (\textsf{T1}) or key recovery (\textsf{T5}). \\
+\textbf{10b. Cube / algebraic key recovery} & $\PRFS$ ($b{=}0, m{=}0$), $\PRFmsg$ & $\PRFS$, $\PRFmsg$ & \textsf{\bfseries T3/T5} & Fresh $\mathsf{opt\_rand}$ or uncompromised $\skprf$ denies chosen FORS indices; \textbf{$\PRFmsg$ $\skprf$ key-rec.\ = \textsf{T3}} (\emph{Escalation:} stuck $\mathsf{opt\_rand}$ $\to$ \textsf{T4}), \textbf{$\PRFS$ cube key-rec.\ on $\skseed$ = \textsf{T5}}. \\
+\textbf{11. Rebound / start-from-the-middle} & $C_1$/$C_2$ vs.\ $\QuadFold$/$h_1$ & $\SMTCR$, $\ITSR$ & \textsf{\bfseries T0/T2/T4} & $C_1$ (12 zero words) and $C_2$ (8 zero words) restrict inbound DoF vs.\ 0 zero words on $\QuadFold$ and $h_1$; \textbf{known-key near-coll.\ = \textsf{T0}/\textsf{T2}}, \textbf{honest-target match = \textsf{T4}}. \\
+\textbf{12. MitM / splice-and-cut / biclique} (\cite{EFK15}) & $C_1$ (16\,B), Merkle/folds & $\SMPRE$, $\SMoPRE$, $\SMTCR$ & \textsf{\bfseries T4} & \textbf{Direct forgery path:} 1-step preimage on $C_1$ lowers a $\mathrm{WOTS\text{-}MT}$ digit (violating constant sum $\implies$ forgery); 2nd preimage on any fold node forges tree. $C_1$ has 0 spare DoF. \\
+\textbf{13. Multi-block $h_1$ partial-output / 2nd preimage} & $h_1{=}\mathrm{B3}(K_{\mathrm{msg}}, M)$ & $\ITSR$ & \textsf{\bfseries T4} & \textbf{Widest forgery path:} full 512-b/blk DoF + multi-chunk tree; $\mathsf{H\_MSG\_FIN}$ shields parsed digest bits from $h_1$'s last round, but any $h_1$ 2nd preimage reuses $\sigma$ on $M'\neq M$. \\
+\textbf{14. Generic hash structural} (Joux, herding, length ext.) & $h_1$, $\PRFmsg$ & None ($\mathsf{CR}$-free) & \textsf{\bfseries T0/T2} & \texttt{ROOT} flag + byte length $b$ block length extension (\textbf{\textsf{T0}}); honest $R$ fixes prefix, confining chosen-pair multicollisions/herding to offline pairs (\textbf{\textsf{T2}}). \emph{Escalation:} honest-targeted $\to$ Class~13 (\textsf{T4}). \\
+\textbf{15. Related-key \& cross-domain confusion} & $\skseed, P, K_{\mathrm{msg}}$ & $\PRFS$, $\SMTCR$ & \textsf{\bfseries T0} & \textbf{Honest independent keys = \textsf{T0}}; 57-b $t$ + $b$ separate domains; indivisible 64\,B $(\skseed\|P)$ seed prevents split-seed reuse by structure. \emph{Escalation:} correlated seeds $\to$ \textsf{T3}/\textsf{T5}. \\
+\textbf{16. Slide, fixed-point, invariant-subspace, weak keys} (\cite{LAAZ11,TLS16}) & \textbf{$\PRFS$ ($b{=}0, m{=}0$ $R^7$)} & $\PRFS$, $\SMPRE$ & \textsf{\bfseries T2/T3} & $b{=}0, m{=}0$ yields identical $R^7$ rounds, yet 455 constrained state bits ($256$ secret + $199$ constant) give slide expectation $2^{-398}$ (\S\ref{sec:study_slide}). Weak-key fraction $2^{-c}$ affects $\sim 2^{-c}$ honest users (\textbf{\textsf{T3}}) or attacker-chosen $P$ (\textbf{\textsf{T2}}). \\
+\textbf{17. Multi-target TMTO \& direct SAT inversion} & 128-b nodes \& $\roottt$ & $\SMPRE$, $\SMTCR$ & \textsf{\bfseries T4/T5} & Fresh 256-b $P_u$ + unique 57-b $t$ bound preprocessing to $O(UST/2^{256}+T/2^{128})$ (\S\ref{sec:vk48}). \textbf{Direct SAT inversion of $C_1$/$\PRFS$ = \textsf{T4}/\textsf{T5}}. \\
+\textbf{18. Quantum attacks} (Grover, BHT, Q-rebound) (\cite{Zalka99,DJB09}) & All domains & All & \textsf{\bfseries T2/T4} & \textbf{BHT collisions = \textsf{T2}}; \textbf{Grover preimage/FORS = \textsf{T4}} (scheme outcome; primitive-level $\mathrm{BLAKE3f}$ cost modeled in \S\ref{sec:crqc}: $\approx 2^{113.5}$--$2^{114.2}$ $T$-gates under $\mathsf{MAXDEPTH}{=}2^{40}$). \\
+\end{longtable}
+}
+
+\paragraph{Key architectural implications.}
+First, mandatory hedged signing (Class~6) ensures fresh $\mathsf{opt\_rand}$ fills $m[0..7]$ of chunk~0 of $\PRFmsg$: even if $\skprf$ leaks, $R$ remains unpredictable, whereas a silent RBG failure combined with $\skprf$ recovery lets an attacker grind $k$ chosen messages onto one hypertree leaf offline ($\approx 15\cdot 2^{34}\cdot 2^{10}\approx 2^{48}$ hashes on illustrative $H{=}34, k{=}15, a{=}10$ parameters). Second, packing $\addr$ into $t<2^{57}$ (Classes~3b, 5, 11, 16) keeps $C_1$ ($b{=}16$, 12 zero words) and $C_2$ ($b{=}32$, 8 zero words) narrow and enables single-compression 64-byte $\QuadFold$, motivating the concrete reduced-round measurements in \S\ref{sec:whitebox}.
+
+\section{White-Box ARX Cryptanalysis and Design Trade-Offs}
+\label{sec:whitebox}
+
+Guided by the forgery surfaces identified in \S\ref{sec:catalog}, we test the specific reduced-round and structural questions governing $\BLINCS$'s BLAKE3 binding.
+
+\paragraph{Experimental methodology.}
+All empirical sweeps and SAT/SMT proofs ran natively on a 64-thread AMD Threadripper~7975WX workstation against the exact $\BLINCS$ call shapes ($t < 2^{57}$, $d{=}27$, $b\in\{0,16,32,48,64\}$, 3-call $H_{\mathrm{msg}}$ vs.\ the 2-call alternative). Statistical sweeps use an independent ChaCha20-20 PRNG (avoiding BLAKE3 self-seeding), verify a built-in BLAKE3 reference KAT before execution, and apply pre-registered Bonferroni significance thresholds. All SAT UNSAT bounds are certified by \texttt{drat-trim}~\cite{WHH14} (machine-checkable DRAT proofs); exact proof hashes and archive references appear in Appendix~\ref{app:repro}.
+
+\subsection{Algebraic Degree and Integral Balance (Bit-Based Division Property)}
+\label{sec:study_cbdp}
+Does widening a fold compression from 32 bytes ($\BinFold$) to 48 bytes ($\TriFold$) or 64 bytes ($\QuadFold$), or removing $\mathsf{H\_MSG\_FIN}$ from $H_{\mathrm{msg}}$, delay algebraic-degree saturation? We encode the exact bit-based division property (CBDP, tracking algebraic degree and integral balance bit-by-bit) of Sun, Wang, and Wang~\cite{XZBL16,SWW17} for $\fB$ with final fold $y_i=s_i\oplus s_{i+8}$ ($128$-bit output for internal calls; illustrative $184$-bit parsed digest for $H_{\mathrm{msg}}$), extending the SAT encoding to support active counter variables in $v_{12..13}=t$ alongside active message words. Table~\ref{tab:cbdp} reports exact binary-searched maximum algebraic degree bounds and balanced-bit counts under practical 32-bit single-word cubes.
+
+\begin{table}[tbp]
+\centering
+\caption{Exact Sun--Wang--Wang CBDP maximum algebraic degree bounds and practical 32-bit single-word cube balanced-bit counts across $\BLINCS$ call shapes and evaluated alternatives ($t<2^{57}$, $d{=}27$). Corresponding \texttt{drat-trim} UNSAT proof digests are listed in Appendix~\ref{app:repro}.}
+\label{tab:cbdp}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrll@{}}
+\toprule
+Call Shape (active bits) & $\HR{=}1$ & $\HR{=}2$ & $\HR{=}3$ & $\HR{=}4$ & DRAT UNSAT Bound & 32-b Cube Balanced ($\HR{=}1/2/3/4$) \\
+\midrule
+$\PRFS$ ($b{=}0, m{=}0, t$ 64\,b) & 32 & \textbf{SAT(64)} & SAT(64) & SAT(64) & Full deg.\ at $\HR{=}2$ & $t_{\mathrm{lo}}$: $109 / 1 / \mathbf{0} / 0$ \\
+$C_1$ ($b{=}16, m[0..3]$ 128\,b) & 63 & \textbf{126} & \textbf{SAT(128)} & SAT(128) & $\HR{=}2@127$ UNSAT & $m_0$: $105 / \mathbf{0} / 0 / 0$ \\
+$C_2$ / $\BinFold$ ($b{=}32, m[0..7]$ 256\,b) & 63 & \textbf{252} & \textbf{SAT(256)} & SAT(256) & $\HR{=}2@253$ UNSAT & $m_7$: $128 / 28 / \mathbf{0} / 0$ \\
+$\mathsf{H\_MSG\_FIN}$ (3-call, 184\,b $D$) & 63 & \textbf{252} & \textbf{SAT(256)} & SAT(256) & $\HR{=}2@253$ UNSAT & $m_7$: $184 / 37 / \mathbf{0} / 0$ \\
+\midrule
+$\TriFold$ alt.\ ($b{=}48, m[0..11]$ 384\,b) & 63 & 313 & \textbf{382} & \textbf{SAT(384)} & Full deg.\ at $\HR{=}4$ & $m_{11}$: $128 / 128 / \mathbf{35} / \mathbf{0}$ \\
+$\QuadFold$ ($b{=}64, m[0..15]$ 512\,b) & 63 & 313 & \textbf{509} & \textbf{SAT(512)} & $\HR{=}3@510$ UNSAT & $m_{15}$: $128 / 128 / \mathbf{35} / \mathbf{0}$ \\
+2-call $H_{\mathrm{msg}}$ alt.\ ($b{=}64$, 184\,b $D$) & 63 & 313 & \textbf{509} & \textbf{SAT(512)} & $\HR{=}3@510$ UNSAT & $m_{15}$: $184 / 184 / \mathbf{41} / \mathbf{0}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\noindent\textbf{Finding:} Every $b\le 32$\,B call ($\PRFS$, $C_1$, $C_2$/$\BinFold$, and $\mathsf{H\_MSG\_FIN}$) saturates algebraic degree by $\HR{=}2$--$3$ and drops to $0$ balanced 32-bit cube bits by $\HR{=}2$--$3$ (leaving $11$--$12$ clear half-rounds). Exposing diagonal words $m[8..15]$ ($\TriFold$, $\QuadFold$, or 2-call $H_{\mathrm{msg}}$) extends both CBDP non-saturation and cube balance by \emph{exactly $+1$ half-round} (to $\HR{=}3$, dropping to $0$ at $\HR{=}4$, leaving $10$ clear half-rounds).
+
+\subsection{Large-Sample Differential-Linear, Fixed-Key \texorpdfstring{$\SMUD$}{SM-UD}, and Boomerang Sweeps}
+\label{sec:study_sweeps}
+Three parallel OpenMP C campaigns measure empirical bias across all call shapes:
+\begin{enumerate}
+  \item \textbf{Multi-bit differential-linear sweep ($N=2^{30}$ pairs/row, 14 regimes $\times$ 7 half-rounds $\times$ 384 masks, $M=37{,}632$ tests, Bonferroni $z_{\mathrm{crit}}=5.562$):}
+  Counter-only $\PRFS$ ($b{=}0,m{=}0$) shows a faint $6.83\sigma$ LSB bias on $\Delta t_{\mathrm{lo}}=1$ at $\HR{=}3$ ($\max|c|=2.09\times 10^{-4}$) and no significant deviation above $z_{\mathrm{crit}}$ at $\HR\ge 4$ ($z\le 3.84$); $\Delta t_{\mathrm{lo}}=\texttt{0x80000000}$, sequential counter steps $t\to t{+}1$, and 2nd-order counter cubes show no significant deviation \emph{already at $\HR{=}3$} ($z\in[2.80,5.34]$). All $b\le 32$ calls ($C_1$ $m_3$, $\BinFold$ $m_7$, $\mathsf{H\_MSG\_FIN}$ $m_7$) show $770$--$781\sigma$ at $\HR{=}3$ ($\max|c|=2.35$--$2.38\times 10^{-2}$) and no significant deviation at $\HR\ge 4$ ($z\in[2.65,3.86]$). All $b\ge 48$ calls ($\TriFold$ $m_9/m_{11}$, $\QuadFold$ $m_9/m_{15}$, 2-call $H_{\mathrm{msg}}$ $m_{15}$) show $32{,}768\sigma$ ($1.000$) at $\HR{=}3$ and $465$--$466\sigma$ ($1.42\times 10^{-2}$) at $\HR{=}4$, then no significant deviation at $\HR\ge 5$ ($z\in[2.73,4.27]$).
+  \item \textbf{Individual fixed-key $\SMUD$ on $C_1$ ($b{=}16$, 12 zero words, 64 keys $\times 2^{24}$ samples):}
+  Across 64 independent fixed keys $P_k$ on both 1-step and 3-step $\mathrm{WOTS\text{-}MT}$ chains (8-bit marginal + 8-bit XOR-pair $G$-tests per key), $64/64$ keys exceed $5\sigma$ at $\HR{=}1$ ($\max G_z = +1{,}027{,}702$), then \textbf{$0/64$ keys exceed $5\sigma$ from $\HR{=}2$ through $\HR{=}14$} ($\max G_z \in [+2.56, +3.86]$). Even with 12 zero-padded message words, no single-key $\SMUD$ bias is detected beyond one full round.
+  \item \textbf{Independent-quartet boomerang ($N=2^{28}$ quartets/row, 16-bit return $E=4{,}096, \sigma=64$):}
+  $\PRFS$ ($\Delta t_{\mathrm{lo}}$) and $\BinFold$ ($\Delta m_7$) show signal at $\HR{=}2$ ($+29{,}786\sigma$ / $+8{,}156\sigma$) and no significant deviation at $\HR\ge 3$ ($z\in[-1.67,+1.42]$). Exposing $m[9]$ on $\TriFold$ and $\QuadFold$ yields $100\%$ return at $\HR{=}2$ ($2^{28}$ hits) and $+246{,}734\sigma$ / $+246{,}836\sigma$ ($15.80\times 10^6$ hits, $p\approx 2^{-4.09}$) at $\HR{=}3$ (and $+2{,}680\sigma$ on 2-call $H_{\mathrm{msg}}$ $m_{15}$), with no significant deviation at $\HR\ge 4$ ($z\in[-1.34,+2.92]$).
+\end{enumerate}
+
+\subsection{Exact SAT Differential/Linear Bounds and 1,000-Key Z3 Carry-Coupling Audit}
+\label{sec:study_drat}
+Using exact Lipmaa--Moriai~\cite{LM01} differential CNFs, Wall\'en~\cite{Wallen03} linear-mask CNFs over folded $y_{0..3}=s_{0..3}\oplus s_{8..11}$, \texttt{drat-trim} UNSAT proofs, and a 1,000-key Z3 carry-coupling audit~\cite{XLJWM22} across independent random $(P, t<2^{57})$ pairs:
+\begin{itemize}
+  \item \textbf{Counter-only $\PRFS$ is the steepest call shape at Round~0:} Because $\Delta t$ enters $v_{12..13}$ at the very start of column quarter-rounds 0--1 (before three modular additions in $\HR{=}0$ and all four diagonals in $\HR{=}1$), SAT+DRAT proves exact $w^*_{R0}=\mathbf{37}$ (UNSAT at $36$; SAT at $37$, valid across the full $t<2^{58}$ envelope) and $w^*_{R0\text{--}R1}\ge \mathbf{41}$ (UNSAT at $40$)---$+12$ bits steeper on Round~0 than $C_1$.
+  \item \textbf{Message-domain Round-0 cliff ($w^*_{R0}=25$ vs.\ $1$):} Within the exact Round-0 Lipmaa--Moriai CNF, $C_1$ ($b{=}16$, $m[4..15]{=}0$) proves exact $w^*_{R0}=\mathbf{25}$ (UNSAT at $24$; SAT at $25$); $\BinFold$ ($b{=}32$, $m[8..15]{=}0$) achieves SAT at $25$ across its four symmetric column pairs ($w^*_{R0}\le 25$, 120\,s solver timeout at $24$); $\TriFold$ ($b{=}48$) and $\QuadFold$ ($b{=}64$) drop to exact $w^*_{R0}=\mathbf{1}$ (UNSAT at $0$; SAT at $1$ via MSB $\Delta m_9/\Delta m_{11}/\Delta m_{15}$ in $\HR{=}1$).
+  \item \textbf{Final fold eliminates trivial 1-round linear trails even on $\QuadFold$:} Because the output fold $y_i=s_i\oplus s_{i+8}$ ($0\le i<4$) XORs row~0 ($s_i$) with row~2 ($s_{i+8}$), any non-zero output linear mask $\Gamma_{y_i}$ forces equal masks $\Gamma_{s_i}=\Gamma_{s_{i+8}}=\Gamma_{y_i}$ onto two distinct diagonal quarter-rounds in $\HR{=}1$ (e.g., $s_0$ exits Diagonal~0 while $s_8$ exits Diagonal~2, propagating through three additions back to $\HR{=}0$). Our DRAT-verified Wall\'en SAT encoding proves 1-round ($\HR{=}2$) weights $w^*_{\mathrm{lin}}\ge 17$ on $C_1$, $\ge 16$ on $\BinFold$, and $\ge 11$ on both $\TriFold$ and $\QuadFold$.
+  \item \textbf{Concrete 1,000-key Z3 carry-coupling audit:} Testing exact zero-carry linearized 1-round ($\HR{=}0{+}1$) MSB trails across $N=1{,}000$ independent random $(P, t<2^{57})$ keys yields a sharp contrast between narrow and wide calls: \textbf{$\mathrm{SAT}=502/1000$ ($50.2\%$, 95\% Wilson CI $[47.1\%, 53.3\%]$; $\mathrm{UNSAT}=498/1000$)} on $C_1$ ($b{=}16, m_3$), vs.\ $999/1000$ ($0$ UNSAT, $1$ timeout) on $\BinFold$ ($b{=}32, m_7$) and $1000/1000$ ($100.0\%$, 95\% CI $[99.6\%, 100.0\%]$) on $\TriFold$/$\QuadFold$ ($m_9, m_{11}, m_{15}$). Key-dependent carry coupling thus blocks roughly half of honest keys from realizing the zero-carry linearized 1-round trail on $C_1$ (consistent with, though not proving, reduced carry-fixing degrees of freedom when $m[4..15]{=}0$), whereas wider folds realize the diagonal trail for virtually every key.
+\end{itemize}
+
+\subsection{Slide (\texorpdfstring{$R^7$}{R\^{}7}) and Rotational-XOR (RX) Analysis of Counter-Only \texorpdfstring{$\PRFS$}{PRF\_S}}
+\label{sec:study_slide}
+Packing a 57-bit address $\addr$ into $t<2^{57}$ with $b{=}0, m{=}0$ removes message-schedule asymmetry so all 7 rounds of $\PRFS$ execute the identical round permutation $R^7$ (zero round constants). A natural design question is whether $\PRFS$ benefits from injecting a non-zero constant byte ($b{=}1$) or $P$ ($b{=}32$) into $m$ to break $R^7$ self-similarity.
+
+Our analysis shows that no such modification is warranted. For a fixed user key $\skseed$, the valid initial-state set $\mathcal{V}_0=\{V^0(t):0\le t<2^{57}\}$ has cardinality $2^{57}$ inside $\{0,1\}^{512}$, constraining $455$ state bits ($199$ fixed public constant bits---$128$ of $\IVB$, $7$ zero top bits of $t_{\mathrm{hi}}$, $32$ of $b{=}0$, $32$ of $d{=}27$---plus $256$ fixed secret bits of $\skseed$). Under a random 512-bit permutation $R$, a 1-round slide pair $R(V^0(t))=V^0(t')$ occurs for a given $t$ with probability $2^{-455}$ (uniquely fixing $t'$), giving an expected slid-pair count across all $2^{57}$ addresses of $(2^{57})^2\cdot 2^{-512}=2^{57}\cdot 2^{-455}=\mathbf{2^{-398}}$ (or $2^{-396}$ across $t<2^{58}$). Across all 31 non-zero 32-bit rotations, the public constants $(\IVB,0,0,b,27)$ exhibit a minimum rotational-XOR (RX) mismatch of \textbf{$60$ bits} at $b{=}0$ ($62$--$64$ bits for $b\in\{16,32,48,64\}$, all at $\mathrm{rot}=14$) \emph{before} counting the 256 random key bits. Although the $N{=}2^{30}$ sweep detects a faint Bonferroni-significant LSB bias at $\HR{=}3$ ($6.83\sigma$, $|c|{=}2.09\times 10^{-4}$), it vanishes completely by $\HR\ge 4$ ($10$--$11$ clear half-rounds remain), and counter-only $\PRFS$ achieves the steepest Round-0 weight ($w^*_{R0}{=}37$) and fastest CBDP saturation ($\HR{=}2$) in $\BLINCS$. Adding message bytes to $\PRFS$ would disrupt pure zero-message SIMD kernels and \texttt{b3sum --seek} parity without improving any measured cryptanalytic margin.
+
+\subsection{Synthesis: Fold Arity and Three-Call \texorpdfstring{$H_{\mathrm{msg}}$}{H\_msg} Trade-Offs}
+\label{sec:study_fold}
+Table~\ref{tab:decision} synthesizes all five cryptanalytic evaluations alongside verification and signing costs across $\BLINCS$ call shapes and evaluated alternatives.
+
+\begin{table}[tbp]
+\centering
+\caption{Quantitative white-box and system-cost comparison across $\BLINCS$ call shapes and evaluated alternatives ($\BinFold$, $\TriFold$, and 2-call $H_{\mathrm{msg}}$). ``Clear HR'' $= 14 - \HR_{\max}$ counts half-rounds beyond the strongest reduced-round effect detected across CBDP, 32-b cubes, $N{=}2^{30}$ DL, and $N{=}2^{28}$ boomerangs.}
+\label{tab:decision}
+\scriptsize
+\setlength{\tabcolsep}{2.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrl@{}}
+\toprule
+Call Shape / Alternative & $b$ & Zero $m$ & $w^*_{R0}$ & $w^*_{\mathrm{lin}}$ & CBDP full & Cube $0$ & DL clear & Boom.\ clear & Clear HR \& System Cost \\
+\midrule
+$\PRFS$ ($m{=}0,t<2^{57}$) & 0 & 16 & \textbf{37} & --- & $\HR{=}2$ & $\HR{=}3$ & $\HR{=}4$ & $\HR{=}3$ & \textbf{10--11 HR} (slide $E{=}2^{-398}$, RX $\ge 60$\,b) \\
+$C_1$ ($492/560$ Ver w/ $C_2$) & 16 & 12 & \textbf{25} & $\ge 17$ & $\HR{=}3$ & $\HR{=}2$ & $\HR{=}4$ & --- & \textbf{11 HR} ($50.2\%$ Z3 SAT; $0/64$ $\SMUD$) \\
+\midrule
+$\QuadFold$ (4-ary, $\BLINCS$) & 64 & 0 & 1 & $\ge 11$ & $\HR{=}4$ & $\HR{=}4$ & $\HR{=}5$ & $\HR{=}4$ & \textbf{10 HR}; $560$ Ver ($-22.5\%$ R1CS vs.\ $\BinFold$) \\
+$\TriFold$ (3-ary alt.) & 48 & 4 & 1 & $\ge 11$ & $\HR{=}4$ & $\HR{=}4$ & $\HR{=}5$ & $\HR{=}4$ & \textbf{10 HR}; dominated on tested metrics \\
+$\BinFold$ (2-ary alt.) & 32 & 8 & $\le 25$ & $\ge 16$ & $\HR{=}3$ & $\HR{=}3$ & $\HR{=}4$ & $\HR{=}3$ & \textbf{11 HR}; $+126$ Ver ($+22.5\%$ R1CS, $+9.6\%$ Sign) \\
+\midrule
+3-call $H_{\mathrm{msg}}$ ($\BLINCS$) & 32 & 8 & $\le 25$ & $\ge 16$ & $\HR{=}3$ & $\HR{=}3$ & $\HR{=}4$ & $\HR{=}3$ & \textbf{11 HR}; $+1$ comp ($+0.18\%$ Ver) \\
+2-call $H_{\mathrm{msg}}$ (alt.) & 64 & 0 & 1 & $\ge 11$ & $\HR{=}4$ & $\HR{=}4$ & $\HR{=}5$ & $\HR{=}4$ & \textbf{10 HR}; exposes $h_1$ last round to $D$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Three structural conclusions follow directly from Table~\ref{tab:decision}:
+(1)~\textbf{Three-call $H_{\mathrm{msg}}$ ($\mathsf{H\_MSG\_FIN}$):} One extra compression ($+0.18\%$ verification) empirically recovers a full half-round of CBDP, cube, DL, and boomerang separation on the widest forgery surface ($h_1 \to D$).
+(2)~\textbf{Ternary $\TriFold$ is dominated on the tested metrics:} Because $m[9]$ already enters $\TriFold$, 3-ary and 4-ary folds exhibit identical reduced-round reach across all four tested cryptanalytic families ($\HR{=}4$ CBDP/cube/boomerang, $\HR{=}5$ DL, $w^*_{R0}{=}1$, $w^*_{\mathrm{lin}}\ge 11$). While $\TriFold$ retains 4 zero words vs.\ $\QuadFold$'s 0 (a potential factor outside these four metrics), it incurs $\QuadFold$'s reduced-round shift for smaller R1CS savings.
+(3)~\textbf{Four-ary $\QuadFold$ vs.\ binary $\BinFold$:} $\QuadFold$ shifts reduced-round reach by \emph{exactly $1$ half-round ($0.5$ full rounds)} relative to $\BinFold$ on the 68 fold calls---leaving \textbf{10 half-rounds ($5.0$ full rounds, $71.4\%$ of BLAKE3) beyond the strongest reduced-round distinguisher detected by our suite}, while $492/560$ calls ($87.9\%$) still operate at $b\le 32$\,B---in exchange for $22.5\%$ fewer packed 64-bit R1CS constraints and $9.6\%$ faster signing.
+
+\section{Primitive-Level Reversible-Circuit Quantum Cost of \texorpdfstring{$\mathrm{BLAKE3f}$}{BLAKE3f}}
+\label{sec:crqc}
+
+Having evaluated classical reduced-round structure (\S\ref{sec:whitebox}), we separate abstract quantum query bounds (\S\ref{sec:qrom4}) from reversible-circuit attack cost. A common misconception asserts that Grover's algorithm halves 128-bit hash security to 64 bits. Following Zalka~\cite{Zalka99}, Bernstein~\cite{DJB09}, NIST $\mathsf{MAXDEPTH}$~\cite{NIST16}, and Jaques, Naehrig, Roetteler, and Virdi~\cite{JNRV20}, we model the \emph{primitive-level reversible-circuit and fault-tolerant cost} of Grover inversion on $\mathrm{BLAKE3f}$ itself (rather than modeling the full signature scheme's signing-query search space) across all call shapes ($b\in\{0,16,32,48,64\}$), all three $\SLINCS$ security levels ($N\in\{128,144,160\}$), and three reversible 32-bit adder families plus an optimistic carry-save adder (CSA) bound.
+
+\paragraph{Reversible-circuit count of one $\mathrm{BLAKE3f}$ Grover oracle $U_f$.}
+One 7-round $\mathrm{BLAKE3f}$ compression executes $7\times 8 = 56$ quarter-round $G$ functions across 14 half-rounds. Each $G(a,b,c,d,m_x,m_y)$ performs 4 state-only 32-bit modular additions plus 1 addition per \emph{nonzero} message word (XORs and fixed bit-rotations are pure CNOTs and wire permutations with zero $T$-gates and zero $T$-depth). Because $\sigma$ visits every message word once per round, a call shape with $k$ nonzero message words executes $224 + 7k$ 32-bit additions forward: $224$ on $b{=}0$ $\PRFS$, $252$ on $b{=}16$ $C_1$, $280$ on $b{=}32$ $C_2$/$\BinFold$, $308$ on $b{=}48$ $\TriFold$, and $336$ on $b{=}64$ $\QuadFold$/$h_1$. Every step is reversible in place modulo $2^{32}$, requiring no per-round state history qubits (512 state qubits + $\le 128$ search-input qubits + adder/comparison ancillae).
+
+Crucially, the four parallel $G$ functions per half-round form an irreducible serial carry-propagation spine of $56$--$84$ sequential 32-bit additions forward (doubled for compute + uncompute in one Grover oracle $U_f$, plus 127 ANDs $= 508$ $T$-gates / $T$-depth 14 for the 128-bit target phase kickback). We price four reversible 32-bit adder constructions:
+\begin{enumerate}
+  \item \textbf{Gidney (2018) temporary-AND ripple adder~\cite{Gidney18} (min $T$-count):} $4n{-}4=124$ $T$-gates, $T$-depth $n{-}1=31$, $31$ ancillae/adder ($Q{=}892$ logical qubits).
+  \item \textbf{Cuccaro et al.\ (2004) in-place ripple adder~\cite{CDKM04} (min qubits):} $2n{-}1=63$ Toffolis ($252$ $T$-gates at $4$ $T$-gates per Toffoli via measurement-based uncomputation~\cite{Gidney18}, $T$-depth $63$, $1$ ancilla/adder).
+  \item \textbf{Draper--Takahashi log-depth CLA~\cite{DKRS06} (min $T$-depth):} $\approx 640$ $T$-gates, $T$-depth $12$, $64$ ancillae/adder ($Q{=}1{,}024$).
+  \item \textbf{Optimistic CSA+CLA bound:} Fuses every 3-operand $(a+b+m_x)$ into one 3-to-2 carry-save layer ($32$ parallel ANDs $= 128$ $T$, $T$-depth $1$) plus one 32-bit CLA, cutting sequential 32-bit adders to the floor of $4/\HR \times 14 = 56$ forward (yielding complete compute+phase+uncompute oracle $U_f$ $T$-depth $\mathrm{TD}_{\mathrm{or}}=1{,}386$ on $b{=}16$ $C_1$ and $1{,}414$ on $b{=}64$ $\QuadFold$, $T_{\mathrm{or}}=2^{18.17}$--$2^{18.27}$, $Q{=}1{,}152$).
+\end{enumerate}
+
+\paragraph{Explicit parallel Grover and illustrative surface-code cost model.}
+Let $(T_{\mathrm{or}}, \mathrm{TD}_{\mathrm{or}}, Q)$ denote the logical $T$-count, $T$-depth, and qubit width of \emph{one complete Grover oracle iteration} $U_f$ (forward compute + 128-bit target phase kickback + reverse uncompute, treating the diffusion layer's $T$-cost as negligible). Under NIST depth cap $D_T = \mathsf{MAXDEPTH}$, each processor executes at most $r = \lfloor D_T / \mathrm{TD}_{\mathrm{or}} \rfloor$ serial Grover iterations, succeeding with probability $p_1(r) = \sin^2((2r+1)\arcsin(2^{-N/2})) \approx (2r+1)^2 / 2^N$ when $r \ll 2^{N/2}$ (or serially at $D_T=\infty$, $W{=}1$ and $r = \lfloor (\pi/8)\cdot 2^{N/2} \rfloor \approx 2^{N/2 - 1.35}$ for $p_1=\frac{1}{2}$). Following Zalka~\cite{Zalka99} and Jaques et al.~\cite{JNRV20}, running $W$ independent parallel processors reaches overall success probability $1-(1-p_1(r))^W \ge \frac{1}{2}$ at
+\begin{equation}
+  W \;=\; \left\lceil \frac{\ln 2 \cdot 2^N}{(2r+1)^2} \right\rceil,
+  \qquad
+  G\text{-cost} \;=\; W \cdot r \cdot T_{\mathrm{or}},
+  \qquad
+  DW\text{-cost} \;=\; W \cdot Q \cdot (r \cdot \mathrm{TD}_{\mathrm{or}}).
+  \label{eq:crqc}
+\end{equation}
+Because parallel Grover achieves only a $\sqrt{W}$ speedup, halving serial iterations quadruples $W$ and doubles total work, driving $G\text{-cost} \propto 2^N \cdot T_{\mathrm{or}}\mathrm{TD}_{\mathrm{or}}/D_T$ far above the serial $2^{N/2}T_{\mathrm{or}}$ gate count. To illustrate physical scale separately from exact logical counts, Table~\ref{tab:crqc} also includes an \emph{illustrative, optimistic surface-code estimate} assuming physical gate error $p/p_{\mathrm{th}}=0.1$, heuristic distance $d \ge 2\log_{10}(DW)-3$, $2d^2$ physical qubits per logical qubit, and $1\,\mu$s surface-code cycles ($d\,\mu$s per logical $T$-layer). Because this simplified model \emph{omits magic-state distillation factories} (which typically multiply physical footprints several-fold), the physical-qubit columns are optimistic order-of-magnitude illustrations rather than rigorous hardware lower bounds.
+
+\begin{table}[tbp]
+\centering
+\caption{Modeled reversible-circuit Grover oracle $U_f$ costs (complete compute + phase flip + uncompute) and parallel CRQC resource estimates under Eq.~\eqref{eq:crqc} ($p_{\mathrm{succ}}\ge \frac{1}{2}$) across $\BLINCS$ call shapes ($C_1$ $b{=}16$, $C_2$ $b{=}32$, $\QuadFold$ $b{=}64$). Logical $G$-cost and $DW$-cost are exact within the stated adder model; physical-qubit and wall-clock columns are illustrative surface-code estimates excluding magic-state factories.}
+\label{tab:crqc}
+\scriptsize
+\setlength{\tabcolsep}{2.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Target / Primitive & Adder ($T_{\mathrm{or}}$, $\mathrm{TD}_{\mathrm{or}}$) & $\mathsf{MAXDEPTH}$ & Iter.\ $r$ & Procs $W$ & $G$-cost ($T$) & $DW$-cost & $d$ & Phys.\ Qubits & Wall (1\,$\mu$s) \\
+\midrule
+$\mathrm{BLAKE3f}$ $C_1$ ($b{=}16$, 128\,b) & Gidney18 ($2^{15.94}$, 4354) & $2^{40}$ & $2^{27.91}$ & $2^{69.65}$ & \textbf{$2^{113.5}$} & $2^{119.5}$ & 69 & $\sim 2^{92.7}$ & $2.4$\,yr \\
+$\mathrm{BLAKE3f}$ $C_1$ ($b{=}16$, 128\,b) & CSA+CLA ($2^{18.17}$, 1386) & $2^{40}$ & $2^{29.56}$ & $2^{66.34}$ & \textbf{$2^{114.1}$} & \textbf{$2^{116.5}$} & 69 & $\sim 2^{89.7}$ & $2.4$\,yr \\
+$\mathrm{BLAKE3f}$ $C_2$ ($b{=}32$, 128\,b) & CSA+CLA ($2^{18.20}$, 1400) & $2^{40}$ & $2^{29.55}$ & $2^{66.37}$ & \textbf{$2^{114.1}$} & \textbf{$2^{116.5}$} & 69 & $\sim 2^{89.8}$ & $2.4$\,yr \\
+$\mathrm{BLAKE3f}$ $\QuadFold$ ($b{=}64$, 128\,b) & Gidney18 ($2^{16.36}$, 5222) & $2^{40}$ & $2^{27.65}$ & $2^{70.17}$ & \textbf{$2^{114.2}$} & $2^{120.0}$ & 71 & $\sim 2^{93.3}$ & $2.5$\,yr \\
+$\mathrm{BLAKE3f}$ $\QuadFold$ ($b{=}64$, 128\,b) & CSA+CLA ($2^{18.27}$, 1414) & $2^{40}$ & $2^{29.53}$ & $2^{66.40}$ & \textbf{$2^{114.2}$} & \textbf{$2^{116.6}$} & 69 & $\sim 2^{89.8}$ & $2.4$\,yr \\
+\emph{AES-128 baseline~\cite{JNRV20}} & \emph{Shallow GF($2^8$) ($2^{17.5}$, 720)} & $2^{40}$ & $2^{30.51}$ & $2^{64.45}$ & \emph{$2^{112.5}$} & \emph{$2^{116.0}$} & 69 & $\sim 2^{89.2}$ & $2.4$\,yr \\
+\midrule
+$\mathrm{BLAKE3f}$ $C_1$ ($b{=}16$, 128\,b) & Gidney18 ($2^{15.94}$, 4354) & $2^{64}$ & $2^{51.91}$ & $2^{21.65}$ & \textbf{$2^{89.5}$} & $2^{95.5}$ & 55 & $\sim 2^{44.0}$ & \textbf{$3.2\times 10^7$\,yr} \\
+$\mathrm{BLAKE3f}$ $C_1$ ($b{=}16$, 128\,b) & CSA+CLA ($2^{18.17}$, 1386) & $2^{64}$ & $2^{53.56}$ & $2^{18.34}$ & \textbf{$2^{90.1}$} & \textbf{$2^{92.5}$} & 53 & $\sim 2^{41.0}$ & \textbf{$3.1\times 10^7$\,yr} \\
+$\mathrm{BLAKE3f}$ $C_1$ ($b{=}16$, 128\,b) & Gidney18 ($2^{15.94}$, 4354) & $\infty$ & $2^{62.65}$ & $1$ & \textbf{$2^{78.6}$} & $2^{84.5}$ & 49 & $\sim 2^{22.0}$ & \textbf{$4.9\times 10^{10}$\,yr} \\
+$\mathrm{BLAKE3f}$ $C_1$ ($b{=}16$, 128\,b) & CSA+CLA ($2^{18.17}$, 1386) & $\infty$ & $2^{62.65}$ & $1$ & \textbf{$2^{80.8}$} & \textbf{$2^{83.3}$} & 49 & $\sim 2^{22.4}$ & \textbf{$1.6\times 10^{10}$\,yr} \\
+\midrule
+$\SLINCS\text{-}144$ ($N{=}144$, $C_1$) & CSA+CLA ($2^{18.17}$, 1386) & $2^{40}$ / $2^{64}$ & $2^{29.6}$ / $2^{53.6}$ & $2^{82.3}$ / $2^{34.3}$ & $2^{130.1}$ / $2^{106.1}$ & $2^{132.5}$ / $2^{108.5}$ & 77 / 63 & $\sim 2^{106.1}$ / $2^{57.5}$ & $2.7$\,yr / $3.7\times 10^7$\,yr \\
+$\SLINCS\text{-}160$ ($N{=}160$, $C_1$) & CSA+CLA ($2^{18.17}$, 1386) & $2^{40}$ / $2^{64}$ & $2^{29.6}$ / $2^{53.6}$ & $2^{98.3}$ / $2^{50.3}$ & $2^{146.1}$ / $2^{122.1}$ & $2^{148.5}$ / $2^{124.5}$ & 87 / 73 & $\sim 2^{122.4}$ / $2^{73.9}$ & $3.0$\,yr / $4.3\times 10^7$\,yr \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Scoped primitive comparison against AES-128 under $\mathsf{MAXDEPTH}$.}
+Abstractly, 128-bit $\mathrm{BLAKE3f}$ inversion and AES-128 key search share identical Grover query complexity ($\Theta(2^{64})$ queries). Under NIST $\mathsf{MAXDEPTH}$ depth caps, however, $\mathrm{BLAKE3f}$'s spine of 56 sequential 32-bit additions yields $\mathrm{TD}_{\mathrm{or}} \ge 1{,}386$ even under the optimistic CSA+CLA bound ($1.9\times$ the shallow GF($2^8$) S-box depth $720$ in Jaques et al.'s AES-128 oracle~\cite{JNRV20}). Strictly as a primitive-level oracle comparison within this reversible-circuit model (without claiming identical whole-scheme margins), 128-bit $\mathrm{BLAKE3f}$ inversion reaches modeled $G$-cost $\approx 2^{113.5}$--$2^{114.2}$ $T$-gates and $DW$-cost $\approx 2^{116.5}$--$2^{120.0}$, comparable to or above AES-128 ($2^{112.5}$ $T$-gates, $DW{=}2^{116.0}$) at $\mathsf{MAXDEPTH}{=}2^{40}$. In the illustrative $1\,\mu$s surface-code model (excluding magic-state factories), inverting 128-bit $\mathrm{BLAKE3f}$ requires either $\sim 2^{89.7}$ physical qubits for $2.4$~years ($\mathsf{MAXDEPTH}{=}2^{40}$), $\sim 2^{41.0}$ physical qubits running coherently for $31$~million years ($\mathsf{MAXDEPTH}{=}2^{64}$), or a single $5.5$-million-qubit machine running for $15.6$--$49.0$~billion serial years ($>1.1$--$3.5\times$ the age of the universe).
+
+\section{Whole-System Engineering Analysis}
+\label{sec:wholesystem}
+
+\paragraph{Packed 64-bit R1CS circuits (Ironwood) vs.\ white-box fold margin.}
+Zero-knowledge verification of $\BLINCS$ targets packed 64-bit word-based R1CS backends such as Ironwood (which verify short $\le 64$\,B message digests without prime-field hash substitution or binary-field word shifts). As quantified in Table~\ref{tab:decision}, $\BLINCS$'s 560-compression verifier ($\QuadFold$ plus 3-call $H_{\mathrm{msg}}$) keeps $492/560$ ($87.9\%$) of all verification compressions at $b\le 32$\,B ($m[8..15]{=}0$) while saving 126 compressions ($22.5\%$ fewer R1CS constraints) over binary folding and preserving $\mathsf{H\_MSG\_FIN}$'s half-round separation for $+0.18\%$ cost.
+
+\paragraph{Table-free $\mathrm{WOTS\text{-}MT}$ arithmetic and Cortex-M33 embedded cutoffs.}
+Eliminating ROM lookup tables ($0$\,B tables via on-the-fly constant-sum binomial unranking) and counter-grinding loops ($\mathrm{p99}=\text{mean}$, removing counter-range DoS verification guards) keeps bare-metal ARM Cortex-M33 RAM and Flash footprints minimal. Reference measurements on our single-threaded streaming Arm verifier and compact signer achieve $996$\,B signing stack and $2{,}996$\,B streaming verification stack with $0$\,B ROM tables and $0$\,B mutable static data (\texttt{.data}).
+
+\paragraph{Operational signing and physical-security boundaries.}
+\begin{itemize}
+  \item \textbf{Indivisible 64-byte keypair seed (\textsf{MUST}):} Storing and transmitting $(\skseed\,\|\,P)$ as one indivisible 64-byte object prevents split-seed reuse across distinct public keys $P$ structurally.
+  \item \textbf{Mandatory hedged signing and fail-closed RNG abort (\textsf{MUST}):} Every production $\Sign$ invocation draws 32 fresh bytes for $\mathsf{opt\_rand}$ from a 256-bit-strength RBG and aborts on any reported error or short fill. Deployments may combine platform/hardware RBGs with fast-key-erasure multi-source mixing~\cite{Heninger12,RY10}.
+  \item \textbf{Pre-release self-verification (\textsf{SHOULD}):} Because verification costs $<1\%$ of signing, pre-release self-verification is recommended (\textsf{SHOULD}) to intercept grafting-tree faults~\cite{Castelnovi18,Genet18} and cache corruption before a signature leaves the signer. Under the strictly single-threaded crash-only contract, the specification omits compiler-unverifiable secret-zeroization mandates and output-zeroing mandates on self-verify failure.
+  \item \textbf{Constant-time software and exposed-MCU side channels:} Straight-line ARX instructions and $0$\,B lookup tables avoid secret-dependent branches and cache-timing leaks. On physically exposed microcontrollers (Cortex-M33/M55), repeated $\PRFS$ calls reuse $\skseed$ across sequential counter addresses, requiring Boolean/arithmetic ARX masking or hardware key isolation whenever physical power/EM attackers are in scope.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Evaluating $\BLINCS$ ($\SLINCS\text{-}128[\mathrm{BLAKE3f},\mathrm{BLAKE3}]$) across white-box ARX cryptanalysis, reversible quantum-gate modeling, and hardware/circuit engineering establishes five core conclusions:
+\begin{enumerate}
+  \item \textbf{Three-call $H_{\mathrm{msg}}$ ($\mathsf{H\_MSG\_FIN}$):} One finalization compression ($+0.18\%$ verification) empirically recovers a full half-round across CBDP, 32-bit cubes, $N{=}2^{30}$ DL, and $N{=}2^{28}$ boomerangs on the widest forgery surface ($h_1 \to D$).
+  \item \textbf{Four-ary $\QuadFold$ vs.\ binary/ternary alternatives:} $\TriFold$ is dominated by $\QuadFold$ across all four measured cryptanalytic metrics and R1CS cost; $\QuadFold$ trades one half-round on $68/560$ calls (leaving 10 clear half-rounds) for $22.5\%$ smaller packed 64-bit R1CS circuits and $9.6\%$ faster signing.
+  \item \textbf{Counter-only $\PRFS$ ($b{=}0,m{=}0,t<2^{57}$):} Despite identical $R^7$ rounds, counter-only $\PRFS$ achieves the steepest Round-0 differential weight ($w^*_{R0}{=}37$), slide expectation $2^{-398}$, RX mismatch $\ge 60$ bits, and fastest CBDP saturation ($\HR{=}2$); adding message asymmetry offers no demonstrated benefit.
+  \item \textbf{48-byte verifying key ($\mathsf{VK}=P_{32}\,\|\,\roottt$):} Fresh 256-bit $P_u$ preserves $O(UST/2^{256}+T/2^{128})$ non-uniform security alongside the 128-bit internal tree width without creating a top-root bottleneck.
+  \item \textbf{Primitive-level CRQC cost:} Modeled 128-bit $\mathrm{BLAKE3f}$ Grover inversion requires $\approx 2^{113.5}$--$2^{114.2}$ logical $T$-gates ($\sim 2^{89.7}$ physical qubits excluding factories for $2.4$~years at $\mathsf{MAXDEPTH}{=}2^{40}$, or $15.6$--$49.0$~billion serial years)---comparable to or above the cited AES-128 oracle baseline under depth caps.
+\end{enumerate}
+Open directions for future work include exact verification-circuit pricing in formal packed 64-bit R1CS models, three-subset division-property monomial prediction~\cite{Hao20} and deeper ($\HR\ge 5$) neural/multi-bit searches on $C_1$ and $\QuadFold$, reduced-round public cryptanalysis challenges, and physical Cortex-M33/M55 power/EM side-channel evaluations.
+
+\section*{Acknowledgments}
+We thank Jason Hadler, John Servil, Zooko, Daira-Emma Hopwood, Dev Ojha, Kobi Gurkan, Ulrich Hab\"ock, Mark Henderson, and Sam Smith for discussions, architectural collaboration, and critical review.
+
+\appendix
+\section{Reproducibility and Machine-Checked DRAT Proof Digests}
+\label{app:repro}
+All source scripts (OpenMP C sweeps, Python CBDP/differential/linear SAT builders, 1,000-key Z3 carry-coupling harness, and reversible-circuit CRQC calculator), raw output logs, and SHA-256 manifests are archived publicly in the \href{https://github.com/devonjonte/bench-hashes/tree/data/2026-12-10-blincs-nextgen-whitebox-v6}{reproducibility data archive}. Table~\ref{tab:drat} records the \texttt{drat-trim}~\cite{WHH14}-verified UNSAT proof digests backing Sections~\ref{sec:study_cbdp} and~\ref{sec:study_drat}.
+
+\begin{table}[htbp]
+\centering
+\caption{Selected \texttt{drat-trim}-verified UNSAT proof SHA-256 prefixes (12 hex characters) certifying the CBDP, Round-0/2-round differential, and 1-round folded Wall\'en linear bounds in Section~\ref{sec:whitebox}.}
+\label{tab:drat}
+\scriptsize
+\begin{tabular}{@{}lll|lll@{}}
+\toprule
+Bound Certified & CNF Prefix & DRAT Prefix & Bound Certified & CNF Prefix & DRAT Prefix \\
+\midrule
+CBDP $C_1$ $\HR{=}2@127$ & \texttt{0d6a099c5a4d} & \texttt{cf9b17acaec0} & Diff $\PRFS$ R0 $@36$ & \texttt{99b8bc3d8f0e} & \texttt{fe65d686a085} \\
+CBDP $\BinFold$ $\HR{=}2@253$ & \texttt{d6f235b24d14} & \texttt{5235e5f7a9f2} & Diff $\PRFS$ R0--1 $@40$ & \texttt{0aa5a8447a1b} & \texttt{184f56f4aed4} \\
+CBDP $\mathsf{H\_MSG\_FIN}$ $\HR{=}2@253$ & \texttt{ea13439d87b5} & \texttt{715b48e1ac1a} & Diff $C_1$ R0 $@24$ & \texttt{f70101b66048} & \texttt{63d046951e6d} \\
+CBDP $\QuadFold$ $\HR{=}3@510$ & \texttt{789dd0843744} & \texttt{5a4e0d6620cf} & Lin $C_1$ $\HR{=}2@16$ & \texttt{c33ac03e09e5} & \texttt{970cd21d7c07} \\
+CBDP 2-call $H_{\mathrm{msg}}$ $\HR{=}3@510$ & \texttt{6fbda51a61d2} & \texttt{e148b5587d01} & Lin $\BinFold$ $\HR{=}2@15$ & \texttt{b2e2e375011f} & \texttt{c4212d8eddf4} \\
+Diff $\TriFold$ R0 $@0$ & \texttt{cb23c990b7bc} & \texttt{5c753af5fd00} & Lin $\TriFold$ $\HR{=}2@10$ & \texttt{70be100aa581} & \texttt{d45bad3da31b} \\
+Diff $\QuadFold$ R0 $@0$ & \texttt{cdcff34c04f6} & \texttt{e515abb4b7ae} & Lin $\QuadFold$ $\HR{=}2@10$ & \texttt{93bc72066d55} & \texttt{faef3ceffb1a} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}\footnotesize\setlength{\itemsep}{1.0pt}
+\bibitem{BLAKE3Spec} J.\ O'Connor, J.-P.\ Aumasson, S.\ Neves, and Z.\ Wilcox-O'Hearn. BLAKE3: One function, fast everywhere. Specification, January 2020.
+\bibitem{FIPS205} National Institute of Standards and Technology (NIST). Stateless Hash-Based Digital Signature Standard ($\SLHDSA$). \emph{FIPS PUB 205}, August 2024.
+\bibitem{NIST16} National Institute of Standards and Technology (NIST). Submission Requirements and Evaluation Criteria for the Post-Quantum Cryptography Standardization Process (defining $\mathsf{MAXDEPTH}$). December 2016.
+\bibitem{BCK96} M.\ Bellare, R.\ Canetti, and H.\ Krawczyk. Pseudorandom functions revisited: The cascade construction and its concrete security. \emph{FOCS 1996}, pp.\ 514--523, 1996.
+\bibitem{LM01} H.\ Lipmaa and S.\ Moriai. Efficient algorithms for computing differential properties of addition. \emph{FSE 2001}, LNCS 2355, pp.\ 336--350, 2001.
+\bibitem{Wallen03} J.\ Wall\'en. Linear approximations of addition modulo $2^n$. \emph{FSE 2003}, LNCS 2887, pp.\ 261--273, 2003.
+\bibitem{AFK+08} J.-P.\ Aumasson, S.\ Fischer, S.\ Khazaei, W.\ Meier, and C.\ Rechberger. New features of Latin dances: Analysis of Salsa, ChaCha, and Rumba. \emph{FSE 2008}, LNCS 5086, pp.\ 470--488, 2008.
+\bibitem{AM09} J.-P.\ Aumasson and W.\ Meier. Zero-sum distinguishers for reduced Keccak-$f$ and for the core functions of Luffa and Hamsi. Rump session, CHES 2009.
+\bibitem{Aum10} J.-P.\ Aumasson, J.\ Guo, S.\ Knellwolf, K.\ Matusiewicz, and W.\ Meier. Differential and invertibility properties of BLAKE. \emph{FSE 2010} / IACR ePrint 2010/043, 2010.
+\bibitem{BNR11} A.\ Biryukov, I.\ Nikoli\'c, and A.\ Roy. Boomerang attacks on BLAKE-32. \emph{FSE 2011}, LNCS 6733, pp.\ 218--237, 2011.
+\bibitem{LAAZ11} G.\ Leander, M.~A.\ Abdelraheem, H.\ AlKhzaimi, and E.\ Zenner. A cryptanalysis of PRINTcipher: The invariant subspace attack. \emph{CRYPTO 2011}, LNCS 6841, pp.\ 206--221, 2011.
+\bibitem{GKL+14} J.\ Guo, P.\ Karpman, I.\ Nikoli\'c, L.\ Wang, and S.\ Wu. Analysis of BLAKE2. \emph{CT-RSA 2014} / IACR ePrint 2013/467, 2014.
+\bibitem{EFK15} T.\ Espitau, P.-A.\ Fouque, and P.\ Karpman. Higher-order differential meet-in-the-middle preimage attacks on SHA-1 and BLAKE. \emph{CRYPTO 2015} / IACR ePrint 2015/515, 2015.
+\bibitem{KNPS15} D.\ Khovratovich, I.\ Nikoli\'c, J.\ Pieprzyk, P.\ Soko\l owski, and R.\ Steinfeld. Rotational cryptanalysis of ARX revisited. \emph{FSE 2015} / IACR ePrint 2015/095, 2015.
+\bibitem{AL16} T.\ Ashur and Y.\ Liu. Rotational cryptanalysis in the presence of constants. \emph{IACR ToSC 2016(1)}, pp.\ 57--70, 2016.
+\bibitem{TLS16} Y.\ Todo, G.\ Leander, and Y.\ Sasaki. Nonlinear invariant attack. \emph{ASIACRYPT 2016}, LNCS 10032, pp.\ 3--33, 2016.
+\bibitem{XZBL16} Z.\ Xiang, W.\ Zhang, Z.\ Bao, and D.\ Lin. Applying MILP method to searching integral distinguishers based on division property for 6 lightweight block ciphers. \emph{ASIACRYPT 2016}, LNCS 10031, pp.\ 648--678, 2016.
+\bibitem{SWW17} L.\ Sun, W.\ Wang, and M.\ Wang. Automatic search of bit-based division property for ARX ciphers and word-based division property. \emph{ASIACRYPT 2017}, LNCS 10624, pp.\ 128--157, 2017.
+\bibitem{Hao20} Y.\ Hao, G.\ Leander, W.\ Meier, Y.\ Todo, and Q.\ Wang. Modeling for three-subset division property without unknown subset. \emph{EUROCRYPT 2020}, LNCS 12105, pp.\ 466--495, 2020.
+\bibitem{BLT20} C.\ Beierle, G.\ Leander, and Y.\ Todo. Improved differential-linear attacks with applications to ARX ciphers. \emph{CRYPTO 2020}, LNCS 12172, pp.\ 329--358, 2020.
+\bibitem{CS21} M.\ Coutinho and T.~C.\ Souza Neto. Improved linear approximations to ARX ciphers and attacks against ChaCha. \emph{EUROCRYPT 2021}, LNCS 12696, pp.\ 711--740, 2021.
+\bibitem{XLJWM22} Z.\ Xu, Y.\ Li, L.\ Jiao, M.\ Wang, and W.\ Meier. Do NOT misuse the Markov cipher assumption---automatic search for differential and impossible differential characteristics in ARX ciphers. IACR ePrint 2022/135, 2022.
+\bibitem{Hao23} Y.\ Hao, Q.\ Wang, L.\ Jiao, and X.\ Gong. Approximate modeling of signed difference and digraph based bit condition deduction: New boomerang attacks on BLAKE. IACR ePrint 2023/299, 2023.
+\bibitem{WHH14} N.\ Wetzler, M.~J.~H.\ Heule, and W.~A.\ Hunt~Jr. DRAT-trim: Efficient checking and trimming using expressive clausal proofs. \emph{SAT 2014}, LNCS 8561, pp.\ 422--429, 2014.
+\bibitem{Zalka99} C.\ Zalka. Grover's quantum searching algorithm is optimal. \emph{Phys.\ Rev.\ A}, 60(4):2746--2751, 1999.
+\bibitem{DJB09} D.~J.\ Bernstein. Cost analysis of hash collisions: Will quantum computers make SHARCS obsolete? \emph{SHARCS 2009}, 2009.
+\bibitem{Zhandry12} M.\ Zhandry. How to construct quantum random functions. \emph{FOCS 2012}, pp.\ 679--687, 2012.
+\bibitem{HRS16} A.\ H\"ulsing, J.\ Rijneveld, and F.\ Song. Mitigating multi-target attacks in hash-based signatures. \emph{PKC 2016}, LNCS 9614, pp.\ 387--416, 2016.
+\bibitem{CDGS18} S.\ Coretti, Y.\ Dodis, S.\ Guo, and J.\ Steinberger. Random oracles and non-uniformity. \emph{EUROCRYPT 2018}, LNCS 10820, pp.\ 227--258, 2018.
+\bibitem{CDKM04} S.~A.\ Cuccaro, T.~G.\ Draper, S.~A.\ Kutin, and D.~P.\ Moulton. A new quantum ripple-carry addition circuit. arXiv:quant-ph/0410184, 2004.
+\bibitem{DKRS06} T.~G.\ Draper, S.~A.\ Kutin, E.~M.\ Rains, and K.~M.\ Svore. A logarithmic-depth quantum carry-lookahead adder. \emph{Quantum Inf.\ Comput.}, 6(4--5):351--369, 2006.
+\bibitem{Gidney18} C.\ Gidney. Halving the cost of quantum addition. \emph{Quantum}, 2:74, 2018.
+\bibitem{JNRV20} S.\ Jaques, M.\ Naehrig, M.\ Roetteler, and F.\ Virdia. Implementing Grover oracles for quantum key search on AES and LowMC. \emph{EUROCRYPT 2020}, LNCS 12106, pp.\ 280--310, 2020.
+\bibitem{Castelnovi18} L.\ Castelnovi, A.\ Martinelli, and T.\ Prest. Grafting trees: A fault attack against the SPHINCS framework. \emph{PQCrypto 2018}, LNCS 10786, pp.\ 165--184, 2018.
+\bibitem{Genet18} A.\ Gen\^et, M.~J.\ Kannwischer, H.\ Pelletier, and A.\ McLauchlan. Practical fault injection attacks on SPHINCS. IACR ePrint 2018/674, 2018.
+\bibitem{Heninger12} N.\ Heninger, Z.\ Durumeric, E.\ Wustrow, and J.~A.\ Halderman. Mining your Ps and Qs: Detection of widespread weak keys in network devices. \emph{USENIX Security 2012}, 2012.
+\bibitem{RY10} T.\ Ristenpart and S.\ Yilek. When good randomness goes bad: Virtual machine reset vulnerabilities and hedging deployed cryptography. \emph{NDSS 2010}, 2010.
+\end{thebibliography}
+
+\end{document}
