@@ -1,0 +1,607 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.82in]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\IfFileExists{microtype.sty}{\usepackage{microtype}}{}
+\emergencystretch=2.2em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!65!black,
+  pdftitle={BLINCS := SLINCS-128[BLAKE3]: Concrete Specification, White-Box Cryptanalysis, and Design Rationale},
+  pdfauthor={Devon Jonte (Shielded Labs)}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+
+\newcommand{\SLINCS}{\textsf{SLINCS}}
+\newcommand{\BLINCS}{\textsf{BLINCS}}
+\newcommand{\SLHDSA}{\textsf{SLH-DSA}}
+\newcommand{\SPHINCS}{\textsf{SPHINCS}^+}
+\newcommand{\Adv}{\mathrm{Adv}}
+\newcommand{\InSec}{\mathrm{InSec}}
+\newcommand{\Succ}{\mathrm{Succ}}
+\newcommand{\ITSR}{\mu\text{-}\mathsf{ITSR}}
+\newcommand{\SMTCR}{\mathsf{SM\text{-}TCR}}
+\newcommand{\SMUD}{\mathsf{SM\text{-}UD}}
+\newcommand{\SMPRE}{\mathsf{SM\text{-}PRE}}
+\newcommand{\SMoPRE}{\mathsf{SM\text{-}oPRE}}
+\newcommand{\SMOW}{\mathsf{SM\text{-}OW}}
+\newcommand{\SMDSPR}{\mathsf{SM\text{-}DSPR}}
+\newcommand{\PRFS}{\mathsf{PRF}_S}
+\newcommand{\PRFmsg}{\mathsf{PRF}_{\mathrm{msg}}}
+\newcommand{\KeyGen}{\mathsf{KeyGen}}
+\newcommand{\Sign}{\mathsf{Sign}}
+\newcommand{\Verify}{\mathsf{Verify}}
+\newcommand{\BinFold}{\mathsf{BinFold}}
+\newcommand{\addr}{\mathsf{addr}_8}
+\newcommand{\roottt}{\mathsf{root}_{32}}
+\newcommand{\skseed}{\mathsf{sk}_{\mathrm{seed}}}
+\newcommand{\skprf}{\mathsf{sk}_{\mathrm{prf}}}
+\newcommand{\fB}{f_{\mathrm{B3}}}
+\newcommand{\IVB}{\mathrm{IV}_{\mathrm{B3}}}
+\newcommand{\HR}{\mathsf{HR}}
+\newcommand{\Diag}{\mathsf{Diag}}
+
+\title{\textbf{$\BLINCS := \SLINCS\text{-}128[\text{BLAKE3}]$:\\Concrete Specification, White-Box Cryptanalysis,\\and Design Rationale}}
+\author{Devon Jonte (Shielded Labs)\\[4pt]
+\small Companion to \emph{$\SLINCS[\Pi,N]$: Primitive-Agnostic Security Reductions,}\\
+\small \emph{Dual-Mechanized Proofs, and Structural Security Analysis}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We define and analyze $\BLINCS := \SLINCS\text{-}128[\text{BLAKE3}]$, a concrete 128-bit stateless hash-based signature scheme built from standard, unmodified BLAKE3 keyed hashing~\cite{BLAKE3Spec}. This paper complements the primitive-agnostic $\SLINCS$ reduction~\cite{SLINCSGeneric} in two ways: first, it gives a self-contained concrete specification, maps the companion paper's black-box assumptions onto BLAKE3's 7-round compression function $\fB$, and evaluates each resulting call surface against the published ARX and BLAKE cryptanalysis literature; second, it documents the trade-offs behind each major architectural decision across security, proof auditability, software simplicity, and measured efficiency. Internally, $\BLINCS$ confines all tree, chain, and secret-PRF calls to single-block 8-, 24-, and 40-byte keyed BLAKE3 inputs at fixed block counter $t=0$, leaving the inner message-hash call $h_1$ as the primary multi-block known-key surface and $\texttt{0x9}$ as the lone public decisional ($\SMUD$) surface. Across seven measured desktop, server, and ARM64 CPUs, $\BLINCS$ yields 7,632-byte signatures ($2.9\%$ smaller than NIST FIPS~205 $\SLHDSA\text{-}128\mathrm{s}$) with substantially faster signing and verification than the upstream \texttt{sphincsplus} \texttt{SHA2-128s} baseline.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+The companion paper~\cite{SLINCSGeneric} introduces the primitive-agnostic stateless hash-based signature framework $\SLINCS[\Pi,N]$ ($N \in \{128,144,160\}$) and proves multi-user $\mathsf{SUF\text{-}CMA}$ security from falsifiable black-box assumptions on an abstract 256-bit keyed primitive $\Pi$, with zero collision-resistance ($\mathsf{CR}$) term and zero non-falsifiable $\SMDSPR$ assumption. As~\cite[\S6]{SLINCSGeneric} states, achieving high assurance for a deployed signature implementation requires three complementary pillars: (1)~a machine-checked reduction connecting the signature specification to clear, falsifiable hash-function properties; (2)~machine-checked software-to-spec equivalence (combining a mechanized interactive reduction with verified implementation refinement); and (3)~concrete white-box cryptanalytic evaluation of the chosen primitive $\Pi$ under the exact call interfaces the scheme invokes. The companion paper supplies Pillar~(1)'s specification, reduction, and dual-kernel Lean~4 / HOL Light core lemmas. This paper supplies \textbf{Pillar~(3)} for the concrete 128-bit BLAKE3 instantiation $\BLINCS := \SLINCS\text{-}128[\text{BLAKE3}]$ ($\mathsf{PID}=\texttt{0x67}$, frozen specification commit \texttt{93f0411}), together with decision-by-decision design rationale and informative implementation verification (including Z3-checked SIMD assembly kernels and five-way KAT parity; full software-to-spec equivalence under Pillar~(2) remains targeted follow-up work).
+
+\paragraph{BLINCS in one page (standalone recap).}
+A $\BLINCS$ keypair starts from two independent 32-byte seeds: a secret seed $\skseed$ and a public seed $P$. Key generation builds a top Merkle tree of $2^{12}=4{,}096$ one-time $\mathrm{WOTS}^+$ public keys and publishes the 64-byte verifying key $\mathsf{VK} = P \,\|\, \roottt$. To sign a message $M$, the signer computes a 32-byte randomizer $R$ using a derived key $\skprf$ (never passing $M$ directly to $\skseed$), hashes $(P, R, M)$ through a three-call message-hash pipeline $H_{\mathrm{msg}}$ to obtain a 34-bit virtual leaf index $\mathsf{leaf}$ and fifteen 10-bit indices, and signs those indices with a one-instance FORS few-time signature ($15$ binary trees of height $10$). A four-layer Merkle hypertree of heights $[7,7,8,12]$ ($H=34$ total) authenticates the FORS root up to $\roottt$, using standard checksummed $\mathrm{WOTS}^+$ ($w=4$, 68 chains of length at most 3, zero grinding) at every layer. Every internal call is a literal, unmodified standard BLAKE3 \texttt{keyed\_hash} call of at most 40 bytes (\texttt{data\,||\,addr\_8}) at block counter $t=0$, where $\addr$ is a unique 8-byte little-endian domain-and-coordinate trailer. Only variable-length message hashing ($\PRFmsg$ and the inner call $h_1$ of $H_{\mathrm{msg}}$) processes multi-block inputs.
+
+\paragraph{Why integrated white-box analysis matters.}
+Studying $\SLINCS\text{-}128$ purely as a black-box tree and studying 7-round BLAKE3 purely as an unconstrained 64-byte hash function both miss concrete cross-layer interactions. Evaluating the combined interface surfaces both strengths relevant to the published attack record (for example, why binary $\le 40$\,B internal calls and \texttt{data\,||\,addr\_8} ordering remove the preconditions of Hao et al.'s 7-round BLAKE3 boomerang distinguisher~\cite{Hao23} and raise Round-0 differential weight from $1$ to $25$) and surfaces that deserve explicit scrutiny (for example, that inner message hashing $h_1$ exposes full multi-block known-key BLAKE3, that public domains operate in the known-key model over the same 7-round permutation as unkeyed BLAKE3, that $\SMUD$ on $\texttt{0x9}$ is a decisional known-key assumption, and that repeated calls under $\skseed$ on sequential counters create a differential power analysis target on exposed microcontrollers).
+
+\paragraph{Reader's guide.}
+This paper is self-contained for the concrete 128-bit BLAKE3 instantiation; the companion paper~\cite{SLINCSGeneric} supplies the full primitive-agnostic reduction and Lean~4 / HOL Light proofs.
+\begin{itemize}
+  \item \textbf{Section~\ref{sec:spec} (Normative concrete specification):} Defines all parameters, BLAKE3 register mappings, complete 64-bit $\addr$ bitfields, $\BinFold$, $\mathrm{WOTS}^+$ checksum encoding, bit parsing of $D$, wire format, $\KeyGen/\Sign/\Verify$, and KAT identifiers.
+  \item \textbf{Section~\ref{sec:decomp} (Mapping companion assumptions onto $\fB$):} Lowers variable-length $\PRFmsg$ to single-call $\fB$ (Theorem~\ref{thm:treeprf}), reconciles $H_{\mathrm{msg}}$ with companion Theorem~1's $\ITSR$, clarifies domain separation versus shared-permutation reality, and adds an ideal-model defense-in-depth note on $\SMUD$.
+  \item \textbf{Section~\ref{sec:whitebox} (Integrated white-box cryptanalysis):} Evaluates every $\BLINCS$ call class---known-key $\SMUD$, internal single-block DRAT/DL/cube diagnostics, multi-block known-key $h_1$, secret-key $\PRFS$, non-Markov experiments~\cite{XLJWM22}, slide/invariant checks, parallel quantum $AT$ costs under NIST $\mathsf{MAXDEPTH}$, and physical side-channel and fault defenses.
+  \item \textbf{Sections~\ref{sec:rationale}--\ref{sec:fips} (Design rationale, measured performance, and FIPS~205 delta):} Section~\ref{sec:rationale} argues nine major choices with explicit costs and trade-offs; Section~\ref{sec:perf} reports 7-CPU measurements and bare-metal Cortex-M33/M55 footprints; Section~\ref{sec:fips} summarizes every normative difference against NIST FIPS~205 $\SLHDSA$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Notation and core objects used throughout this paper (self-contained reference).}
+\label{tab:notation}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}p{0.23\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol / Term & Definition in $\BLINCS := \SLINCS\text{-}128[\text{BLAKE3}]$ ($\mathsf{PID}=\texttt{0x67}$) \\
+\midrule
+$\skseed, P \in \{0,1\}^{256}$ & Independent 32-byte secret keypair seed and 32-byte public seed; $\mathsf{VK} = P \,\|\, \roottt$ (64\,B). \\
+$\skprf \in \{0,1\}^{256}$ & Derived 32-byte randomizer key $\Pi_{32}(\skseed, \addr(\texttt{0x0}))$; isolates $\skseed$ from messages $M$. \\
+$\addr \in \{0,\dots,2^{64}{-}1\}$ & 8-byte little-endian domain-and-coordinate trailer (bitfield specification in Table~\ref{tab:addr_bits}). \\
+$\fB(h,m,t,b,d)$ & Single 7-round (14 half-round, $\HR\;0..13$) BLAKE3 compression on 256-bit CV $h$ and 64-byte block $m$. \\
+$C_1$, $C_2^{(m)}$, $\BinFold$ & Public keyed compressions $\Pi_{16}(P, x\|\addr)$ (24\,B), $\Pi_m(P, L\|R\|\addr)$ (40\,B), and binary odd-lift fold (\S\ref{sec:spec}). \\
+FORS ($15\times 2^{10}$) & Forest of 15 binary Merkle trees (1,024 leaves each) at one virtual hypertree leaf $\mathsf{leaf} \in [0, 2^{34})$. \\
+$\mathrm{WOTS}^+$ ($w{=}4, L{=}68$) & Checksummed Winternitz one-time signature: 64 base-4 message digits + 4 base-4 checksum digits (\S\ref{sec:spec}). \\
+$H_{\mathrm{msg}}(P,R,M)$ & Three-call message hash: $K_{\mathrm{msg}} = \Pi_{32}(P, R\|\addr(\texttt{0x3}))$, $h_1 = \Pi_{32}(K_{\mathrm{msg}}, M)$, $D = \Pi_{32}(P, h_1\|\addr(\texttt{0x2}))$. \\
+$\SMTCR, \SMUD, \SMPRE, \ITSR$ & Falsifiable single-function multi-target TCR, undetectability, one-wayness, and 1-stage subset resilience~\cite{SLINCSGeneric}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Normative Concrete Specification of \texorpdfstring{$\BLINCS$}{BLINCS} (\texorpdfstring{$\mathsf{PID} = \texttt{0x67}$}{PID = 0x67})}
+\label{sec:spec}
+
+This section is \textbf{normative} except where explicitly marked \emph{(Informative)}.
+
+\subsection{Primitive Instantiation and BLAKE3 Compression Mechanics}
+$\BLINCS$ instantiates $\Pi_m : \{0,1\}^{256} \times \{0,1\}^* \to \{0,1\}^{8m}$ ($m \in \{16, 32\}$) of~\cite[\S2]{SLINCSGeneric} with standard, unmodified BLAKE3 \texttt{keyed\_hash}~\cite{BLAKE3Spec} at default output block counter $t=0$:
+\[
+  \Pi_m(K, X) \;:=\; \mathrm{BLAKE3\_keyed}(K, X)[0..m).
+\]
+For any input $|X| \le 64$\,B, BLAKE3 evaluates a single call to its 7-round compression function $\fB(h, m, t, b, d)$ with $t=0$, $b=|X|$, flags $d = 27 = \mathsf{CHUNK\_START}\;(1) \mid \mathsf{CHUNK\_END}\;(2) \mid \mathsf{ROOT}\;(8) \mid \mathsf{KEYED\_HASH}\;(16)$, chaining value $h=(h_0,\dots,h_7)$ parsed little-endian from $K$, and 16-word zero-padded block $m=(m_0,\dots,m_{15})$. The initial 512-bit state $V^0=(v_0,\dots,v_{15})$ places $h_{0..7}$ in rows 0--1, the four-word constant $\IVB^{(0..3)} = (\texttt{0x6A09E667}, \texttt{0xBB67AE85}, \texttt{0x3C6EF372}, \texttt{0xA54FF53A})$ in row~2, and $(t_{\mathrm{lo}}, t_{\mathrm{hi}}, b, d)$ in row~3. (Unkeyed BLAKE3 instead initializes rows 0--1 with the full 8-word SHA-256 $\IVB^{(0..7)}$ and omits bit~4 from $d$.)
+
+Each round $r \in \{0,\dots,6\}$ runs four column quarter-rounds ($\HR\;2r$: $(0,4,8,12)$, $(1,5,9,13)$, $(2,6,10,14)$, $(3,7,11,15)$) and four diagonal quarter-rounds ($\HR\;2r{+}1$: $\Diag_0=(0,5,10,15)$, $\Diag_1=(1,6,11,12)$, $\Diag_2=(2,7,8,13)$, $\Diag_3=(3,4,9,14)$) via
+\begin{align*}
+  a &\leftarrow a + b + m_x, & d &\leftarrow (d \oplus a) \ggg 16, & c &\leftarrow c + d, & b &\leftarrow (b \oplus c) \ggg 12,\\
+  a &\leftarrow a + b + m_y, & d &\leftarrow (d \oplus a) \ggg 8,  & c &\leftarrow c + d, & b &\leftarrow (b \oplus c) \ggg 7,
+\end{align*}
+permuting $m$ between rounds by $\sigma = [2,6,3,10,7,0,4,13,1,11,12,5,9,14,15,8]$. From the final state $s=(s_0,\dots,s_{15})$ after $\HR\;13$, BLAKE3 outputs 32 bytes $y_i = s_i \oplus s_{i+8}$ ($0\le i < 8$); 16-byte domains output $y_{0..3}$ only. For $|X|>64$\,B (occurring solely in $\PRFmsg$ and $h_1$), standard BLAKE3 binary Merkle-tree mode partitions $X$ into 1\,KiB chunks (at most 16 sequential 64-byte blocks per chunk with incrementing 64-bit chunk counter $t \ge 0$), using outer-key flags $\{17,19,20,27,28\}$ and continuation-CV flags $\{16,18,26\}$.
+
+\subsection{Parameters, Complete 64-Bit Address Encoding, and Register Map}
+
+\begin{table}[t]
+\centering
+\caption{Normative parameter summary for $\BLINCS := \SLINCS\text{-}128[\text{BLAKE3}]$ ($\mathsf{PID}=\texttt{0x67}$, frozen commit \texttt{93f0411}).}
+\label{tab:params_summary}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Parameter & Value & Parameter & Value \\
+\midrule
+Security level / node width & $N=128$ bits ($n=16$\,B) & $\mathrm{WOTS}^+$ parameters & $w=4$, $L_1=64$, $L_2=4$, $L=68$, $g=0$ \\
+Hypertree geometry & $[h_0,h_1,h_2,h_3]=[7,7,8,12]$ ($H{=}34, d{=}4$) & Signing budget / users & $q_s \le 10^9$ / key, $U \le 10^{15}$ users \\
+FORS geometry & $k=15$ trees, $2^a=1{,}024$ leaves ($a=10$) & Verifying key $\mathsf{VK}$ & 64\,B ($P_{32} \,\|\, \roottt$) \\
+Internal folding & Canonical binary odd-lift $\BinFold$ ($C_2$) & Keypair seed / Signature & 64\,B ($\skseed \,\|\, P$) / 7,632\,B fixed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:params_summary} lists the locked parameters. Every internal call appends an 8-byte little-endian trailer $\addr$ (where bit~0 is the least significant bit of byte~0). Bits $63..56$ hold $\mathsf{PID}=\texttt{0x67}$, bits $55..52$ hold the 4-bit domain $\mathsf{dom} \in \{\texttt{0x0}, \texttt{0x2},\dots,\texttt{0xC}\}$ ($\texttt{0x1}$ unused), and bits $51..0$ encode the exact coordinates in Table~\ref{tab:addr_bits}. Table~\ref{tab:regmap} then maps every call onto $\fB$'s registers.
+
+\begin{table}[t]
+\centering
+\caption{Complete normative 64-bit little-endian $\addr$ bitfield layout ($\mathsf{PID}=\texttt{0x67}$ in bits $63..56$; $\mathsf{dom}$ in bits $55..52$; bit~0 = LSB of byte~0). All unspecified bits are zero. Heap-ID is $\mathsf{hid}(h_{\max},h,u)=2^{h_{\max}-h}+u$ for $1\le h\le h_{\max}$ ($h=0$ leaves are never addressed by $\texttt{0x6}$/$\texttt{0xB}$).}
+\label{tab:addr_bits}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}llll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Domains & Bits $51..50$ & Bits $49..16$ (or $49..12$) & Low Bits & Valid Field Ranges and Writers \\
+\midrule
+$\texttt{0x0}, \texttt{0x2}, \texttt{0x3}, \texttt{0xC}$ & $0$ & $0$ & $0$ & Fixed domain-only trailers ($\KeyGen$, $\Sign$, $\Verify$). \\
+$\texttt{0x4}$ ($\mathsf{FORS\_SK}$) & $0$ & $[49..16] = \mathsf{leaf}$ (34\,b) & $[15..12]=r$, $[11..0]=\mathsf{pair}$ & $\mathsf{leaf}\in[0,2^{34})$, $r\in[0,14]$, $\mathsf{pair}\in[0,511]$ ($\Sign$). \\
+$\texttt{0x5}$ ($\mathsf{FORS\_LEAF}$) & $0$ & $[49..16] = \mathsf{leaf}$ (34\,b) & $[15..12]=r$, $[11..0]=\mathsf{idx}$ & $\mathsf{leaf}\in[0,2^{34})$, $r\in[0,14]$, $\mathsf{idx}\in[0,1023]$ ($\Sign,\Verify$). \\
+$\texttt{0x6}$ ($\mathsf{FORS\_NODE}$) & $0$ & $[49..16] = \mathsf{leaf}$ (34\,b) & $[15..12]=r$, $[11..0]=\mathsf{hid}$ & $\mathsf{hid}\in[1,1023]$ ($h\in[1,10]$, $u\in[0,2^{10-h})$) ($\Sign,\Verify$). \\
+$\texttt{0x7}$ ($\mathsf{FORS\_ROOT}$) & $0$ & $[49..16] = \mathsf{leaf}$ (34\,b) & $[15..12]=\mathsf{lv}$, $[11..0]=\mathsf{grp}$ & $\mathsf{lv}\in[0,3]$, $\mathsf{grp}\in[0,6]$ ($\BinFold$ on 15 roots; $\Sign,\Verify$). \\
+$\texttt{0x8}$ ($\mathsf{WOTS\_SK}$) & $\ell$ (2\,b) & $[49..12] = \mathsf{gkp}_\ell$ ($\le 34$\,b) & $[11..4]=\mathsf{pair}$, $[3..0]=0$ & $\ell\in[0,3]$, $\mathsf{pair}\in[0,33]$ (34 secret pairs; $\KeyGen,\Sign$). \\
+$\texttt{0x9}$ ($\mathsf{WOTS\_CHAIN}$) & $\ell$ (2\,b) & $[49..12] = \mathsf{gkp}_\ell$ ($\le 34$\,b) & $[11..4]=c$, $[3..0]=s$ & $\ell\in[0,3]$, $c\in[0,67]$, step $s\in[0,2]$ ($\KeyGen,\Sign,\Verify$). \\
+$\texttt{0xA}$ ($\mathsf{WOTS\_OTK}$) & $\ell$ (2\,b) & $[49..12] = \mathsf{gkp}_\ell$ ($\le 34$\,b) & $[11..8]=\mathsf{lv}$, $[7..0]=\mathsf{grp}$ & $\ell\in[0,3]$, $\mathsf{lv}\in[0,6]$, $\mathsf{grp}\in[0,33]$ ($\BinFold$ on 68 ends). \\
+$\texttt{0xB}$ ($\mathsf{HT\_NODE}$) & $\ell$ (2\,b) & $[49..16] = \mathsf{tree}_\ell$ ($\le 27$\,b) & $[15..0]=\mathsf{hid}$ & $\mathsf{hid}\in[1,2^{h_\ell}-1]$ ($\ell{<}3$); $\mathsf{hid}\in[2,4095]$ ($\ell{=}3, h\le 11$). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Normative register-level mapping of every $\BLINCS$ call onto $\fB(h,m,t,b,d)$ ($\mathsf{PID}=\texttt{0x67}$; $\texttt{0x1}$ unused). Internal calls ($\texttt{0x0}$, $\texttt{0x2}$--$\texttt{0xC}$) are 100\% single-block ($t=0, d=27, b\in\{8,24,40\}$, leaving $m[10..15]\equiv 0$); only $\PRFmsg$ and $h_1$ process multi-block inputs.}
+\label{tab:regmap}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llllrrlll@{}}
+\toprule
+Dom & Role & Key $h$ & Input $X$ & $b$ (B) & Out & $d$ & Active $m[\cdot]$ & Zero $m[\cdot]$ \\
+\midrule
+$\texttt{0x0}$ & $\mathsf{SK\_PRF}$ & $\skseed$ & $\addr$ & 8 & 32\,B & 27 & $m[0..1]=\addr$ & $m[2..15]$ \\
+--- & $\PRFmsg$ ($R$) & $\skprf$ & $\mathsf{opt\_rand}\,\|\,M$ & $32{+}|M|$ & 32\,B & tree$^\dagger$ & $\mathsf{opt\_rand}\,\|\,M$ & --- \\
+$\texttt{0x3}$ & $\mathsf{H\_MSG\_KEY}$ ($K_{\mathrm{msg}}$) & $P$ & $R\,\|\,\addr$ & 40 & 32\,B & 27 & $m[0..7]=R$, $m[8..9]=\addr$ & $m[10..15]$ \\
+--- & $h_1$ ($H_{\mathrm{msg}}$ inner) & $K_{\mathrm{msg}}$ & $M$ & $|M|$ & 32\,B & tree$^\dagger$ & $M$ & --- \\
+$\texttt{0x2}$ & $\mathsf{H\_MSG\_FIN}$ ($D$) & $P$ & $h_1\,\|\,\addr$ & 40 & 32\,B & 27 & $m[0..7]=h_1$, $m[8..9]=\addr$ & $m[10..15]$ \\
+$\texttt{0x4}$ & $\mathsf{FORS\_SK}$ (pair) & $\skseed$ & $\addr$ & 8 & 32\,B & 27 & $m[0..1]=\addr$ & $m[2..15]$ \\
+$\texttt{0x5}$ & $\mathsf{FORS\_LEAF}$ ($C_1$) & $P$ & $s\,\|\,\addr$ & 24 & 16\,B & 27 & $m[0..3]=s$, $m[4..5]=\addr$ & $m[6..15]$ \\
+$\texttt{0x6}$ & $\mathsf{FORS\_NODE}$ ($C_2$) & $P$ & $L\,\|\,R\,\|\,\addr$ & 40 & 16\,B & 27 & $m[0..7]=L\|R$, $m[8..9]=\addr$ & $m[10..15]$ \\
+$\texttt{0x7}$ & $\mathsf{FORS\_ROOT}$ ($\BinFold$) & $P$ & $L\,\|\,R\,\|\,\addr$ & 40 & 16\,B & 27 & $m[0..7]=L\|R$, $m[8..9]=\addr$ & $m[10..15]$ \\
+$\texttt{0x8}$ & $\mathsf{WOTS\_SK}$ (pair) & $\skseed$ & $\addr$ & 8 & 32\,B & 27 & $m[0..1]=\addr$ & $m[2..15]$ \\
+$\texttt{0x9}$ & $\mathsf{WOTS\_CHAIN}$ ($C_1$) & $P$ & $x\,\|\,\addr$ & 24 & 16\,B & 27 & $m[0..3]=x$, $m[4..5]=\addr$ & $m[6..15]$ \\
+$\texttt{0xA}$ & $\mathsf{WOTS\_OTK}$ ($\BinFold$) & $P$ & $L\,\|\,R\,\|\,\addr$ & 40 & 16\,B & 27 & $m[0..7]=L\|R$, $m[8..9]=\addr$ & $m[10..15]$ \\
+$\texttt{0xB}$ & $\mathsf{HT\_NODE}$ ($C_2$) & $P$ & $L\,\|\,R\,\|\,\addr$ & 40 & 16\,B & 27 & $m[0..7]=L\|R$, $m[8..9]=\addr$ & $m[10..15]$ \\
+$\texttt{0xC}$ & $\mathsf{HT\_ROOT}$ ($\ell{=}3, h{=}12$) & $P$ & $L\,\|\,R\,\|\,\addr$ & 40 & 32\,B & 27 & $m[0..7]=L\|R$, $m[8..9]=\addr$ & $m[10..15]$ \\
+\bottomrule
+\multicolumn{9}{@{}p{0.97\textwidth}@{}}{\scriptsize $^\dagger$Single block ($t=0, d=27$) when total input $\le 64$\,B; standard BLAKE3 binary Merkle-tree mode ($t\ge 0$, flags $\{16..20,26..28\}$) for larger inputs.}
+\end{tabular}
+\end{table}
+
+\subsection{Normative Subroutines, Wire Format, and Algorithms}
+
+\paragraph{Bit parsing of $D$, hypertree coordinates, $\mathrm{WOTS}^+$ digits, and $\BinFold$.}
+\begin{itemize}
+  \item \textbf{Digest bit parsing:} Let $D_j \in \{0,1\}$ denote bit $(j \bmod 8)$ (0 = LSB) of byte $\lfloor j/8 \rfloor$ of the 32-byte digest $D = H_{\mathrm{msg}}(P,R,M)$. Parse
+  \[
+    \mathsf{leaf} \;=\; \sum_{i=0}^{33} D_i\, 2^i \in [0, 2^{34}),
+    \qquad
+    \mathsf{idx}_r \;=\; \sum_{j=0}^{9} D_{34 + 10r + j}\, 2^j \in [0, 1024) \quad (r = 0,\dots,14).
+  \]
+  From $\mathsf{leaf}$, set $\mathsf{gkp}_0 = \mathsf{leaf}$, $\mathsf{tree}_\ell = \lfloor \mathsf{gkp}_\ell / 2^{h_\ell} \rfloor$, $\mathsf{idx}_\ell^{\mathrm{ht}} = \mathsf{gkp}_\ell \bmod 2^{h_\ell}$, and $\mathsf{gkp}_{\ell+1} = \mathsf{tree}_\ell$ for $\ell \in \{0,1,2,3\}$ with $[h_0,h_1,h_2,h_3]=[7,7,8,12]$ (so $\mathsf{tree}_3 = 0$).
+  \item \textbf{$\mathrm{WOTS}^+$ base-4 digits and checksum ($w=4, L_1=64, L_2=4, L=68$):} For a 16-byte (128-bit) checkpoint $X = (X_0,\dots,X_{15})$, extract 64 base-4 digits LSB-first within each byte: $m_{4j+k} = \lfloor X_j / 4^k \rfloor \bmod 4$ ($0 \le j < 16$, $0 \le k < 4$). Compute the checksum
+  \[
+    \mathrm{csum} \;=\; \sum_{i=0}^{63} (3 - m_i) \;\in\; [0, 192],
+  \]
+  and encode $\mathrm{csum}$ LSB-first as four base-4 digits $m_{64+k} = \lfloor \mathrm{csum} / 4^k \rfloor \bmod 4$ ($k=0,1,2,3$). Set $d_c = m_c \in \{0,1,2,3\}$ for $c \in \{0,\dots,67\}$.
+  \item \textbf{Canonical binary odd-lift fold ($\BinFold$):} Given $m \ge 1$ 16-byte nodes $(z_0,\dots,z_{m-1})$ and level counter $\mathsf{lv}=0$, while $m > 1$: hash each full adjacent pair $g \in \{0,\dots,\lfloor m/2 \rfloor - 1\}$ via $z'_g = C_2^{(16)}(z_{2g}, z_{2g+1}, \addr(\dots, \mathsf{lv}, g))$; if $m$ is odd, lift the unpaired final node unchanged as $z'_{\lfloor m/2 \rfloor} = z_{m-1}$; update $z \leftarrow z'$, $m \leftarrow \lceil m/2 \rceil$, $\mathsf{lv} \leftarrow \mathsf{lv}+1$. Return $z_0$. This folds 15 FORS roots via $15\to 8\to 4\to 2\to 1$ ($\texttt{0x7}$, 14 calls) and 68 $\mathrm{WOTS}^+$ endpoints via $68\to 34\to 17\to 9\to 5\to 3\to 2\to 1$ ($\texttt{0xA}$, 67 calls).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Normative interleaved 7,632-byte $\BLINCS$ signature wire layout (every section is 16-byte aligned).}
+\label{tab:wire}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Wire Section & Offset (B) & Items & Item (B) & Total (B) & Streaming / Host Verification Role \\
+\midrule
+$R$ & 0 & 1 & 32 & 32 & Derives $K_{\mathrm{msg}}$, $h_1$, $D$ ($\mathsf{leaf}, \mathsf{idx}_{0..14}$) \\
+$\mathsf{ckpts}[0..3]$ & 32 & 4 & 16 & 64 & Subtree roots (FORS, L0, L1, L2); enables lockstep SIMD \\
+$\mathsf{fors\_sk}[0..14]$ & 96 & 15 & 16 & 240 & FORS leaf secrets ($\texttt{0x5}$); checked immediately vs.\ $\mathsf{ckpts}[0]$ \\
+$\mathsf{fors\_auth}[0..9][0..14]$ & 336 & 150 & 16 & 2,400 & Wave-major FORS auth siblings ($\texttt{0x6}$), then $\BinFold$ ($\texttt{0x7}$) \\
+$\mathsf{wots}[0] \,\|\, \mathsf{ht\_auth}[0]$ & 2,736 & $68 + 7$ & 16 & 1,200 & Layer~0 WOTS+ ($\texttt{0x9},\texttt{0xA}$) + auth ($\texttt{0xB}$) vs.\ $\mathsf{ckpts}[1]$ \\
+$\mathsf{wots}[1] \,\|\, \mathsf{ht\_auth}[1]$ & 3,936 & $68 + 7$ & 16 & 1,200 & Layer~1 WOTS+ + auth vs.\ $\mathsf{ckpts}[2]$ \\
+$\mathsf{wots}[2] \,\|\, \mathsf{ht\_auth}[2]$ & 5,136 & $68 + 8$ & 16 & 1,216 & Layer~2 WOTS+ + auth vs.\ $\mathsf{ckpts}[3]$ \\
+$\mathsf{wots}[3] \,\|\, \mathsf{ht\_auth}[3]$ & 6,352 & $68 + 12$ & 16 & 1,280 & Layer~3 WOTS+ + auth ($\texttt{0xB}$ $h{=}1..11$, $\texttt{0xC}$ $h{=}12$) vs.\ $\roottt$ \\
+\midrule
+\textbf{Total} & \textbf{0..7,632} & --- & --- & \textbf{7,632} & Single-pass streaming ($\sim 0.7$\,KiB state) or lockstep host SIMD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Normative signing, key generation, and verification algorithms.}
+\begin{itemize}
+  \item $\KeyGen(\skseed, P)$: Derive $\skprf = \Pi_{32}(\skseed,\addr(\texttt{0x0}))$. For $\gamma=0..4{,}095$, generate 34 secret pairs via $\texttt{0x8}$ ($68$ secrets $x_0$, left half for even $c$, right half for odd $c$), run 3 chain steps via $\texttt{0x9}$ ($s=0,1,2$), and fold via $\BinFold_{\texttt{0xA}}$ to leaf $\gamma$. Build the height-12 layer-3 Merkle tree using $\texttt{0xB}$ ($h=1..11$) and $\texttt{0xC}$ ($h=12$, 32\,B output $\roottt$). Return $\mathsf{VK}=P\,\|\,\roottt$.
+  \item $\Sign(\skseed, P, M, \mathsf{opt\_rand})$: Set $R = \Pi_{32}(\skprf, \mathsf{opt\_rand}\,\|\,M)$ and $D = H_{\mathrm{msg}}(P,R,M)$. Parse $\mathsf{leaf}$, $\mathsf{idx}_{0..14}$, and the layer coordinates $(\mathsf{gkp}, \mathsf{tree}, \mathsf{idx}^{\mathrm{ht}})$. Generate FORS at $\mathsf{leaf}$ ($\texttt{0x4}$ pairs, $\texttt{0x5}$ leaves, $\texttt{0x6}$ nodes) and set $\mathsf{ckpts}[0] = \BinFold_{\texttt{0x7}}(\mathsf{fors\_roots})$. For $\ell=0..3$, compute digits $d_{0..67}$ of $\mathsf{ckpts}[\ell]$, sign using keypair $\mathsf{gkp}_\ell$ (applying $d_c$ steps of $\texttt{0x9}$ from $s=0$), emit the layer-$\ell$ auth path, and (for $\ell<3$) set $\mathsf{ckpts}[\ell{+}1]$ to the layer-$\ell$ root. Pack Table~\ref{tab:wire}.
+  \item $\Verify(P\,\|\,\roottt, M, \sigma)$: Recompute $D = H_{\mathrm{msg}}(P, R, M)$ and parse $(\mathsf{leaf}, \mathsf{idx}_{0..14})$. Recompute $\widehat{\mathsf{ckpts}}[0]$ from $\mathsf{fors\_sk}$ and $\mathsf{fors\_auth}$. For $\ell=0..3$, decode digits $d_{0..67}$ of $\mathsf{ckpts}[\ell]$, finish each $\mathrm{WOTS}^+$ chain for $3-d_c$ steps from $s=d_c$, fold via $\BinFold_{\texttt{0xA}}$, and climb $\mathsf{ht\_auth}[\ell]$ using $\texttt{0xB}$ (and $\texttt{0xC}$ at $\ell=3, h=12$ to obtain $\widehat{\roottt}$). Accept iff $\widehat{\mathsf{ckpts}}[0..3]=\mathsf{ckpts}[0..3]$ and $\widehat{\roottt}=\roottt$ in constant time.
+\end{itemize}
+
+\paragraph{Known-answer tests and conformance validation \emph{(Informative)}.}
+We validated the specification across five independent code paths: host Rust \texttt{Signet}, \texttt{\#![no\_std]} \texttt{CompactSignet}, \texttt{blincs-verify} (slice and streaming), pure-Python \texttt{reference/blincs.py}, and the upstream C11 generator. All five reproduce the frozen KAT file \texttt{blincs\_0x67\_kat.json} bit-for-bit (SHA-256 prefix \texttt{b2528aaeb259}\dots\texttt{2993}, BLAKE3 prefix \texttt{a18b3dce541f}\dots\texttt{5358}), covering empty, short, and 1,025-byte multi-chunk messages plus 20 negative tamper vectors. Exact BLAKE3 compression counts are $1{,}253{,}376$ for $\KeyGen$; $195{,}377$ for $\Sign$ on $|M|\le 32$\,B ($195{,}378$ on $32 < |M| \le 64$\,B because $\mathsf{opt\_rand}\,\|\,M$ spans two blocks; or $+542.1$ mean compressions when an implementation computes each layer's active $\mathrm{WOTS}^+$ signature in a separate batched pass rather than capturing it on the fly during Merkle tree construction); and $893.88$ mean / $1{,}288$ worst-case for $\Verify$ on $|M|\le 64$\,B.
+
+\section{Mapping the Companion Reduction onto Concrete \texorpdfstring{$\fB$}{f\_B3}}
+\label{sec:decomp}
+
+Theorem~1 of the companion paper~\cite{SLINCSGeneric} reduces multi-user $\mathsf{SUF\text{-}CMA}$ security of $\BLINCS$ to six falsifiable properties of $\Pi$: $\PRFS$, $\PRFmsg$, $\SMTCR$ (honest-target by Definition~1(3) of~\cite{SLINCSGeneric}), $(w-2)=2$ $\SMUD$ hybrids on $\texttt{0x9}$, 1-stage $\ITSR$ on $H_{\mathrm{msg}}$, and one-wayness ($\SMoPRE$ on $\texttt{0x5}$, $\SMPRE$ on $\texttt{0x9}$). Because $\PRFS$, $\SMTCR$, $\SMUD$, $\SMoPRE$, and $\SMPRE$ invoke only single-block $\fB$ ($t=0, d=27, b\in\{8,24,40\}$), three interface questions remain before white-box analysis: (1) how variable-length $\PRFmsg$ lowers onto single-call $\fB$; (2) how variable-length $H_{\mathrm{msg}}$ maps to $\ITSR$ without introducing $\mathsf{CR}$; and (3) what domain isolation and chain one-wayness provide—and do not provide—against real cryptanalysis.
+
+\subsection{Variable-Length \texorpdfstring{$\PRFmsg$}{PRF\_msg} onto Single-Call \texorpdfstring{$\fB$}{f\_B3}}
+The following theorem reduces variable-length randomizer generation $R = \mathrm{BLAKE3\_keyed}(\skprf, \mathsf{opt\_rand}\,\|\,M)$ to single-call $\fB$ multi-user PRF security with explicit query and collision bounds.
+
+\begin{theorem}[Standard-Model Tree-PRF Bound for BLAKE3 $\PRFmsg$]
+\label{thm:treeprf}
+Let $\mathcal{D}$ make at most $q_s$ adaptive queries per user across $U$ users ($Q_s = U q_s$) to $\mathrm{BLAKE3\_keyed}(\skprf^{(u)}, \mathsf{opt\_rand}_i \,\|\, M_i)$, where each input $\mathsf{opt\_rand}_i \,\|\, M_i$ has length at most $32 + L_{\max}$ bytes, spanning at most $C_{\max} = \max(1, \lceil (32+L_{\max})/1024 \rceil)$ 1\,KiB chunks. Let $Q_{\mathrm{out}} \le Q_s(2C_{\max}-1)$ be the total number of outer-key compressions, $Q_{\mathrm{blk}} \le 15\, Q_s C_{\max}$ the total number of continuation-CV compressions (with $Q_{\mathrm{blk}} = 0$ when every query satisfies $|M_i| \le 32$\,B), and $\sigma_{\mathrm{int}} \le Q_{\mathrm{out}} + Q_{\mathrm{blk}}$ the total number of non-\texttt{ROOT} internal chaining-value outputs produced across all queries ($\sigma_{\mathrm{int}} = 0$ when every query is a single block). Then
+\begin{equation}
+  \InSec^{\PRFmsg}_{U,q_s}(\text{BLAKE3})
+  \;\le\; \InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{root}}}(\fB;\,U, Q_{\mathrm{out}})
+  \;+\; 15 \cdot \InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{cont}}}(\fB;\,Q_{\mathrm{blk}}, Q_{\mathrm{blk}})
+  \;+\; \frac{\binom{\sigma_{\mathrm{int}}}{2}}{2^{256}},
+  \label{eq:treeprf}
+\end{equation}
+where $\mu\text{-}\mathsf{PRF}_{\mathrm{root}}$ queries $\fB$ strictly on outer-key flags $d \in \{17,19,20,27,28\}$ (chunk block~0 and binary parent merges), and $\mu\text{-}\mathsf{PRF}_{\mathrm{cont}}$ is the adaptive multi-instance PRF game querying $\fB$ strictly on continuation-CV flags $d \in \{16,18,26\}$ across the at most 15 intra-chunk cascade steps (at most $Q_{\mathrm{blk}}$ adaptively created distinct prefix keys and total block queries).
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+First, replace each user's outer-key compression function $\fB(\skprf^{(u)}, \cdot)$ on flags $\{17,19,20,27,28\}$ with an independent uniform random function $\rho_u$ (cost: $\InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{root}}}(\fB; U, Q_{\mathrm{out}})$, since a $C$-chunk BLAKE3 tree makes $C$ block-0 calls and $C{-}1$ parent merges, at most $2C_{\max}-1$ outer-key calls per query). For $|M_i| \le 32$\,B (so $32{+}|M_i| \le 64$\,B), every query invokes only one \texttt{ROOT}-flagged block ($d=27$) directly under $\rho_u$, so $Q_{\mathrm{blk}} = \sigma_{\mathrm{int}} = 0$ and the second and third terms vanish identically.
+
+For multi-block chunks ($|M_i| > 32$\,B), each 1\,KiB chunk evaluates a cascade of length at most 16: block~0 produces an independent uniform 256-bit CV via $\rho_u$ (on flag $17$), and blocks $1,\dots,15$ iterate $\fB$ as a cascade keyed by the previous CV on continuation flags $\{16,18,26\}$. Applying the Bellare--Canetti--Krawczyk cascade hybrid~\cite{BCK96} across steps $k=1,\dots,15$ replaces each distinct chunk prefix's output CV with an independent uniform 256-bit value, incurring at most $15 \cdot \InSec^{\mu\text{-}\mathsf{PRF}_{\mathrm{cont}}}(\fB; Q_{\mathrm{blk}}, Q_{\mathrm{blk}})$, conditioned on no two distinct compressions across the entire transcript colliding in their 256-bit output CV. Crucially, BCK96 prefix-freeness holds without message restrictions because BLAKE3 never exposes intermediate non-\texttt{ROOT} chaining values: only \texttt{ROOT}-flagged outputs (flags $26, 27, 28$) leave the oracle, and the input byte length $b$ together with \texttt{CHUNK\_END}/\texttt{ROOT} flags domain-separates every final compression from every intermediate step. Finally, binary parent merges re-enter the outer-key random function $\rho_u$ on flags $\{20, 28\}$, yielding independent uniform outputs whenever all internal child CVs remain collision-free. Conditioning out any 256-bit internal CV collision across all $\sigma_{\mathrm{int}}$ non-\texttt{ROOT} outputs (including cross-position and cross-level collisions) contributes at most $\binom{\sigma_{\mathrm{int}}}{2}/2^{256}$.
+\end{proof}
+
+\noindent\textbf{Takeaway.} Variable-length $\PRFmsg$ security lowers explicitly to single-call $\fB$ multi-user PRF security on two small flag sets plus a global $\binom{\sigma_{\mathrm{int}}}{2}/2^{256}$ internal CV-collision term (and collapses to a single $d=27$ call whenever $|M|\le 32$\,B).
+
+\subsection{Reconciling \texorpdfstring{$H_{\mathrm{msg}}$}{H\_msg} with Companion Theorem~1 (Zero \texorpdfstring{$\mathsf{CR}$}{CR}, Known-Key \texorpdfstring{$h_1$}{h1})}
+In companion Theorem~1~\cite[\S3]{SLINCSGeneric}, any valid forgery on a fresh $(u^*, R^*, M^*)$ never returned by $\Sign$ either opens an unrevealed FORS leaf ($\SMoPRE$) or wins 1-stage $\ITSR$ directly on the 184 parsed bits of $D^* = H_{\mathrm{msg}}(P_{u^*}, R^*, M^*)$---requiring \emph{zero} collision resistance on $H_{\mathrm{msg}}$. The companion paper evaluates the numerical $129.24$-bit multi-user FORS occupancy bound in the \emph{ideal $H_{\mathrm{msg}}$ model}~\cite[\S5]{SLINCSGeneric}.
+
+Instantiating $H_{\mathrm{msg}}$ with BLAKE3 therefore poses a concrete white-box question: can an attacker exploit the internal structure of
+\[
+  K_{\mathrm{msg}} = \fB(P, R\|\addr(\texttt{0x3})), \qquad
+  h_1 = \mathrm{BLAKE3\_keyed}(K_{\mathrm{msg}}, M), \qquad
+  D = \fB(P, h_1\|\addr(\texttt{0x2}))
+\]
+to hit the opened FORS index set faster than $2^{129.24}$ evaluations? Two structural facts govern this analysis:
+\begin{enumerate}
+  \item \textbf{$h_1$ exposes full-DoF, multi-block, known-key BLAKE3.} Because $P$ and $R$ are public, the attacker knows $K_{\mathrm{msg}}$ (and can select fresh $K_{\mathrm{msg}}^*$ by varying $R^*$), controls all 512 message bits per block of $M$, and exercises chunk counters $t>0$ whenever $|M|>1$\,KiB. Unlike internal tree/chain domains, $h_1$ does \emph{not} restrict input width or counter $t$.
+  \item \textbf{Per-call margins are minimums, not sums.} Composing $h_1$ and $\texttt{0x2}$ through a 256-bit intermediate does \emph{not} create a ``14-round'' compression function: an attacker can attack $h_1$ alone (finding $(R^*, M^*) \neq (R_i, M_i)$ with $h_1^* = h_{1,i}$) \emph{or} attack $\texttt{0x2}$ alone to bias the 184 parsed bits of $D^*$. What wrapping $h_1$ inside $\texttt{0x2}$ genuinely provides is \emph{output-interface isolation}: the attacker cannot manipulate message words of $M^*$ in the last half-round of $h_1$ to directly set the 184 parsed bits of $D^*$, because $h_1$ must pass through the fixed 40-byte call $\texttt{0x2}$.
+\end{enumerate}
+
+\subsection{Domain Separation vs.\ Shared-Permutation Reality, and Ideal-Model \texorpdfstring{$\SMUD$}{SM-UD} Resilience}
+\label{sec:domain_vs_perm}
+
+\paragraph{What domain separation achieves—and what it does not.}
+Every internal call of $\BLINCS$ sets $d=27$, $t=0$, and $b \in \{8,24,40\}$, separating internal calls cleanly from unkeyed BLAKE3 ($d<16$), key-derivation mode ($d \ge 32$), and XOF counter seeking ($t>0$). That separation rules out attacks that rely specifically on BLAKE3's fixed 8-word unkeyed $\IVB$, on nonzero counters $t>0$ (on internal calls), or on reading XOF upper words $s[8..15]\oplus h$. It does \textbf{not}, however, immunize $\BLINCS$ against a generic cryptanalytic break of BLAKE3's 7-round permutation: every public domain $\texttt{0x2}$--$\texttt{0xC}$ runs with a \emph{known} random key $P$, which is cryptanalytically equivalent to hashing with a known random IV. Any attack on BLAKE3's 7-round permutation that succeeds for arbitrary known initial chaining values $h$ transfers directly to $\BLINCS$'s public domains.
+
+\paragraph{Complementing companion Theorem~1's $\SMUD$ hops (defense-in-depth note).}
+Companion Theorem~1~\cite{SLINCSGeneric} retains both $(w-2)=2$ $\SMUD$ hybrids on $\texttt{0x9}$ so that the normative reduction aligns tightly with Kudinov--Kiktenko--Fedorov~\cite{KKF21} and its Lean~4 / HOL Light mechanization. Because $\SMUD$ on $\texttt{0x9}$ is the \emph{only} decisional assumption on a public-key domain in companion Theorem~1, we analyze known-key distinguishers against $\SMUD$ directly in \S\ref{sec:smud_analysis}. As an additional \emph{ideal-model defense-in-depth observation} (not modifying companion Theorem~1), note that even a severe statistical bias in $\texttt{0x9}$ outputs does not automatically yield a forgery: if an ideal compression function $f$ on $\texttt{0x9}$ is modified to $f'$ by zeroing the top 8 output bits, then $f'$ breaks $\SMUD$ with advantage $1 - 2^{-8} = 0.996$ (making $2\cdot\Adv^{\SMUD} = 1.992 > 1$ vacuous), yet for random $x_0 \leftarrow \{0,1\}^{128}$ and $r \in \{1,2,3\}$, inverting $F_r(x_0) = f'_{r-1}\circ\cdots\circ f'_0(x_0)$ still succeeds with probability at most $(q_0+\dots+q_{r-2}+2q_{r-1}+2)/2^{120}$ per target in the random-oracle model (each $f'_j$ maps into a uniform 120-bit codomain, so each non-final query hits an intermediate node with probability $\le 2^{-120}$ and each final query matches $F_r(x_0)$ with probability $\le 2/2^{120}$). Similarly, composing $r=3$ random $128\to 128$ functions shrinks the image fraction to $I_3 = 1 - e^{-(1 - e^{-(1-e^{-1})})} = 0.3741$ ($-1.42$\,bits, versus $I_{15} = 0.1127$ or $-3.15$\,bits at $w=16$; these exact figures refine the approximate $\approx 1.1$- and $\approx 3.7$-bit estimates stated in~\cite[\S1,\S7]{SLINCSGeneric}, which we track for harmonization in the companion draft). By exact size-biased preimage expectation $\mathbb{E}[|F_r^{-1}(F_r(x_0))|] = 1+r$, ideal single-target one-wayness is $127.00$\,bits per compression on a 1-step last-link guess ($2/2^{128}$) and $127.58$\,bits per compression on a full 3-step chain guess ($4/(3\cdot 2^{128})$); accordingly, ``128-bit security level'' refers to the 128-bit node width and standard-model reduction target, with this 1-bit size-bias factor and companion Theorem~1's additive term sum explicitly accounted for.
+
+\section{Integrated White-Box Cryptanalysis of \texorpdfstring{$\BLINCS$}{BLINCS} vs.\ Literature}
+\label{sec:whitebox}
+
+Table~\ref{tab:lit} places each concrete $\BLINCS$ call regime alongside the published 2008--2026 ARX and BLAKE cryptanalysis literature, reporting every cited primitive's \emph{true native round count} and target width without cross-primitive normalization. The subsections that follow examine each attack surface in depth: known-key distinguishers against $\SMUD$ (\S\ref{sec:smud_analysis}), internal single-block collision/preimage structure and \texttt{data\,||\,addr\_8} layout (\S\ref{sec:internal_wb}), known-key full-DoF message hashing $h_1$ (\S\ref{sec:h1_wb}), secret-key $\PRFS$ and non-Markov/rotational/invariant checks (\S\ref{sec:prf_nonmarkov}), parallel quantum $AT$ costs under NIST $\mathsf{MAXDEPTH}$ (\S\ref{sec:quantum}), and physical side-channel/fault defenses plus residual risk (\S\ref{sec:physical}).
+
+\begin{table}[t]
+\centering
+\caption{Concrete $\BLINCS$ call interfaces contrasted against the published BLAKE/ARX cryptanalysis literature (2008--2026). Every cited result lists its primitive's native round count and target width as verified from the primary paper or IACR ePrint record.}
+\label{tab:lit}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+$\BLINCS$ Call Class & Threat Model & Strongest Published Literature (Native Rounds) & Structural Implications for $\BLINCS$ (7\,R $= 14\,\HR$) \\
+\midrule
+\textbf{C1. Secret $\PRFS$ / $\PRFmsg$} ($\texttt{0x0},\texttt{0x4},\texttt{0x8}$ $b{=}8$; $\PRFmsg$) & Secret 256-b key; known/sequential inputs; $\le 272 q_s$ WOTS + $15 q_s$ FORS reveals (raw 128-b halves on $d_c{=}0$) & ChaCha256 DL key recovery: $7/20$\,R (\cite{AFK+08,BLT20,CS21}); Salsa20/8 key recovery: $8/20$\,R (\cite{AFK+08}) & BLAKE3 runs 14 half-rounds ($\approx 2\times$ ChaCha's 7-round DL record); hides 256--384 state bits via $s_i\oplus s_{i+8}$; lifetime reveals $\le 2^{38}$ values. Exposed MCUs require DPA masking (\S\ref{sec:physical}). \\
+\textbf{C2. Known-key $\SMUD$} ($\texttt{0x9}$ $C_1$ 24\,B, 128-b out) & Known random $P$ (fixed $V^0$); $m[0..3]$ uniform hidden; distinguish 128-b $y_{0..3}$ from uniform & BLAKE3 KP Type~I boomerang: $7/7$\,R ($2^{180}$, free $V^0$ + $\Delta m[9]\neq 0$, Hao et al.~\cite[Table~1,\S5.1]{Hao23}); BLAKE2s KP: $8/10$\,R ($2^{182}$); BLAKE-256 KP: $8/14$\,R ($2^{182}$,~\cite[Table~1,\S5.2]{Hao23}) & Preconditions of~\cite{Hao23} ($\Delta V^0\neq 0$, $\Delta m[9]\neq 0$) do not hold on $\texttt{0x9}$; known-key distinguisher must work on fixed $V^0$, $m[6..15]=0$, 128-b folded output (\S\ref{sec:smud_analysis}). \\
+\textbf{C3. Known-key $\SMTCR$} ($C_1$ 24\,B, $C_2$ 40\,B, 128-b out) & Known random $P$, fixed $\addr$; honest target; $m[6..15]=0$ ($C_1$) or $m[10..15]=0$ ($C_2$) & BLAKE-256 CF near-coll.: $4/14$\,R (Aumasson et al.~\cite{Aum10}); BLAKE-256 CF boomerang: $6/14$\,R ($2^{102}$, BNR~\cite{BNR11}; note 6.5/7\,R extensions flagged incompatible in~\cite[Table~1]{Hao23}); open benchmark \texttt{hash-smash} \texttt{blake3-r2}: $2/7$\,R ($2^{49.85}$~\cite{HashSmash}) & 128-b target lowers generic bound to $2^{128}$ (second preimage, not $2^{64}$ birthday); all 5 prerequisites of \texttt{hash-smash} blocked; DRAT R0 weight $= 25$ vs.\ $1$ on $b=40$ (\S\ref{sec:internal_wb}). \\
+\textbf{C4. Known-key $\SMoPRE$ / $\SMPRE$} ($\texttt{0x5},\texttt{0x9}$ $C_1$ 24\,B) & Known random $P$, fixed $\addr$, $m[6..15]=0$; 128\,b input $\to$ 128\,b target (0 spare DoF) & BLAKE/BLAKE2 preimage w/\ padding: $2.75$ R (EFK~\cite{EFK15}); free-start CF pseudo-preimage: $7.5$ R (\cite{EFK15}); BLAKE 1.5\,R preimage (\cite{Aum10}) & Real padded-preimage record sits at $2.75$ rounds (note: 256/512-b targets vs.\ 128-b here); fixed $V^0$ blocks free-start MitM; 0 spare DoF restricts message modification. \\
+\textbf{C5. Known-key $H_{\mathrm{msg}}$ $\ITSR$} ($\texttt{0x3}\to h_1 \to \texttt{0x2}$) & Public $(P,R)\to$ known $K_{\mathrm{msg}}$; full multi-block $M$ ($t\ge 0$) in $h_1$; 184-b target in $D$ & Same BLAKE3 CF/preimage literature; $h_1$ exposes full 64-B blocks and $t>0$ for $|M|>1$\,KiB & Widest attacker surface is $h_1$ (analyzed explicitly in \S\ref{sec:h1_wb}); wrapping $h_1$ in 40-B $\texttt{0x2}$ prevents direct last-round targeting of $D$'s 184 bits. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Known-Key Distinguishers and \texorpdfstring{$\SMUD$}{SM-UD} on \texorpdfstring{$\texttt{0x9}$}{0x9}}
+\label{sec:smud_analysis}
+
+Because companion Theorem~1 uses two $\SMUD$ hybrids on $\texttt{0x9}$ ($C_1$, 24\,B, 128-bit output), known-key distinguishers on $\fB(P, x\|\addr, 0, 24, 27)[0..16)$ merit direct scrutiny. In $\SMUD$, the adversary knows the full initial state $V^0 = (P, \IVB^{(0..3)}, 0, 0, 24, 27)$ and $\addr = m[4..5]$, while the 128-bit input $x = m[0..3]$ is uniform and hidden—the adversary observes only the 128-bit output $y_{0..3}$ (with no chosen-input pairs). Four classes of known-key distinguishers apply in principle:
+\begin{enumerate}
+  \item \textbf{Boomerang distinguishers (Hao et al.~\cite{Hao23}):} Hao, Wang, Jiao, and Gong (\textsf{ePrint 2023/299}, Table~1 and \S5.1) report the only published 7-round distinguisher on BLAKE3: a $2^{180}$ Type~I boomerang distinguisher on the 7-round \emph{keyed permutation} (KP). In \S5.1 of~\cite{Hao23}, their top local collision sets $\nabla^t v_0^{1.5}[i].\text{xdiff} = \nabla^t m_1[i].\text{xdiff} = 1$ and solves model $M_t : \nabla^t V^{1.5} \to \nabla^t V^0$ backwards into a nonzero initial state difference $\nabla^t V^0 \neq 0$, while their bottom local collision requires $\nabla^b v_0^{5}[j].\text{xdiff} = \nabla^b m_9[j].\text{xdiff} = 1$ ($\Delta m[9] \neq 0$). On $\BLINCS$'s $\texttt{0x9}$ (and on every internal domain $\texttt{0x5}$--$\texttt{0xC}$), both preconditions are absent: $V^0$ is fixed ($\Delta V^0 = 0$) and $m[8..15]$ are fixed or zero ($\Delta m[9] \equiv 0$). Moreover, $2^{180}$ already exceeds the $2^{128}$ target, and $\SMUD$ supplies no chosen-input quartet oracle. Ruling out these published preconditions does not prove impossibility of a future fixed-$V^0$ distinguisher, so known-key $\SMUD$ on $\texttt{0x9}$ remains an explicit cryptanalytic target.
+  \item \textbf{Zero-sum and integral distinguishers~\cite{KW02,AM09,GKL+14}:} Middle-out zero-sum partitions (e.g., Guo et al.~\cite{GKL+14} on BLAKE2) choose inputs from a middle round and compute backwards to $V^0$ and forwards to $V^7$, producing arbitrary $V^0$. With fixed $V^0$, zero-sum sets must vary only $m[0..3]$ (128 bits), requiring a forward integral/higher-order differential over all 7 rounds. Empirical cube-sum diagnostics (\S\ref{sec:internal_wb}) saturate ($0/128$ zero-sum bits across 10 trials for degree $d \le 16$) by $\HR=2$ on $C_1$.
+  \item \textbf{Rotational / Rotational-XOR (RX) distinguishers~\cite{KNPS15,AL16}:} Exhaustive enumeration over all 31 nonzero bit rotations $r \in \{1,\dots,31\}$ of the fixed bottom two rows $W = (\IVB^{(0..3)}, 0, 0, b, 27)$ gives $\min_{r\in[1,31]} \sum_{w\in W} \mathrm{HW}(w \oplus (w \ggg r)) = 62$ bits for $b=8$ and $64$ bits for $b \in \{24,40\}$ (each achieved at $r=14$), before accounting for random $P$ ($\approx 128$ RX bits in expectation) and BLAKE3's $336$ modular additions.
+  \item \textbf{Output truncation and final-fold structure:} Standard BLAKE3's final fold $y_k = s_k \oplus s_{k+8}$ ($k \in \{0..3\}$) couples opposite diagonals of $\HR\;13$ ($y_0 = a(\Diag_0)\oplus c(\Diag_2)$, $y_1 = a(\Diag_1)\oplus c(\Diag_3)$, $y_2 = a(\Diag_2)\oplus c(\Diag_0)$, $y_3 = a(\Diag_3)\oplus c(\Diag_1)$) and discards all 256 bits of $s_{4..7}$ and $s_{12..15}$. This is native BLAKE3 behavior rather than a BLINCS-only invention, but it materially raises backward inversion cost relative to full-state stream ciphers where all 512 output bits are visible. Conversely, truncating from 256 to 128 bits lowers generic preimage/second-preimage complexity from $2^{256}$ to $2^{128}$ (an explicit size/security trade-off).
+\end{enumerate}
+
+\subsection{Internal Single-Block Structure, DRAT Bounds, and \texorpdfstring{\texttt{data\,||\,addr\_8}}{data || addr\_8} Orientation}
+\label{sec:internal_wb}
+
+Every internal tree and chain compression in $\BLINCS$ is either $C_1$ (24\,B: $m[0..3]$ attacker-reachable, $m[4..5]=\addr$, $m[6..15]=0$) or binary $C_2$ (40\,B: $m[0..7]$ attacker-reachable, $m[8..9]=\addr$, $m[10..15]=0$).
+
+\begin{table}[t]
+\centering
+\caption{DRAT-verified single-trail bit-level differential weight bounds (Lipmaa--Moriai~\cite{LM01}, CaDiCaL + \texttt{drat-trim}~\cite{Biere20,WHH14}) and non-Markov early-round diagnostics across input shapes and block orientations. Single-trail Markov weights are reported strictly as a comparative diagnostic across layouts, not as a multi-trail security proof~\cite{XLJWM22}.}
+\label{tab:orient}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Shape / Orientation & Active $m[\cdot]$ & R0 Diag-Only & DRAT R0 & DRAT R0--1 & $\HR{=}3$ DL $\max|\mathrm{cor}|^\dagger$ & Cube ($d{\le}16$) \\
+\midrule
+\textbf{$C_1$ 24\,B (\texttt{data\,||\,addr\_8})} & $m[0..3]$ & none (\texttt{[]}) & \textbf{25} (exact) & \textbf{$\ge 47$} & \textbf{0.0253} (noise @ $\HR{=}4$) & 0/128 @ $\HR{=}2$ \\
+\textbf{$C_2$ 40\,B (\texttt{data\,||\,addr\_8})} & $m[0..7]$ & none (\texttt{[]}) & \textbf{25} (exact) & $\ge 32$ & \textbf{0.0261} (noise @ $\HR{=}4$) & 0/128 @ $\HR{=}3$ \\
+$C_2$ 40\,B (\texttt{addr\_8\,||\,data}) & $m[2..9]$ & $[8,9]$ & \textbf{1} (exact) & $\ge 32^\ddagger$ & 1.0000 (noise @ $\HR{=}5$) & 8--33/128 @ $\HR{=}3$ \\
+64\,B block ($h_1$ inner, fixed $V^0$) & $m[0..15]$ & $[8..15]$ & \textbf{1} (exact) & $\ge 22$ & 1.0000 (noise @ $\HR{=}5$) & --- \\
+Free-$V^0$ 64\,B (unconstrained) & $V^0, m[0..15]$ & $[8..15]$ & \textbf{0} (exact) & \textbf{1} (exact) & 1.0000 & --- \\
+\bottomrule
+\multicolumn{7}{@{}p{0.97\textwidth}@{}}{\scriptsize $^\dagger$Measured over $N=2^{18}$ pairs per input bit difference (detection floor $\approx 3.6/\sqrt{2^{18}} \approx 0.0070 \approx 2^{-7.15}$); ``noise'' means below our $2^{-7}$ diagnostic floor, not absence of lower-bias trails. $^\ddagger$Certified via superset \texttt{fixed\_b40} ($m[0..9]$ free, UNSAT at $b=31$); \texttt{drat-trim} also certifies 3-round segment weights $\mathrm{R}[2..4]=19$ (exact) and $\mathrm{R}[4..6]$ 128-bit collision $\ge 29$ ($b_{16}$) / $\ge 23$ ($b_{32}$).}
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Why \texttt{data\,||\,addr\_8} gives stronger early-round diffusion than \texttt{addr\_8\,||\,data} (a $\le 1$-half-round Round-0 gain):} Table~\ref{tab:orient} compares five input shapes to isolate one layout choice: where the 8-byte tweak sits inside the BLAKE3 block. Because BLAKE3's Round-0 column half-round consumes $m[0..7]$ and its Round-0 diagonal half-round consumes $m[8..15]$, placing attacker data in $m[0..3]$ ($C_1$) or $m[0..7]$ ($C_2$) eliminates Round-0 diagonal-only attacker words completely. In our DRAT-verified differential diagnostics (\texttt{job\_fb3\_fixed\_b16/b32/b40}), freezing $m[8..15]$ lifts exact Round-0 differential weight from $1$ (\texttt{fixed\_b40}) to $25$ (\texttt{fixed\_b16/b32}), and lifts the certified 2-round bound on $C_1$ to $\ge 47$ (UNSAT at $b=46$). Non-Markov empirical diagnostics show the same $\approx 1$-half-round early-diffusion advantage: at $\HR=3$, single-bit DL bias drops from saturated $1.0000$ (\texttt{addr\_8\,||\,data}) to $0.0261$ (\texttt{data\,||\,addr\_8}), and 10-trial cube sums ($d=1..16$) reach $0/128$ zero-sum bits by $\HR=2$ ($C_1$) and $\HR=3$ ($C_2$) versus $8$--$33/128$ unsaturated bits under \texttt{addr\_8\,||\,data}. Because $m[8..9]$ enter immediately at $\HR=1$, the layout gain is strictly a $\le 1$-half-round Round-0 improvement, and our $N=2^{18}$ DL diagnostic floor ($\approx 2^{-7.15}$) cannot detect lower-bias multi-bit trails at $\HR \ge 4$.
+  \item \textbf{Zero spare degrees of freedom on $C_1$ (24\,B):} On $\texttt{0x5}$ and $\texttt{0x9}$, $C_1$ maps 128 attacker bits to 128 target bits. Any message-modification technique that fixes $k$ input bit conditions shrinks the remaining search space to $2^{128-k}$, leaving expected target hits $2^{-k}$ (unlike 64-byte compression blocks with 256 spare DoF or multi-block hashing with unbounded DoF).
+  \item \textbf{Dissection of the \texttt{Layr-Labs/hash-smash} \texttt{blake3-r2} challenge attack~\cite{HashSmash}:} Although an open benchmark rather than peer-reviewed literature, the 2-round BLAKE3 collision solver (\texttt{submissions/fc71154c}, $\log_2 T = 49.85$) provides a concrete sanity check. It depends simultaneously on five mechanisms: (1) free collision freedom ($\mathsf{CR}$), (2) unequal block lengths $62$\,B vs.\ $64$\,B, (3) a free 32-bit chunk counter $1 \le t < 2^{32}$ plus multi-chunk tree merging ($t=0$ is explicitly skipped), (4) $\IVB$-specific $64$\,B precomputed advice, and (5) free message words $m[8,13,14,15]$. None of these five mechanisms exist on $\BLINCS$'s internal domains $\texttt{0x5}$--$\texttt{0xC}$.
+\end{itemize}
+
+\subsection{Explicit Analysis of Known-Key Full-DoF Message Hashing (\texorpdfstring{$h_1$}{h1})}
+\label{sec:h1_wb}
+
+As Table~\ref{tab:orient} highlights, the single call with the widest attacker freedom in $\BLINCS$ is the inner message hash $h_1 = \mathrm{BLAKE3\_keyed}(K_{\mathrm{msg}}, M)$:
+\begin{itemize}
+  \item \textbf{Known-key multi-block surface:} Because $K_{\mathrm{msg}} = \fB(P, R\|\addr(\texttt{0x3}))$ is computed from public $(P,R)$, the attacker knows $K_{\mathrm{msg}}$, chooses arbitrary message length $|M|<2^{64}$, controls all 16 message words $m[0..15]$ in every 64-byte block, and exercises chunk counters $t>0$ whenever $|M|>1$\,KiB.
+  \item \textbf{Forger routes and concrete multi-target cost:} A forger choosing $(R^*, M^*)$ wants the 184 parsed bits of $D^* = \fB(P, h_1^*\|\addr(\texttt{0x2}))$ to land inside already-opened FORS leaves ($\ITSR$). Two routes exist:
+    \begin{enumerate}
+      \item \emph{Targeting $h_1$ (multi-target 256-bit second/cross-key preimage):} Reusing an existing $h_{1,i}$ from any signature $i$ by finding $(R^*, M^*) \neq (R_i, M_i)$ with $\mathrm{BLAKE3\_keyed}(K_{\mathrm{msg}}^*, M^*) = h_{1,i}$ automatically forces $D^* = D_i$ (winning $\ITSR$). Even accounting for the full multi-user target pool of $Q_s = U q_s = 10^{24} \approx 2^{79.73}$ stored $h_{1,i}$ digests across $U=10^{15}$ users, generic cross-key search costs $2^{256} / Q_s \approx 2^{176.3}$ evaluations—far above the $2^{129.24}$ $\ITSR$ bound—and requires a 256-bit preimage on full 7-round keyed BLAKE3 (vs.\ the 2.75-round BLAKE padded-preimage record~\cite{EFK15}). Note also that keeping $R^* = R_i$ fixes $K_{\mathrm{msg},i}$ \emph{after} $M_i$ was signed, while choosing $R^* \neq R_i$ varies $K_{\mathrm{msg}}^*$ unpredictably via $\texttt{0x3}$.
+      \item \emph{Targeting $D$ directly through $\texttt{0x2}$:} Otherwise $h_1^* \neq h_{1,i}$, and $h_1^*$ enters $\texttt{0x2}$ as a fixed 40-byte input ($m[0..7]=h_1^*$, $m[8..9]=\addr(\texttt{0x2})$, $m[10..15]=0$) under key $P$. Thus multi-block message modification inside $h_1$ cannot directly control output words of $D$ without inverting or biasing the full 7-round 40-byte call $\texttt{0x2}$.
+    \end{enumerate}
+\end{itemize}
+
+\subsection{Secret-Key \texorpdfstring{$\PRFS$}{PRF\_S}, Beyond-Markov Diagnostics (\texorpdfstring{\cite{XLJWM22}}{Xu et al.}), and Slide / Invariant Checks}
+\label{sec:prf_nonmarkov}
+
+\paragraph{Secret-key $\PRFS$ ($\texttt{0x0}, \texttt{0x4}, \texttt{0x8}$, $b=8$).}
+An honest analysis of $\BLINCS$'s secret-key PRF must record two exposures:
+\begin{enumerate}
+  \item \emph{Raw 128-bit outputs are published:} Whenever a $\mathrm{WOTS}^+$ digit satisfies $d_c = 0$ (roughly $1/4$ of all $4 \times 68 = 272$ chains per signature, i.e., $\approx 68$ chains per signature), $\Sign$ publishes the raw 16-byte starting secret $x_0$ (one half of a 32-byte $\texttt{0x8}$ output) directly in the signature. Likewise, FORS secrets (16-byte halves of $\texttt{0x4}$ outputs) are revealed directly; if both adjacent leaves $(2p, 2p{+}1)$ are ever opened, the full 32-byte $\texttt{0x4}$ output is revealed.
+  \item \emph{Low-Hamming-weight sequential inputs:} Because $\addr$ places $\mathsf{pair/idx}$ and $\mathsf{pair/c}$ in the low bits, opened addresses naturally include sequential low-Hamming-weight input differences (and an attacker can partially steer which FORS indices open by varying $M$).
+\end{enumerate}
+Against these exposures, key recovery on $\skseed$ still retains a wide margin relative to published ARX stream-cipher attacks: differential-linear key-recovery attacks on ChaCha256 reach $7/20$ rounds ($7\,\HR$)~\cite{AFK+08,BLT20,CS21} and on Salsa20 reach $8/20$ rounds~\cite{AFK+08} over full 512-bit keystream outputs. $\BLINCS$'s $\PRFS$ runs all 14 half-rounds of BLAKE3 ($\approx 2\times$ ChaCha's 7-round record), hides 256--384 state bits via BLAKE3's $s_i\oplus s_{i+8}$ fold, and exposes at most $272 q_s \approx 2^{37.98}$ WOTS values and $15 q_s \approx 2^{33.8}$ FORS values over a key's entire $10^9$-signature lifetime.
+
+\paragraph{Beyond-Markov diagnostics (Xu et al.~\cite{XLJWM22}).}
+Xu, Li, Jiao, Wang, and Meier~\cite{XLJWM22} (\textsf{ePrint 2022/135}) prove that applying the Markov cipher assumption (multiplying Lipmaa--Moriai $\mathrm{xdp}^+$ per addition) to ARX primitives without intermediate key injection fails through three mechanisms: (1) consecutive/parallel modular additions sharing carry conditions boost true probabilities by $2^N$ (e.g., $16\times$ on $(a+b)+m_x$, the exact structure of BLAKE3's $G$); (2) incompatible signed-difference and additive-sum conditions create phantom trails with true probability $0$; and (3) fixed constants and fixed keys cause trail existence to vary by key.
+
+We reproduced these effects directly on BLAKE3 (\texttt{exp\_0x67\_dl\_and\_nonmarkov.c}, \texttt{exp\_xu\_exact\_lm.py}): exact 8-bit enumeration of $(a+b)+m_x$ verified both phantom $0/16{,}777{,}216$ trails (vs.\ Markov $2^{-10}$) and exact $16\times$ probability boosts ($2^{-7.00}$ vs.\ Markov $2^{-11}$). Encoding BLAKE3's exact 32-bit concrete addition relations (zero Markov approximation) on $C_1$ Round~0 for the optimal Lipmaa--Moriai trail ($\mathsf{Trail}\;\#0$, $w=25$, $\Delta m=[0,0,0,\texttt{0x80000000}]$) across 16 random keys $P$ using actual $\BLINCS$ $w=4$ $\texttt{0x9}$ addresses ($s \in \{0,1,2\}$, $c \in \{0..3\}$) gave: \texttt{SAT} on $9/16$ keys and \texttt{UNSAT} on $7/16$ keys at $(c{=}0, s{=}0)$, flipping between \texttt{SAT} and \texttt{UNSAT} within the three actual $w=4$ chain steps $s \in \{0,1,2\}$ on $5/16$ keys, and flipping across consecutive chains $c \in \{0..3\}$ on $16/16$ keys. This Round-0 concrete check is \emph{not} a 7-round proof; it illustrates directly on BLAKE3 why we treat single-trail Markov sums only as comparative layout diagnostics (Table~\ref{tab:orient}) and never as standalone security bounds.
+
+\paragraph{Slide symmetry and invariant-subspace checks.}
+Under BLAKE3's message permutation $\sigma$, the two 32-bit words carrying $\addr$ enter \textbf{7 pairwise distinct message-schedule slot pairs} across Rounds $0..6$ on every internal shape:
+\begin{align*}
+  \mathsf{PRF}_{8\text{B}}\;(m[0,1]):&\quad (0,1),(5,8),(11,15),(9,14),(12,13),(10,7),(3,4),\\
+  C_1\;(m[4,5]):&\quad (4,5),(6,11),(1,9),(8,12),(15,10),(14,3),(13,2),\\
+  C_2\;(m[8,9]):&\quad (8,9),(15,12),(14,10),(13,3),(7,2),(4,0),(6,5),
+\end{align*}
+breaking round-to-round slide symmetry~\cite{GKL+14}. For invariant subspaces~\cite{LAAZ11} and nonlinear invariants~\cite{TLS16}, note that trivial rotation-invariant subsets such as $\{0,\texttt{0xFFFFFFFF}\}$ exist for every rotation; cyclic and subspace invariants in $\fB$ are broken by injecting non-invariant fixed constants $\IVB^{(0..3)}$, $b \in \{8,24,40\}$, $d=27$, random key $P$, and varying $\addr$ into every round alongside modular addition carries (no automated nonlinear-invariant search tool was run on $\fB$).
+
+\subsection{Parallel Quantum \texorpdfstring{$AT$}{AT} Security Under NIST \texorpdfstring{$\mathsf{MAXDEPTH}$}{MAXDEPTH}}
+\label{sec:quantum}
+
+This subsection evaluates physical parallel quantum attack cost in the area-time ($AT$) model; it complements, and does not replace, the standard $N/2 = 64$-bit generic quantum query-complexity statement in~\cite[\S3]{SLINCSGeneric}.
+
+Under Zalka~\cite{Zalka99}, Bernstein~\cite{DJB09}, and the NIST PQC Call for Proposals $\mathsf{MAXDEPTH}$ framework~\cite{NIST16}, an adversary with serial circuit-depth cap $D \le \mathsf{MAXDEPTH}$ runs $W$ parallel quantum processors to serial depth $d = \min(D,\; p^{-1/2})$ each, achieving success probability $\Theta(W d^2 p)$ against a target of density $p$. Setting $W d^2 p \approx 1$ gives $W = \lceil 1/(p d^2) \rceil$ and total area-time cost
+\[
+  AT \;=\; W \cdot d \;=\; \Theta\!\left(\max\!\left(\frac{1}{\sqrt{p}},\; \frac{1}{p \cdot D}\right)\right).
+\]
+Table~\ref{tab:quantum} evaluates $AT$ across NIST's standard depth caps $D \in \{2^{40}, 2^{64}, 2^{96}\}$ for salted internal nodes ($p = 2^{-128}$, where 256-bit random user salting $P_u$ together with unique deterministic $\addr$ removes multi-target speedup and bounds classical TMTO / nonuniform advice by $O(ST/2^{256} + T/2^{128})$~\cite{CDGS18}) and multi-user FORS occupancy~\cite{SLINCSGeneric}. For NIST Category~1 context, \textsf{AES-128} key search is commonly benchmarked in quantum gates ($\approx 2^{170}/D$ gates~\cite{NIST16}), whereas Table~\ref{tab:quantum} reports BLAKE3 compression evaluations ($2^{128}/D$ at $p=2^{-128}$), matching FIPS~205 $\SLHDSA\text{-}128\mathrm{s}$'s $p=2^{-128}$ Category~1 hash-search profile (converting evaluations to quantum gates multiplies by the reversible BLAKE3 circuit gate count, which we do not estimate here). At $D=2^{64}$, $AT$ matches the companion paper's $N/2 = 64$-bit quantum query floor cleanly; under $D=2^{40}$, parallel quantum cost rises to $AT \approx 2^{88.0}$--$2^{89.2}$ evaluations for salted nodes and multi-user FORS ($2^{99.8}$ for single-user FORS). Even at $100\times$ signature overuse ($10^{11}$ signatures), FORS retains $AT \approx 2^{59.3}$ ($D=2^{40}$) and $2^{49.6}$ ($D \ge 2^{49.6}$).
+
+\begin{table}[t]
+\centering
+\caption{Parallel quantum area-time cost $AT = \Theta(\max(p^{-1/2}, (pD)^{-1}))$ (in BLAKE3 evaluations) under NIST $\mathsf{MAXDEPTH}$ bounds~\cite{NIST16}, aligned with~\cite[\S3,\S5]{SLINCSGeneric}.}
+\label{tab:quantum}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Target / Regime & Density $p$ & $AT$ ($D=2^{40}$) & $AT$ ($D=2^{64}$) & $AT$ ($D=2^{96}$) \\
+\midrule
+Salted internal node ($\texttt{0x5}$--$\texttt{0xC}$, 256-b random $P_u$) & $2^{-128}$ & $2^{88.0}$ & $2^{64.0}$ & $2^{64.0}$ \\
+FORS nominal, single user ($q_s=10^9, U=1$) & $2^{-139.84}$ & $2^{99.8}$ & $2^{75.8}$ & $2^{69.9}$ \\
+FORS nominal, multi-user ($q_s=10^9, U=10^{15}$) & $2^{-129.24}$ & $2^{89.2}$ & $2^{65.2}$ & $2^{64.6}$ \\
+FORS $10\times$ overuse ($q_s=10^{10}, U=1$) & $2^{-124.53}$ & $2^{84.5}$ & $2^{62.3}$ & $2^{62.3}$ \\
+FORS $100\times$ overuse ($q_s=10^{11}, U=1$) & $2^{-99.28}$ & $2^{59.3}$ & $2^{49.6}$ & $2^{49.6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Physical Attacks (Fault Injection, Side Channels) and Residual Risk}
+\label{sec:physical}
+
+The following defenses are \emph{implementation guidance} rather than wire-level protocol requirements:
+\begin{itemize}
+  \item \textbf{Fault-injection tree grafting~\cite{Castelnovi18,Genet18}:} A transient glitch corrupting an intermediate subtree root $\mathsf{root}_\ell' \neq \mathsf{root}_\ell$ causes layer $\ell{+}1$'s $\mathrm{WOTS}^+$ keypair to sign two distinct messages, leaking roughly half of its chains backwards. Because $\BLINCS$ verification takes only $5.49$--$36.00\,\mu$s across our seven measured CPUs ($<0.9\%$ of $\Sign$), our implementation runs \textbf{default-on pre-release self-verification} before returning any signature (panicking immediately on mismatch under a Crash-Only contract). An opt-in \texttt{glitch-hardening} feature adds two-pass signing with constant-time 256-bit digest comparison behind \texttt{black\_box} barriers (saving $7{,}600$\,B of embedded stack vs.\ buffering two full signatures). Two caveats must be stated plainly: (a) because both signing passes read the same cached top tree, a persistent cache fault would defeat pass-comparison alone—making pre-release self-verification (and fail-closed cache checks on \texttt{CompactSignet}) the primary defense against cache corruption; and (b) on physically exposed hardware, a precisely timed instruction-skip glitch targeting the final self-verify branch itself could bypass a single software check, so exposed signers require hardware fault countermeasures (redundant branch checks, dual-rail logic, or clock/voltage glitch detectors).
+  \item \textbf{Timing and power side channels (DPA):} Because $g=0$ eliminates grinding loops and BLAKE3 uses strictly branch-free ARX operations, software timing and memory-access patterns depend only on public values reconstructible from $(M,\sigma)$. On physically exposed microcontrollers (Cortex-M33/M55), however, repeated $\texttt{0x0}/\texttt{0x4}/\texttt{0x8}$ calls reuse the single 256-bit key $\skseed$ on low-entropy sequential inputs---a textbook target for differential power analysis (DPA) and template attacks. Embedded hardware signers storing $\skseed$ in exposed silicon must therefore protect $\skseed$ calls with Boolean/arithmetic ARX masking or hardware key-derivation isolation (a cost shared with every hash-based signer, including $\SLHDSA$).
+  \item \textbf{Honest residual boundary:} No white-box analysis can rule out an unexpected future cryptanalytic breakthrough reaching 7-round fixed-key BLAKE3 preimage, second-preimage, or known-key $\SMUD$ distinguishers, nor have we yet run automated division-property degree bounds or large-sample ($>2^{30}$) multi-bit DL searches on rounds $\HR=4..8$. Operational defense-in-depth mitigates this residual risk via: (1) an open reduced-round $\BLINCS[\text{BLAKE3-}rN]$ cryptanalysis canary, (2) $\mathsf{PID}$-agile readiness to deploy a new $\mathsf{PID}$ (e.g., SHAKE256-based $\SLINCS$, or a non-standard 10-round BLAKE3 variant if needed, noting the latter would depart from standard unmodified BLAKE3), and (3) dual-family hybrids for multi-decade root keys.
+\end{itemize}
+
+\section{Design Rationale: Decision-by-Decision Trade-Off Analysis}
+\label{sec:rationale}
+
+Every significant choice in $\BLINCS$ ($\mathsf{PID}=\texttt{0x67}$)---including deliberate departures from our own earlier experimental revisions ($\texttt{0x60}$, $\texttt{0x62}$, $\texttt{0x63}$, $\texttt{0x66}$) and from FIPS~205 $\SLHDSA$---balances four concrete objectives: \emph{security}, \emph{proof auditability}, \emph{end-to-end simplicity} (specification, formal proofs, source code, documentation), and \emph{real-silicon efficiency}. Below we argue nine major choices directly against their rejected alternatives and state the cost accepted by each.
+
+\paragraph{1. Literal standard BLAKE3 \texttt{keyed\_hash} ($t=0$) vs.\ custom XOF seeking ($\texttt{0x63}$) or $m=0$ key-slot tricks ($\texttt{0x66}$).}
+Earlier revisions encoded coordinates in BLAKE3's 64-bit block counter $t$ ($\texttt{0x63}$) or loaded nodes into the key slot with $m=0$ ($\texttt{0x66}$). Locking literal unmodified \texttt{keyed\_hash} at $t=0$ lets any stock BLAKE3 library (including \texttt{b3sum --keyed}) reproduce every call byte-for-byte, keeps internal calls inside BLAKE3's standard compression interface, and yields general-purpose Z3-checked \texttt{Packed<8/24/40>} SIMD kernels usable outside $\BLINCS$. \emph{Cost accepted:} packing an explicit 8-byte $\addr$ into the message block takes slightly more block-assembly work than passing $t$ in a register.
+
+\paragraph{2. 64-byte verifying key $\mathsf{VK}=P\,\|\,\roottt$ and 64-byte independent seed vs.\ 32-byte $\mathsf{VK}=K_V$ ($\texttt{0x63}$) or 16-byte $\mathsf{PK.seed}$ ($\SLHDSA$).}
+Compressing $(P,\roottt)$ into a 32-byte verifying key ($K_V$ in $\texttt{0x63}$) saves 32 bytes in $\mathsf{VK}$ at the cost of re-introducing a collision-resistance ($\mathsf{CR}$) assumption on $\texttt{0x1}$ and carrying a 24-byte $P$ inside every signature. Using a 16-byte $\mathsf{PK.seed}$ ($\SLHDSA\text{-}128$) incurs a $2^{-29.34}$ pairwise-collision loss at $U=10^{15}$. Spending 32 extra bytes in $\mathsf{VK}$ eliminates $\mathsf{CR}$ completely ($\texttt{0x1}$ unused), drops $U=10^{15}$ multi-user seed collisions to $2^{-157.34}$, removes a start-of-verify compression, and—paired with an explicit 64-byte seed $(\skseed,P)$—avoids deriving both secret and public seeds from a single 32-byte root. \emph{Cost accepted:} $\mathsf{VK}$ is 64\,B instead of 32\,B (double $\SLHDSA\text{-}128\mathrm{s}$'s public key size).
+
+\paragraph{3. Universal $[7,7,8,12]$ ($H=34, d=4$) + $\mathrm{FORS}\;15\times 2^{10}$ vs.\ $\texttt{0x63}$ $[7,8,16]$ ($H=31$) or $\SLHDSA$ $H=63$.}
+Choosing $H=34$ gives up the $2^{64}$-signature upper bound offered by FIPS~205 profiles, narrows headroom for extreme long-lived signers, and slows signing and verification by roughly $1.7\times$ relative to our earlier $d=3$ experimental revision $\texttt{0x63}$ (on Ryzen~7 9700X: Sign $368 \to 627\,\mu$s and Verify $3.24 \to 5.49\,\mu$s, driven by the fourth hypertree layer, binary rather than 4-ary folds, and eliminating $\mathrm{WOTS{+}C}$ grinding); its abstract KeyGen also requires $4.4\times$ more $\Pi$ calls than $\SLHDSA\text{-}128\mathrm{s}$ ($1{,}253{,}376$ vs.\ $287{,}743$, though wide BLAKE3 SIMD still makes real-silicon KeyGen faster on measured CPUs). We accept those costs because our target operating point is $q_s \le 10^9$ signatures per key, where $[7,7,8,12]$ simultaneously delivers: (a) $2^{31.16}\times$ tighter classical full-tree setup ($C_{\mathrm{tree}} = 2^{49.24}$ vs.\ $2^{80.40}$ for $\SLHDSA\text{-}128\mathrm{s}$, keeping $U\cdot C_{\mathrm{tree}} = 2^{99.07} \ll 2^{128}$ at $U=10^{15}$ without complex lazy simulators~\cite{SLINCSGeneric}); (b) $+22.5$\,bits stronger $100\times$ overuse FORS security than $\texttt{0x63}$ ($99.28$\,b vs.\ $76.8$\,b, and $+38.4$\,b above $\SLHDSA\text{-}128\mathrm{s}$'s $60.88$\,b); (c) $9.6\times$--$11.2\times$ faster KeyGen and $16\times$ smaller host top-tree cache ($64$\,KiB vs.\ $\texttt{0x63}$'s $1$\,MiB; embedded Flash cache remains $4$\,KiB); and (d) strictly \emph{one} canonical profile per security level (\texttt{128}/\texttt{144}/\texttt{160}), avoiding suite proliferation across specs and formal proofs.
+
+\paragraph{4. Standard checksummed $\mathrm{WOTS}^+$ ($w=4, L=68, g=0$) vs.\ $\mathrm{WOTS{+}C}$ grinding ($\texttt{0x63}$) or $w=16$ ($\SLHDSA$).}
+$\mathrm{WOTS{+}C}$ grinding saves 4 chains ($64$ vs.\ $68$, $-256$\,B across 4 layers) at the cost of variable-time grinding loops, \texttt{ctr\_w} DoS guards, grinding-oracle proof complexity, and sign tail latency ($\mathrm{p99} > \text{mean}$). Conversely, $w=16$ ($\SLHDSA$) requires $14$ $\SMUD$ hybrids ($7\times$ more than $w=4$'s $2$ hybrids), loses $-3.15$\,bits of iterated image entropy (vs.\ $-1.42$\,bits), and slows signing dramatically. Standard checksummed $w=4$ eliminates all grinding loops ($\mathrm{p99}\approx\text{mean}$), requires zero lookup tables, and---as Table~6 of~\cite{SLINCSGeneric} demonstrates---beats both $w=8$ and $w=2$ on abstract Verify, Sign, and KeyGen primitive counts. \emph{Cost accepted:} 4 additional checksum chains per layer ($+256$\,B total) compared to $\mathrm{WOTS{+}C}$.
+
+\paragraph{5. Binary $C_2$ $\BinFold$ ($\le 40$\,B) everywhere vs.\ multi-block $T_{\mathrm{len}}$ ($\SLHDSA$, 646\,B) or 4-ary/3-ary folds.}
+Replacing $\SLHDSA$'s 11-block $T_{\mathrm{len}}$ (646\,B) and $\texttt{0x63}$'s 4-ary 64-byte folds with one canonical 2-to-1 binary odd-lift fold ($\BinFold$) simplifies both the specification and Lean~4 / HOL Light honest-path collision proofs, caps every internal call at 40\,B ($m[10..15]=0$, statically removing Hao et al.'s $\Delta m[9]\neq 0$ precondition), and keeps every internal call inside a single 64-byte block even for SHA-256 when the 256-bit key initializes the compression IV/midstate (a key-prefixed SHA-256 interface takes $32+40+9=81$\,B, i.e., two blocks). \emph{Cost accepted:} binary folding performs more tree-merge compressions than 4-ary folding ($67$ binary calls vs.\ $23$ 4-ary calls for 68 endpoints, or $21$ 4-ary calls for $\texttt{0x63}$'s 64-endpoint WOTS+C), contributing to the Verify slowdown vs.\ $\texttt{0x63}$.
+
+\paragraph{6. \texttt{data\,||\,addr\_8} block orientation vs.\ \texttt{addr\_8\,||\,data}.}
+As Table~\ref{tab:orient} shows, placing the 8-byte tweak \emph{after} the node payload puts 100\% of attacker bits into BLAKE3's Round-0 column quarter-rounds, raising exact Round-0 DRAT differential weight from $1$ to $25$ and advancing cube saturation by one half-round at zero runtime or wire-size cost. \emph{Cost accepted:} none measurable; the convention simply differs from $\SPHINCS$'s tweak-first order.
+
+\paragraph{7. Three-call disjoint-key $H_{\mathrm{msg}}$ ($P/K_{\mathrm{msg}}/P$, no $\roottt$, no BUFF) vs.\ single-call or $\roottt$-bound $H_{\mathrm{msg}}$.}
+Wrapping $h_1 = \mathrm{BLAKE3\_keyed}(K_{\mathrm{msg}}, M)$ between $\texttt{0x3}$ and $\texttt{0x2}$ under key $P$ prevents $K_{\mathrm{msg}}$ domain overlap with 40-byte messages and isolates $D$'s 184 parsed bits from last-round $h_1$ manipulation. Omitting $\roottt$ from $H_{\mathrm{msg}}$ keeps $\ITSR$ cleanly 1-stage and non-circular~\cite{SLINCSGeneric}. \emph{Cost accepted:} two extra single-block compressions per Sign/Verify, and (as disclosed in~\cite[\S5]{SLINCSGeneric}) omitting $\roottt$ leaves malicious-signer message-bound signatures at $2^{(H+ka)/2} = 2^{92}$ work rather than FIPS~205's $\roottt$-bound message hash; applications requiring malicious-signer MBS must hash $\mathsf{VK}$ into an application-layer message prefix.
+
+\paragraph{8. Interleaved 7,632-byte wire layout vs.\ tree-major or non-interleaved layouts.}
+This interleaved wire layout (checkpoints up front, wave-major FORS, interleaved per-layer $\mathsf{wots}[\ell]\,\|\,\mathsf{ht\_auth}[\ell]$) is less tree-local to inspect by eye than a tree-major layout and makes manual byte-level debugging slightly less direct. We accept that cost because the same wire contract supports both wide-SIMD lockstep host verification (3 dense \texttt{chain24\_addr8} calls followed by 151-lane \texttt{Packed<40>} waves) and single-pass \texttt{\#![no\_std]} streaming verification ($\sim 0.7$\,KiB state with immediate per-layer early rejection) without defining a second format.
+
+\paragraph{9. Dual-source host randomness (\texttt{Randomness} + OS CSPRNG) vs.\ bare OS CSPRNG.}
+Dual-source randomness adds persistence, state-management, and deployment complexity that a pure OS-CSPRNG design avoids (and is a host-library design choice, not a wire-format requirement). We accept that operational cost in our host signer because mixing fresh OS CSPRNG bytes (\texttt{getrandom}/\texttt{getentropy}) with a persisted fast-key-erasure ratcheting state file keeps keys and nonces 256-bit unpredictable whenever \emph{either} source remains sound---mitigating recurring platform RNG failures (Debian OpenSSL CVE-2008-0166, Android \texttt{SecureRandom} CVE-2013-7372, early-boot entropy starvation~\cite{Heninger12}, and VM snapshot rollback~\cite{RY10}).
+
+\paragraph{Measurable simplicity outcome \emph{(Informative)}.}
+Consolidating these nine decisions shrank our complete shipped Rust implementation (\texttt{blincs} + standalone \texttt{\#![no\_std]} \texttt{blincs-verify}) by $20.8\%$ relative to $\texttt{0x63}$: from 2,948 lines down to 2,336 shipped lines, with 0 \texttt{unsafe} blocks outside the 4-line OS CSPRNG syscall wrapper (\texttt{\#![forbid(unsafe\_code)]} in \texttt{blincs-verify}), 0 \texttt{debug\_assert!}s, 0 lookup tables, 0 third-party crates beyond \texttt{blake3-servil-core}, and 12/12 planted-fault positive controls caught.
+
+\section{Implementation Verification and Real-Silicon Performance}
+\label{sec:perf}
+
+This entire section is \textbf{informative}.
+
+\paragraph{Z3-checked standard $t=0$ SIMD kernels.}
+To accelerate $\BLINCS$ without introducing custom hash modes, we added 20 standard $t=0$ BLAKE3 SIMD kernels to \texttt{blake3-servil-core}: direct-load \texttt{Packed<8/24/40>} (full 32\,B and \texttt{trunc16}) and fused multi-step \texttt{chain24\_addr8} (iterating $x \leftarrow \Pi_{16}(P, x\|\addr);\, \addr \leftarrow \addr + 1$ in vector registers with exact 64-bit carry across \texttt{u32::MAX}) across AVX-512 \texttt{x32}/\texttt{x16}, AVX2 \texttt{x8}, AArch64 NEON \texttt{8+3 p11}, and Apple SME2 \texttt{x16}. Every kernel is symbolically verified by Z3 (\texttt{tools/verify/prove\_packed\_\{x86,aarch64\}.py}: 115/115 passing proofs) for exact bit-vector equivalence against BLAKE3's reference compression semantics over arbitrary symbolic 256-bit keys and inputs (for fixed step counts $1,2,3$ and carry boundary cases). Separately from Z3 functional equivalence, syntactic inspection of the generated assembly routines confirms that each kernel executes straight-line branch-free instructions with fixed register-indexed loads and stores (no secret-dependent branches or table lookups). On Apple M4/M6, \texttt{blincs-verify} selects \texttt{TreeHasher::on\_this\_core()} so Verify runs pure 11-lane NEON \texttt{8+3 p11} ($\mathrm{IPC}=7.80$--$7.87$, zero \texttt{smstart} overhead) while host KeyGen/Sign uses bulk 16-lane SME2.
+
+\paragraph{Benchmark methodology and fairness disclosure.}
+Table~\ref{tab:silicon} reports single-core medians from the \texttt{bench-sigs} suite (commit \texttt{add0c8c}; live report and archived raw TSVs with SHA-256 and BLAKE3 checksums at \url{https://devonjonte.github.io/bench-sigs/}). Each Linux host ran 4 alternating fresh-process rounds with stack-offset layout pads 0, 512, 1024, and 1536 under \texttt{--when-quiet} load gating via the \texttt{bench-hashes} \texttt{clocks} crate (hardware PMU cycle/instruction counters on Linux \texttt{perf\_event} and macOS \texttt{kpc}). These measurements compare $\BLINCS$ against the upstream \texttt{sphincs/sphincsplus} C implementation (commit \texttt{7ec789a}, \texttt{sha2-avx2} on x86-64 and \texttt{ref} on ARM64, \texttt{thash\_sha2\_simple}, SPHINCS+~3.1 parameter-matched to FIPS~205 \texttt{SHA2-128s}) rather than against architecture-specific third-party forks; all reported Verify timings include full message hashing and start from raw verifying-key bytes. Notice why real-silicon signing speedups ($53.2\times$--$143.6\times$) exceed the $9.72\times$ abstract $\Pi$-call ratio of~\cite[Table~6]{SLINCSGeneric}: BLAKE3 executes 32-lane AVX-512 / 16-lane SME2 / 11-lane NEON SIMD on single-block $\le 40$\,B inputs, whereas \texttt{sphincsplus} \texttt{SHA2-128s} hashes multi-block inputs (up to 646\,B) over 4-/8-way SHA-256 on x86-64 (and scalar \texttt{ref} on ARM64).
+
+\begin{table}[t]
+\centering
+\caption{Measured single-core real-silicon medians for $\BLINCS$ ($\mathsf{PID}=\texttt{0x67}$, 7,632\,B sig, 64\,B VK, \texttt{bench-sigs @ add0c8c}; \texttt{sphincsplus} \texttt{SHA2-128s} control drift $\le 0.95\%$ across all 7 hosts). Both warm and cold-cache (\texttt{Ver Idle}) 64\,B Verify medians are reported; last two columns give speedups over upstream \texttt{sphincsplus} \texttt{SHA2-128s}.}
+\label{tab:silicon}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Measured CPU Host & KeyGen & Sign 64\,B & Ver 64\,B & Ver Idle & Ver 1\,MiB & Ver IPC & vs.\ 128s Sign & vs.\ 128s Ver \\
+\midrule
+Ryzen 7 9700X (Zen 5 AVX-512) & 3.88\,ms & 626.8\,$\mu$s & 5.49\,$\mu$s & 9.88\,$\mu$s & 66.3\,$\mu$s & 3.22 & $123.1\times$ & $21.6\times$ \\
+EPYC 9255 (Zen 5 AVX-512) & 4.87\,ms & 786.8\,$\mu$s & 6.87\,$\mu$s & 8.70\,$\mu$s & 82.0\,$\mu$s & 3.23 & $124.0\times$ & $21.9\times$ \\
+Apple M6 (SME2 / NEON p11) & 10.42\,ms & 1.72\,ms & 11.72\,$\mu$s & 85.81\,$\mu$s & 149.2\,$\mu$s & 7.80 & $143.6\times$ & $21.1\times$ \\
+Apple M4 (SME2 / NEON p11) & 12.17\,ms & 1.99\,ms & 13.06\,$\mu$s & 92.17\,$\mu$s & 169.7\,$\mu$s & 7.87 & $141.7\times$ & $21.5\times$ \\
+2$\times$ EPYC 7443 (Zen 3 AVX2) & 16.18\,ms & 2.57\,ms & 15.17\,$\mu$s & 36.39\,$\mu$s & 226.6\,$\mu$s & 3.03 & $53.2\times$ & $13.7\times$ \\
+Xeon Gold 6330 (Ice Lake AVX-512) & 16.31\,ms & 2.61\,ms & 19.50\,$\mu$s & 76.83\,$\mu$s & 278.2\,$\mu$s & 2.57 & $83.8\times$ & $19.1\times$ \\
+AmpereOne VM (ARM64 NEON p11) & 41.64\,ms & 6.64\,ms & 36.00\,$\mu$s & 41.63\,$\mu$s & 710.3\,$\mu$s & --- & $88.8\times$ & $16.3\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across the seven measured hosts, $\BLINCS$ signs $53.2\times$--$143.6\times$ faster and verifies 64\,B messages $13.7\times$--$21.9\times$ faster than the upstream \texttt{sphincsplus} \texttt{SHA2-128s} baseline ($2.6\times$--$6.9\times$ faster Sign and $36.4\times$--$63.3\times$ faster Verify than \texttt{SHA2-128f}). As informative cross-family context from the same \texttt{add0c8c} dataset (where every contender verifies from raw verifying-key bytes, including \texttt{tr} derivation in \texttt{ML-DSA-44}; not standards-equivalent comparisons): $\BLINCS$ ($5.49\,\mu$s on 9700X, $11.72\,\mu$s on M6) verifies 64\,B messages faster than \texttt{pyca/verified-garbage} (\texttt{ca960e35}) \texttt{Ed25519} ($11.54\,\mu$s 9700X / $15.89\,\mu$s M6; $1.36\times$--$2.11\times$) and \texttt{pq-code-package/mldsa-native} \texttt{v2.1.0} ($11.45\,\mu$s 9700X / $12.69\,\mu$s M6; $1.07\times$--$2.10\times$) on all 7 hosts, and faster than \texttt{verified-garbage} \texttt{ML-DSA-44} ($7.01\,\mu$s 9700X, $8.78\,\mu$s EPYC, $17.49\,\mu$s Zen~3, $23.15\,\mu$s Ice Lake; $1.15\times$--$1.28\times$) on all 4 x86 hosts; conversely, \texttt{verified-garbage} \texttt{ML-DSA-44} leads on Apple M6 ($8.73\,\mu$s), Apple M4 ($9.93\,\mu$s), and AmpereOne ($32.76\,\mu$s), \texttt{verified-garbage} \texttt{RSA-2048} leads on all 7 hosts ($5.00\,\mu$s 9700X / $6.58\,\mu$s M6), and lattice/pre-quantum schemes sign much faster everywhere. At 1\,MiB, $\BLINCS$ verifies $4.4\times$--$27.3\times$ faster than every measured lattice contender across all 7 hosts.
+
+\paragraph{Bare-metal Arm Cortex-M33/M55 footprints and cycle models (separate from Table~\ref{tab:silicon}).}
+Linked bare-metal \texttt{thumbv8m.main-none-eabihf} ELFs (\texttt{opt-level=s}, LTO, zero ROM tables, 0\,B \texttt{.data}, 4\,B \texttt{.bss}, including BLAKE3 assembly and self-test) measure $35.9$\,KiB (M33) / $70.3$\,KiB (M55) Flash for \texttt{blincs-verify::verify} ($5.9$\,KiB M55 peak stack), $39.1$ / $73.4$\,KiB for \texttt{verify\_streaming}, $34.6$ / $68.9$\,KiB for \texttt{CompactSignet} KeyGen ($4$\,KiB Flash cache), and $52.9$ / $87.2$\,KiB for \texttt{CompactSignet} Sign. Combining our exact $\BLINCS$ compression counts with QEMU-verified \texttt{blake3-servil-core} Thumb-2 ($\sim 730$--$870$ cyc/block) and 4-lane Helium MVE ($\sim 660$--$720$ cyc/block) primitive cycle counts yields calibrated cycle models of $\approx 9.71$\,s KeyGen / $1.53$\,s Sign / $7.31$\,ms Verify on Cortex-M33 @ 100\,MHz, and $\approx 2.11$\,s KeyGen / $330$\,ms Sign / $1.55$\,ms Verify on Cortex-M55 @ 400\,MHz (cross-core indicative comparison against \texttt{mupq/pqm4} STM32F407 Cortex-M4 hardware-measured clean C \texttt{SLH-DSA-128s} cycles and a 4-lane MVE SHA-256 model in \texttt{bench-sigs}: roughly $11.7\times$--$14.5\times$ faster Sign and $2.9\times$--$3.5\times$ faster Verify; direct Cortex-M33/M55 hardware timing remains future work).
+
+\section{BLINCS vs.\ NIST FIPS 205 SLH-DSA: Summary Delta}
+\label{sec:fips}
+
+$\BLINCS$ is a distinct stateless hash-based signature scheme, not a FIPS~205~\cite{FIPS205} parameter set. Table~\ref{tab:fips} summarizes every normative, cryptographic, and operational difference against $\SLHDSA\text{-}128\mathrm{s}$ for standards reviewers.
+
+\begin{table}[t]
+\centering
+\caption{Normative and security-model delta between $\BLINCS$ ($\mathsf{PID}=\texttt{0x67}$) and NIST FIPS~205 $\SLHDSA\text{-}128\mathrm{s}$.}
+\label{tab:fips}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Dimension & $\BLINCS$ ($\SLINCS\text{-}128[\text{BLAKE3}]$, $\texttt{0x67}$) & NIST FIPS 205 $\SLHDSA\text{-}128\mathrm{s}$ (Cat.\ 1) \\
+\midrule
+Underlying primitive & Standard unmodified BLAKE3 \texttt{keyed\_hash} ($t=0$ internal) & SHA-256 (Cat.\ 1 uses SHA-256 only; SHA-512 in Cat.\ 3/5) or SHAKE256 \\
+Verifying key ($\mathsf{VK}$) & 64\,B ($P_{32} \,\|\, \roottt$); $U{=}10^{15}$ seed coll.\ $2^{-157.3}$ & 32\,B ($\mathsf{PK.seed}_{16} \,\|\, \mathsf{PK.root}_{16}$); $U{=}10^{15}$ coll.\ $2^{-29.3}$ \\
+Signature size & 7,632\,B (interleaved streaming wire format) & 7,856\,B ($+224$\,B) \\
+Hypertree / budget & $[7,7,8,12]$ ($H{=}34, d{=}4$), $q_s \le 10^9$ ($100\times$: $99.28$\,b) & $7\times 9$ ($H{=}63, d{=}7$), $q_s \le 2^{64}$ ($100\times$: $60.88$\,b) \\
+$\mathrm{WOTS}^+$ & $w=4$, $L=68$, 2 $\SMUD$ hops, $-1.42$\,b image shrinkage & $w=16$, $L=35$, 14 $\SMUD$ hops, $-3.15$\,b image shrinkage \\
+Internal compression & Single-block $\le 40$\,B ($C_1, C_2$ $\BinFold$ everywhere) & Multi-block up to 646\,B ($T_{\mathrm{len}}$, 11 SHA-256 blocks) \\
+Proof assumptions & 100\% falsifiable ($\SMDSPR$-free, $\mathsf{CR}$-free); $C_{\mathrm{tree}}=2^{49.24}$ & Standard proofs use non-falsifiable $\SMDSPR$~\cite{BH19,BHKNRS19}; $C_{\mathrm{tree}}=2^{80.40}$ \\
+Published proof / mechanization scope & Framework core lemmas mechanized in Lean~4 / HOL Light~\cite{SLINCSGeneric}; SIMD kernels symbolically checked with Z3 & Full interactive scheme reduction mechanized in EasyCrypt/\textsf{pRHL}~\cite{BDHMS24} \\
+Message-key binding & $\roottt$ omitted from $H_{\mathrm{msg}}$ ($2^{92}$ malicious-signer MBS; opt-in prefix) & Normative in FIPS~205: $H_{\mathrm{msg}}(R,\mathsf{PK.seed},\mathsf{PK.root},M)$ always binds $\mathsf{PK.root}$ \\
+Standardization status & Pre-1.0 research/engineering design; no NIST standard & Finalized NIST Federal Information Processing Standard \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion and Open Directions}
+\label{sec:conclusion}
+
+$\BLINCS := \SLINCS\text{-}128[\text{BLAKE3}]$ pairs a $\SMDSPR$-free, $\mathsf{CR}$-free framework with standard unmodified BLAKE3 keyed hashing. Evaluating both layers together confirms concrete alignment between protocol structure and ARX internals---single-block $\le 40$\,B internal calls, \texttt{data\,||\,addr\_8} Round-0 diffusion, zero spare degrees of freedom on $C_1$, and $w=4$ shallow chains---while pinpointing the exact surfaces that merit ongoing scrutiny: known-key $\SMUD$ on $\texttt{0x9}$, multi-block known-key $h_1$, and MCU side-channel masking of $\skseed$. Our implementation results show that these design choices translate into substantial concrete speedups over the measured \texttt{sphincsplus} $\SLHDSA\text{-}128\mathrm{s}$ baseline, while keeping the wire format compact and the shipped Rust codebase small.
+
+Concrete next milestones include: (1) literature-grade automated division-property degree bounds and dedicated multi-trail / known-key $\SMUD$ searches on $\HR=4..8$ for the exact $C_1$/$C_2$ active-word patterns; (2) stateful \textsf{pRHL} mechanization of the interactive $\SLINCS$ reduction and software-to-spec equivalence for \texttt{blincs-verify} (Pillar~2); (3) an open reduced-round $\BLINCS[\text{BLAKE3-}rN]$ cryptanalysis canary; and (4) direct Cortex-M33/M55 hardware benchmarking plus zero-wire-change cross-key SIMD batch verification.
+
+\section*{Acknowledgments}
+Thanks to Jason Hadler, John Servil, Zooko, Daira-Emma Hopwood (ZODL), Dev Ojha (ValarGroup), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), Mark Henderson (Shielded Labs), and Sam Smith (Shielded Labs) for discussions, architectural collaboration, and critical review.
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1.5pt}
+\bibitem{SLINCSGeneric} Shielded Labs. $\SLINCS[\Pi,N]$: Primitive-Agnostic Security Reductions, Dual-Mechanized Proofs, and Structural Security Analysis of a 64-Bit-Addressed Stateless Hash-Based Signature Framework. Companion paper, December 2026.
+\bibitem{BLAKE3Spec} J.\ O'Connor, J.-P.\ Aumasson, S.\ Neves, and Z.\ Wilcox-O'Hearn. BLAKE3: One function, fast everywhere. Specification, January 2020.
+\bibitem{FIPS205} National Institute of Standards and Technology (NIST). Stateless Hash-Based Digital Signature Standard ($\SLHDSA$). \emph{FIPS PUB 205}, August 2024.
+\bibitem{NIST16} National Institute of Standards and Technology (NIST). Submission Requirements and Evaluation Criteria for the Post-Quantum Cryptography Standardization Process (defining $\mathsf{MAXDEPTH}$). December 2016.
+\bibitem{BCK96} M.\ Bellare, R.\ Canetti, and H.\ Krawczyk. Pseudorandom functions revisited: The cascade construction and its concrete security. \emph{FOCS 1996}, pp.\ 514--523, 1996.
+\bibitem{BH19} D.~J.\ Bernstein and A.\ H\"ulsing. Decisional second-preimage resistance: When does SPR imply PRE? \emph{ASIACRYPT 2019}, LNCS 11923, pp.\ 33--62, 2019.
+\bibitem{BHKNRS19} D.~J.\ Bernstein, A.\ H\"ulsing, S.\ K\"olbl, R.\ Niederhagen, J.\ Rijneveld, and P.\ Schwabe. The $\SPHINCS$ signature framework. \emph{ACM CCS 2019}, pp.\ 2129--2146, 2019.
+\bibitem{KKF21} M.\ Kudinov, E.\ Kiktenko, and A.\ Fedorov. On the security of WOTS+ in $\SPHINCS$. \emph{Matematicheskie Voprosy Kriptografii}, 12(2):129--142, 2021.
+\bibitem{BDHMS24} M.\ Barbosa, F.\ Dupressoir, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub. A mechanized security proof for $\SPHINCS$. \emph{ASIACRYPT 2024} / IACR ePrint 2024/910, 2024.
+\bibitem{LM01} H.\ Lipmaa and S.\ Moriai. Efficient algorithms for computing differential properties of addition. \emph{FSE 2001}, LNCS 2355, pp.\ 336--350, 2001.
+\bibitem{KW02} L.~R.\ Knudsen and D.\ Wagner. Integral cryptanalysis. \emph{FSE 2002}, LNCS 2365, pp.\ 112--127, 2002.
+\bibitem{AFK+08} J.-P.\ Aumasson, S.\ Fischer, S.\ Khazaei, W.\ Meier, and C.\ Rechberger. New features of Latin dances: Analysis of Salsa, ChaCha, and Rumba. \emph{FSE 2008} / IACR ePrint 2007/472, LNCS 5086, pp.\ 470--488, 2008.
+\bibitem{AM09} J.-P.\ Aumasson and W.\ Meier. Zero-sum distinguishers for reduced Keccak-$f$ and for the core functions of Luffa and Hamsi. Rump session, CHES 2009.
+\bibitem{Aum10} J.-P.\ Aumasson, J.\ Guo, S.\ Knellwolf, K.\ Matusiewicz, and W.\ Meier. Differential and invertibility properties of BLAKE. \emph{FSE 2010} / IACR ePrint 2010/043, 2010.
+\bibitem{BNR11} A.\ Biryukov, I.\ Nikoli\'c, and A.\ Roy. Boomerang attacks on BLAKE-32. \emph{FSE 2011}, LNCS 6733, pp.\ 218--237, 2011.
+\bibitem{LAAZ11} G.\ Leander, M.~A.\ Abdelraheem, H.\ AlKhzaimi, and E.\ Zenner. A cryptanalysis of PRINTcipher: The invariant subspace attack. \emph{CRYPTO 2011}, LNCS 6841, pp.\ 206--221, 2011.
+\bibitem{GKL+14} J.\ Guo, P.\ Karpman, I.\ Nikoli\'c, L.\ Wang, and S.\ Wu. Analysis of BLAKE2. \emph{CT-RSA 2014} / IACR ePrint 2013/467, 2014.
+\bibitem{EFK15} T.\ Espitau, P.-A.\ Fouque, and P.\ Karpman. Higher-order differential meet-in-the-middle preimage attacks on SHA-1 and BLAKE. \emph{CRYPTO 2015} / IACR ePrint 2015/515, 2015.
+\bibitem{KNPS15} D.\ Khovratovich, I.\ Nikoli\'c, J.\ Pieprzyk, P.\ Soko\l owski, and R.\ Steinfeld. Rotational cryptanalysis of ARX revisited. \emph{FSE 2015} / IACR ePrint 2015/095, 2015.
+\bibitem{AL16} T.\ Ashur and Y.\ Liu. Rotational cryptanalysis in the presence of constants. \emph{IACR ToSC 2016(1)}, pp.\ 57--70, 2016.
+\bibitem{TLS16} Y.\ Todo, G.\ Leander, and Y.\ Sasaki. Nonlinear invariant attack. \emph{ASIACRYPT 2016}, LNCS 10032, pp.\ 3--33, 2016.
+\bibitem{BLT20} C.\ Beierle, G.\ Leander, and Y.\ Todo. Improved differential-linear attacks with applications to ARX ciphers. \emph{CRYPTO 2020} / IACR ePrint 2020/775, LNCS 12172, pp.\ 329--358, 2020.
+\bibitem{CS21} M.\ Coutinho and T.~C.\ Souza Neto. Improved linear approximations to ARX ciphers and attacks against ChaCha. \emph{EUROCRYPT 2021} / IACR ePrint 2021/224, LNCS 12696, pp.\ 711--740, 2021.
+\bibitem{XLJWM22} Z.\ Xu, Y.\ Li, L.\ Jiao, M.\ Wang, and W.\ Meier. Do NOT misuse the Markov cipher assumption---automatic search for differential and impossible differential characteristics in ARX ciphers. IACR ePrint 2022/135, 2022.
+\bibitem{Hao23} Y.\ Hao, Q.\ Wang, L.\ Jiao, and X.\ Gong. Approximate modeling of signed difference and digraph based bit condition deduction: New boomerang attacks on BLAKE. IACR ePrint 2023/299, 2023.
+\bibitem{Biere20} A.\ Biere, K.\ Fazekas, M.\ Fleury, and M.\ Heisinger. CaDiCaL, Kissat, Paracooba, Plingeling and Treengeling entering the SAT Competition 2020. \emph{Proc.\ SAT Competition 2020}, pp.\ 51--53, 2020.
+\bibitem{WHH14} N.\ Wetzler, M.~J.~H.\ Heule, and W.~A.\ Hunt~Jr. DRAT-trim: Efficient checking and trimming using expressive clausal proofs. \emph{SAT 2014}, LNCS 8561, pp.\ 422--429, 2014.
+\bibitem{HashSmash} Layr-Labs. \texttt{hash-smash} open cryptanalysis benchmark (\texttt{blake3-r2} submission \texttt{fc71154c}), 2026.
+\bibitem{Zalka99} C.\ Zalka. Grover's quantum searching algorithm is optimal. \emph{Phys.\ Rev.\ A}, 60(4):2746--2751, 1999.
+\bibitem{DJB09} D.~J.\ Bernstein. Cost analysis of hash collisions: Will quantum computers make SHARCS obsolete? \emph{SHARCS 2009}, 2009.
+\bibitem{CDGS18} S.\ Coretti, Y.\ Dodis, S.\ Guo, and J.\ Steinberger. Random oracles and non-uniformity. \emph{EUROCRYPT 2018}, LNCS 10820, pp.\ 227--258, 2018.
+\bibitem{Castelnovi18} L.\ Castelnovi, A.\ Martinelli, and T.\ Prest. Grafting trees: A fault attack against the SPHINCS framework. \emph{PQCrypto 2018}, LNCS 10786, pp.\ 165--184, 2018.
+\bibitem{Genet18} A.\ Gen\^et, M.~J.\ Kannwischer, H.\ Pelletier, and A.\ McLauchlan. Practical fault injection attacks on SPHINCS. IACR ePrint 2018/674, 2018.
+\bibitem{Heninger12} N.\ Heninger, Z.\ Durumeric, E.\ Wustrow, and J.~A.\ Halderman. Mining your Ps and Qs: Detection of widespread weak keys in network devices. \emph{USENIX Security 2012}, 2012.
+\bibitem{RY10} T.\ Ristenpart and S.\ Yilek. When good randomness goes bad: Virtual machine reset vulnerabilities and hedging deployed cryptography. \emph{NDSS 2010}, 2010.
+\end{thebibliography}
+
+\end{document}
