@@ -48,7 +48,7 @@
 
 \blincstitle{SLINCS-\textit{N}\,[$\symbf{\Pi}_{\mathbf{short}}, \symbf{\Pi}_{\mathbf{msg}}$]: Falsifiable Security Reductions, QROM Lift, and Dual Formal Verification}%
   {Stronger Security, Higher Efficiency, and Strictly Superior Reductions to SPHINCS+ / SLH-DSA}%
-  {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 10 December 2026\footnote{Analysis revision \tg{2026-12-10-r2}, aligned with \emph{BLINCS-128 Specification} (\tg{rev 2026-12-10-r2})~\cite{blincs_spec}.}}
+  {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 10 December 2026 \textperiodcentered{} \tg{v2.1}\footnote{Analysis revision \tg{2026-12-10-r2} (\tg{v2.1}), aligned with \emph{BLINCS-128 Specification} (\tg{rev 2026-12-10-r2})~\cite{blincs_spec}.}}
 
 \begin{blincsabstract}[Abstract]
 Most cryptographic redesigns trade security for speed or speed for proof simplicity. We show that $\SLINCS$---a stateless hash-based signature framework over a single-block keyed primitive $\Pishort$ ($\le 64$\,B inputs, standard 32\,B folded outputs) and a variable-length keyed message hash $\Pimsg$---achieves \emph{stronger concrete security} than SPHINCS+ / FIPS~205 SLH-DSA, \emph{simultaneously higher efficiency}, and \emph{strictly superior security reductions} to the ASIACRYPT~2024 EasyCrypt-verified SPHINCS+ proof of Barbosa, Dupressoir, H\"ulsing, Meijers, and Strub~\cite{BDHMS24}. We target $N = 128$\,bits normatively (\tg{BLINCS-128} = $\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3}]$~\cite{blincs_spec}) plus informative siblings at $N \in \{144, 160\}$, sharing a 3-layer $[8,8,14]$ hypertree ($H{=}30$), constant-sum \tg{WOTS-MT} ($w{=}5$, zero checksum, zero grinding), \tg{QuadFold}/\tg{TriFold}, and 58-bit tweak counters.
