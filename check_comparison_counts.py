@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
-"""Verification & modeling script for BLINCS_COMPARISON.tex (run with `python3 -B`, NOT `-O`).
+"""Verification & modeling script for BLINCS_COMPARISON.tex (v2.1, rev 2026-12-10-r2; run with `python3 -B`, NOT `-O`).
 
-Explicitly separates five categories of verified quantities (note: external benchmark
-TSVs, hardware-wallet timings, and zk.golf records are transcribed constants, not ingested raw):
-  1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS-128 0x63, SLH-DSA-128s/f, Bonsai,
-     leanSPHINCS, HSS/LMS), 64 B compression/permutation counts, pooled-R1CS worst-case
-     hash calls, WOTS+C slice size and grinding expectation, and Appendix A virtual-tree
+Explicitly separates five categories of verified quantities (external benchmark TSVs,
+hardware-wallet timings, and zk.golf records are transcribed constants, not ingested raw):
+  1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS-128 r2, SLH-DSA-128s/f, Bonsai 0.4.0-rc.2,
+     ethereum/lean-sphincs @ 28e21de4, HSS/LMS), 64 B / 36 B compression & permutation counts,
+     pooled-R1CS worst-case hash calls, WOTS-MT multiset capacity, and Appendix A virtual-tree
      target counts.
-  2. ZKGOLF F2-R1CS HASH-CORE MODEL: Lean-4-verified pure R1CS-over-GF(2)
-     per-compression counts from https://zk.golf/ (BLAKE3=10,298; SHA-256=22,187),
-     derived Keccak-f[1600] chi-gate count (38,400), and modeled BLAKE2s/BLAKE2b/SHA-512
-     counts multiplied by verification calls.
-  3. EXACT-RATIONAL CERTIFICATES: exact-rational averaged-ITSR FORS occupancy floors
-     and complete Theorem 2 classical & Theorem 5 QROM bounds for BLINCS-128 (0x63)
-     (imported directly from the companion exact-rational ledger check_qrom_ledger_0x63.py).
-  4. NUMERICAL APPROXIMATIONS & MONTE CARLO ESTIMATES: Poisson average-slot FORS
-     estimates (BLINCS-128, Bonsai Custody/Regular, leanSPHINCS, SLH-DSA, sketches)
-     and exact-image 5,000-pair Monte Carlo post-reuse WOTS diagnostic for BLINCS-128
-     WOTS+C (w=4, L=64, Sigma=72), Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS.
-  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 cycle models and tab:snark R1CS formulas,
-     plus tab:bench7 Panels A and B (bench-sigs @ 4654fb7, dataset 2026-12-08-blincs-0x63),
-     which are structurally parsed directly from BLINCS_COMPARISON.tex against transcribed
-     measurements.
+  2. ZKGOLF F2-R1CS HASH-CORE MODEL: Lean-4-verified pure R1CS-over-GF(2) per-compression
+     counts from https://zk.golf/ (BLAKE3=10,298; SHA-256=22,187), derived Keccak-f[1600]
+     chi-gate count (38,400), and modeled BLAKE2s/BLAKE2b/SHA-512 counts multiplied by
+     verification calls.
+  3. EXACT BINOMIAL & MULTI-USER NA FORS BOUNDS: exact finite Binomial single-user FORS
+     occupancy for BLINCS-128 (r2), Poisson average-slot estimates for alternatives, and
+     uniform Multinomial Negative Association worst-user bounds at U = 10^15 keys plus
+     PK.seed collision / preprocessing floors.
+  4. EXACT-IMAGE MONTE CARLO POST-REUSE DIAGNOSTICS: WOTS-MT (20,000 pairs), Bonsai WOTS+C,
+     leanSPHINCS WOTS+C, classic WOTS+, and WOTS+CS (5,000 pairs each).
+  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 cycle models for BLINCS-128 (r2), SLH-DSA,
+     and Bonsai (0.4.0-rc.2), plus tab:bench7 Panels A and B (0x63 baseline, bench-sigs @
+     4654fb7, dataset 2026-12-08-blincs-0x63) structurally parsed directly from
+     BLINCS_COMPARISON.tex with 5 negative parser regression tests.
 """
 
 import decimal
@@ -321,57 +320,55 @@ def main():
     test_exact_image_dp_exhaustive()
 
     print("=" * 78)
-    print("1. EXACT IDENTITIES: BLINCS-128 (PID = 0x63, WOTS+C w=4 L=64 sigma=72, FORS 16x2^10, [7,8,16])")
+    print("1. EXACT IDENTITIES: BLINCS-128 (rev 2026-12-10-r2, WOTS-MT w=5 L=64 S=89, FORS 16x2^11, [8,8,14])")
     print("=" * 78)
-    T63 = build_hc_table(64, 4, 72)
-    slice63 = T63[64][72]
-    assert slice63 == 410356077965267834847013187094862224
-    wots63_expected_trials = (1 << 128) / slice63
-    assert abs(wots63_expected_trials - 829.24) < 0.01
+    # WOTS-MT multiset size: 64! / (23! 14! 12! 9! 6!) > 2^128 (zero grinding!)
+    wots_mt_tot = math.factorial(64) // (
+        math.factorial(23) * math.factorial(14) * math.factorial(12) * math.factorial(9) * math.factorial(6)
+    )
+    assert wots_mt_tot > (1 << 128) and abs(math.log2(wots_mt_tot) - 128.4028) < 0.001
+    assert 0 * 23 + 1 * 14 + 2 * 12 + 3 * 9 + 4 * 6 == 89
 
-    # Wire & VK sizes across Table 1 hash-based schemes (0x63)
-    vk63, sig63 = 32, 32 + 24 + 4 + 12 + 64 + 16 * 16 + 3 * 64 * 16 + (16 * 10 + 7 + 8 + 16) * 16
+    # Wire & VK sizes across Table 1 hash-based schemes (r2)
+    vk_r2, sig_r2 = 48, 32 + 16 * (1 + 11) * 16 + 3 * 64 * 16 + (8 + 8 + 14) * 16
     vk_slh, sig_slh_s = 32, 16 * (1 + 14 * 13 + 7 * 35 + 63)
     sig_slh_f = 16 * (1 + 33 * 7 + 22 * 35 + 66)
     vk_bon, sig_bon = 40, 20 + 18 * 220 + 3 * 1064 + 32 * 20
     vk_hss, sig_hss_32 = 60, 4 + 2 * (4 + 4 + 32 + 34 * 32 + 4 + 20 * 32) + 56
     sig_hss_24 = 4 + 2 * (4 + 4 + 24 + 26 * 24 + 4 + 20 * 24) + 48
-    assert (vk63, sig63, vk63 + sig63) == (32, 6520, 6552)
-    assert round((1 - sig63 / sig_slh_s) * 100, 1) == 17.0
+    assert (vk_r2, sig_r2, vk_r2 + sig_r2) == (48, 6656, 6704)
+    assert round((1 - sig_r2 / sig_slh_s) * 100, 1) == 15.3
     assert (vk_slh, sig_slh_s, sig_slh_f) == (32, 7856, 17088)
     assert (vk_bon, sig_bon, vk_bon + sig_bon) == (40, 7812, 7852)
     assert (vk_hss, sig_hss_32, vk_hss + sig_hss_32, sig_hss_24) == (60, 3604, 3664, 2332)
-    assert (1 << 17) * 16 == 2097152 and (1 << 16) * 16 == 1048576 and (1 << 10) * 16 == 16384
+    # Canonical r2 layer-2 binary-heap caches: 512 KiB (h=0..14), 256 KiB (h=1..14), 16 KiB (h=5..14), 4 KiB (h=7..14)
+    assert ((1 << 15) * 16, (1 << 14) * 16, (1 << 10) * 16, (1 << 8) * 16) == (524288, 262144, 16384, 4096)
 
-    # Every internal domain 0x1..0xD in 0x63 is strictly <= 64 B (1 BLAKE3 compression at counter t < 2^58)
+    # Every structured domain 0x1..0xC in r2 is strictly <= 64 B (1 BLAKE3 compression, 32 B folded out)
     assert all(b3_comps(n) == 1 for n in (0, 16, 32, 64))
     c_m64 = b3_comps(64)
     assert c_m64 == 1
-    pre63_sign = 2 + 2 * c_m64
-    pre63_ver = 3 + c_m64
-    wots63_leaf = 16 + 64 * 3 + 21
-    kg63_tree = (1 << 16) * wots63_leaf + ((1 << 16) - 1)
-    kg63 = kg63_tree + 1
-    fors63 = 16 * (256 + 1024 + 1023) + 5
-    low63 = (128 * wots63_leaf + 127) + (256 * wots63_leaf + 255)
-    l2_act63 = 16 + (64 * 3 - 72)
-    ver63 = pre63_ver + (16 + 16 * 10 + 5) + 3 * (1 + 72 + 21) + (7 + 8 + 16)
-    sign63_2m_ng = pre63_sign + fors63 + low63 + l2_act63
-    sign63_1m_ng = sign63_2m_ng + wots63_leaf
-    grind63_mean = (1 << 8) + round(3 * wots63_expected_trials)
-    sign63_2m_mean = sign63_2m_ng + grind63_mean
-    sign63_1m_mean = sign63_1m_ng + grind63_mean
-    sign63_16k_ng = sign63_2m_ng - l2_act63 + (128 * wots63_leaf + 127)
-    sign63_16k_mean = sign63_16k_ng + grind63_mean
-    unc63_ng = sign63_2m_ng - l2_act63 + kg63_tree
-    unc63_mean = unc63_ng + grind63_mean
-    assert (wots63_leaf, fors63, low63, kg63_tree, kg63, ver63, sign63_2m_ng, sign63_1m_ng, grind63_mean,
-            sign63_2m_mean, sign63_1m_mean, sign63_16k_ng, sign63_16k_mean, unc63_mean) == (
-        229, 36853, 88318, 15073279, 15073280, 498, 125311, 125540, 2744,
-        128055, 128284, 154614, 157358, 15201198
-    )
-    assert round((ver63 - 2) / sign63_2m_mean * 100, 2) == 0.39
-    print(f"BLINCS-128 0x63: Sig={sig63} KG={kg63:,} Sign2MMean={sign63_2m_mean:,} Sign16KMean={sign63_16k_mean:,} Ver={ver63}")
+    wots_r2_leaf = 32 + 64 * 4 + 21  # 309 (32 Dual PRF 0x8 + 256 chain steps + 21 QuadFold 0xA)
+    kg_r2 = (1 << 14) * wots_r2_leaf + ((1 << 14) - 1)  # 5,079,039
+    fors_r2 = 16 * (1024 + 2048 + 2047) + 5             # 81,909 (1024 Dual PRF 0x4 + 2048 leaves + 2047 parents + 5 QuadFold 0x7)
+    l0_r2 = (1 << 8) * wots_r2_leaf + ((1 << 8) - 1)    # 79,359
+    l2_act_r2 = 32 + (64 * 4 - 89)                      # 199 (active L2 WOTS-MT signing)
+    pre_sign_r2 = (2 + c_m64) + (2 + c_m64)             # 6 (0xC + 0x3 + H_SALT + 0x1 + H_MSG + 0x2)
+    sign_r2_512k = pre_sign_r2 + fors_r2 + 2 * l0_r2 + l2_act_r2
+    sign_r2_256k = sign_r2_512k - l2_act_r2 + (2 * wots_r2_leaf + 1)
+    sign_r2_16k = sign_r2_512k - l2_act_r2 + (32 * wots_r2_leaf + 31)
+    sign_r2_4k = sign_r2_512k - l2_act_r2 + (128 * wots_r2_leaf + 127)
+    sign_r2_unc = sign_r2_512k - l2_act_r2 + kg_r2
+    ver_r2 = (2 + c_m64) + (16 * (1 + 11) + 5) + 3 * (89 + 21) + (8 + 8 + 14)
+    assert (wots_r2_leaf, fors_r2, l0_r2, l2_act_r2, kg_r2, ver_r2) == (309, 81909, 79359, 199, 5079039, 560)
+    assert (sign_r2_512k, sign_r2_256k, sign_r2_16k, sign_r2_4k, sign_r2_unc) == (240832, 241252, 250552, 280312, 5319672)
+    assert round((ver_r2 - 3) / sign_r2_512k * 100, 2) == 0.23
+    assert round(kg_r2 / sign_r2_512k, 1) == 21.1
+    # Predecessor 0x63 ratios cited in Sec 2.3 translation
+    assert round((ver_r2 / 498 - 1) * 100, 1) == 12.4
+    assert (round(sign_r2_512k / 128055, 2), round(sign_r2_512k / 132573, 2)) == (1.88, 1.82)
+    assert round(15073280 / kg_r2, 2) == 2.97
+    print(f"BLINCS-128 r2: VK={vk_r2} Sig={sig_r2} KG={kg_r2:,} Sign512K={sign_r2_512k:,} Sign16K={sign_r2_16k:,} Sign4K={sign_r2_4k:,} Ver={ver_r2}")
 
     # Guard check on exact_floor_neg_log2_x100 for frac > 1
     try:
@@ -410,7 +407,10 @@ def main():
     assert (kg_k, unc_k, ver_k_pool, wots_k) == (289791, 2200560, 3854, 565)
     assert round(float(cac_k_full) / 1e6, 2) == 1.91 and round(float(ver_k_mean)) == 2154
 
-    # Bonsai ZPQ-B2SB-160 (commit 6e6450d, 64 B msg): BLAKE2s-256 (64 B blocks, no MD padding) & BLAKE2b-512 (128 B blocks)
+    # Bonsai ZPQ-B2SB-160 (0.4.0-rc.2 @ 8b4c6d70, |M|=64 B, ctx=empty):
+    # G = BLAKE2s-256[WOT](S || A || V || c) is 66 B (2 BLAKE2s blocks);
+    # I = BLAKE2b-512[MSG](R || pk || M') is 62 + 0 + 64 = 126 B (1 BLAKE2b block);
+    # D = BLAKE2b-512[DGS](R || S || I) is 104 B (1 BLAKE2b block).
     def b2s_comps(n: int) -> int:
         return max(1, (n + 63) // 64)
 
@@ -418,17 +418,13 @@ def main():
         return max(1, (n + 127) // 128)
 
     bon_sig = sig_bon
-    bon_b2s_mid = 18 + 18 * 10 + 3 * b2s_comps(86) + 3 * 139 + 32
-    bon_b2b_mid = b2b_comps(80 + 64) + b2b_comps(128) + (b2b_comps(510) - 1) + 3 * (b2b_comps(1210) - 1)
-    bon_b2s_raw = 2 * (18 + 18 * 10 + 3 * 139 + 32) + 3 * b2s_comps(86)
-    bon_b2b_raw = b2b_comps(80 + 64) + b2b_comps(128) + b2b_comps(510) + 3 * b2b_comps(1210)
-    assert (bon_sig, bon_b2s_mid, bon_b2b_mid, bon_b2s_mid + bon_b2b_mid) == (7812, 653, 33, 686)
-    assert (bon_b2s_mid + 1, bon_b2b_mid + 1, bon_b2s_raw, bon_b2b_raw, bon_b2s_raw + bon_b2b_raw) == (654, 34, 1300, 37, 1337)
-    # 32 B msg check matching valargroup/bonsai CHANGELOG.md v0.4.0 ("654 BLAKE2s and 33 BLAKE2b")
-    assert (bon_b2s_mid + 1, b2b_comps(80 + 32) + b2b_comps(128) + (b2b_comps(510) - 1) + 3 * (b2b_comps(1210) - 1) + 1) == (654, 33)
-    # Bonsai ZPQ-B2SB-160 KeyGen & cached/uncached Sign expected counts (64 B msg, midstate cached)
-    # Full leaf+internal top-tree cache omits the height-0 top-leaf sibling (424 B2s + 9 B2b = 433 comps);
-    # internal-only top-tree cache (10 KiB Reg / 1.25 MiB Cust, matching BLINCS's internal-only convention) adds +433.
+    bon_b2s_mid = 18 + 18 * 10 + 3 * b2s_comps(66) + 3 * 139 + 32
+    bon_b2b_mid = b2b_comps(62 + 64) + b2b_comps(104) + (b2b_comps(510) - 1) + 3 * (b2b_comps(1210) - 1)
+    bon_b2s_raw = 2 * (18 + 18 * 10 + 3 * 139 + 32) + 3 * b2s_comps(66)
+    bon_b2b_raw = b2b_comps(62 + 64) + b2b_comps(104) + b2b_comps(510) + 3 * b2b_comps(1210)
+    assert (bon_sig, bon_b2s_mid, bon_b2b_mid, bon_b2s_mid + bon_b2b_mid) == (7812, 653, 32, 685)
+    assert (bon_b2s_mid + 1, bon_b2b_mid + 1, bon_b2s_raw, bon_b2b_raw, bon_b2s_raw + bon_b2b_raw) == (654, 33, 1300, 36, 1336)
+    # Bonsai ZPQ-B2SB-160 KeyGen & cached/uncached Sign expected counts (64 B msg, ctx=empty, midstate cached)
     bon_kg_reg = (512 * 424 + 511 + 7) + (512 * 9 + 7 * 2 + 6)
     bon_kg_cus = (65536 * 424 + 65535) + (65536 * 9 + 6)
     bon_sign_reg_b2s_full = 18 * 3071 + 3 * 285 + 3 * (1 + 4141) + 2 * (128 * 424 + 128)
@@ -477,7 +473,7 @@ def main():
     r1cs_keccak = 24 * 1600           # 38,400
     assert (r1cs_b3, r1cs_b2s, r1cs_b2b, r1cs_s256, r1cs_s512, r1cs_keccak) == (10298, 14711, 35877, 22187, 56817, 38400)
 
-    c63 = ver63 * r1cs_b3
+    c_r2 = ver_r2 * r1cs_b3
     c_bon_mid = bon_b2s_mid * r1cs_b2s + bon_b2b_mid * r1cs_b2b
     c_bon_setup = (bon_b2s_mid + 1) * r1cs_b2s + (bon_b2b_mid + 1) * r1cs_b2b
     c_bon_raw = bon_b2s_raw * r1cs_b2s + bon_b2b_raw * r1cs_b2b
@@ -489,15 +485,15 @@ def main():
     c_sk_mean = float(ver_k_mean) * r1cs_keccak
     c_hss = hss_ver_pool * r1cs_s256
     c_hss_mean = float(hss_ver_mean) * r1cs_s256
-    assert round(c63 / 1e6, 2) == 5.13
-    assert round(c_bon_mid / 1e6, 1) == 10.8 and round(c_bon_setup / 1e6, 2) == 10.84 and round(c_bon_raw / 1e6, 1) == 20.5
+    assert round(c_r2 / 1e6, 2) == 5.77
+    assert round(c_bon_mid / 1e6, 2) == 10.75 and round(c_bon_setup / 1e6, 2) == 10.80 and round(c_bon_raw / 1e6, 2) == 20.42
     assert round(c_bon_s2_mid / 1e6, 1) == 23.8 and round(c_bon_s2_raw / 1e6, 1) == 45.7
     assert round(c_s2 / 1e6, 1) == 86.4 and round(c_s2_mean / 1e6, 1) == 48.7
     assert round(c_sk / 1e6, 1) == 148.0 and round(c_sk_mean / 1e6, 1) == 82.7
     assert round(c_hss / 1e6, 1) == 376.1 and round(c_hss_mean / 1e6, 1) == 200.0
-    assert (round(c_bon_mid / c63, 2), round(c_bon_setup / c63, 2), round(c_bon_raw / c63, 2),
-            round(c_s2 / c63, 2), round(c_sk / c63, 2), round(c_hss / c63, 2)) == (
-        2.10, 2.11, 3.99, 16.84, 28.86, 73.34
+    assert (round(c_bon_mid / c_r2, 2), round(c_bon_setup / c_r2, 2), round(c_bon_raw / c_r2, 2),
+            round(c_s2 / c_r2, 2), round(c_sk / c_r2, 2), round(c_hss / c_r2, 2)) == (
+        1.86, 1.87, 3.54, 14.98, 25.66, 65.22
     )
     # Bonsai WOTS+C expected grinding trials & virtual-tree + ideal-G expected total (~2^47.3)
     T_bon = build_hc_table(53, 8, 232)
@@ -510,16 +506,17 @@ def main():
     assert abs(math.log2(bon_q2) - 47.2) < 0.06
     assert abs(math.log2(bon_q2 + bon_expected_trials * bon_n_wots) - 47.3) < 0.06
     print(f"zk.golf F2-R1CS/call: B3={r1cs_b3:,}, B2s~{r1cs_b2s:,} ({r1cs_b2s/r1cs_b3:.2f}x), B2b~{r1cs_b2b:,} ({r1cs_b2b/r1cs_b3:.2f}x), S256={r1cs_s256:,} ({r1cs_s256/r1cs_b3:.2f}x), Keccak={r1cs_keccak:,} ({r1cs_keccak/r1cs_b3:.2f}x)")
-    print(f"Hash-core F2-R1CS (M): 0x63={c63/1e6:.2f}, Bonsai-mid={c_bon_mid/1e6:.1f} ({c_bon_mid/c63:.2f}x), Bonsai-raw={c_bon_raw/1e6:.1f} ({c_bon_raw/c63:.2f}x), SLH-SHA2={c_s2/1e6:.1f} ({c_s2/c63:.2f}x), SLH-SHAKE={c_sk/1e6:.1f} ({c_sk/c63:.2f}x), HSS={c_hss/1e6:.1f} ({c_hss/c63:.2f}x)")
+    print(f"Hash-core F2-R1CS (M): r2={c_r2/1e6:.2f}, Bonsai-mid={c_bon_mid/1e6:.2f} ({c_bon_mid/c_r2:.2f}x), Bonsai-raw={c_bon_raw/1e6:.2f} ({c_bon_raw/c_r2:.2f}x), SLH-SHA2={c_s2/1e6:.1f} ({c_s2/c_r2:.2f}x), SLH-SHAKE={c_sk/1e6:.1f} ({c_sk/c_r2:.2f}x), HSS={c_hss/1e6:.1f} ({c_hss/c_r2:.2f}x)")
 
     print("\n" + "=" * 78)
-    print("3. PROOF TARGET COUNTS, AVERAGED-ITSR FLOORS, POISSON & APPENDIX B CONTROLS")
+    print("3. PROOF TARGET COUNTS, EXACT BINOMIAL & MULTI-USER NA FORS BOUNDS (rev 2026-12-10-r2)")
     print("=" * 78)
     for label, h, heights, a, k, w, L, exp in [
-        ("BLINCS-128 0x63", 31, [7, 8, 16],   10, 16,  4, 64, (31.01, 45.00, 37.01, 38.60)),
+        ("BLINCS-128 r2",   30, [8, 8, 14],   11, 16,  5, 64, (30.01, 45.00, 36.01, 38.01)),
         ("SLH-128s",        63, [9] * 7,      12, 14, 16, 35, (63.00, 78.81, 68.13, 72.04)),
         ("SLH-128f",        66, [3] * 22,      6, 33, 16, 35, (66.19, 77.04, 71.32, 75.23)),
         ("Bonsai Cust",     32, [8, 8, 16],   10, 18,  8, 53, (32.01, 46.17, 37.73, 40.54)),
+        ("leanSPHINCS Aut", 28, [5, 5, 18],   10, 16, 16, 36, (28.05, 42.00, 33.22, 37.12)),
     ]:
         N_wots, cum = 0, 0
         for hl in heights:
@@ -530,22 +527,93 @@ def main():
         for g, e in zip(vals, exp):
             assert abs(g - e) < 0.01, f"{label}: {g} != {e}"
 
-    import check_qrom_ledger_0x63 as l63
-
     Q_CAP = 10 ** 9
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.avg_itsr_eff(1, Q_CAP))) == "141.77"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.avg_itsr_eff(1 << 40, Q_CAP))) == "133.07"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.avg_itsr_eff(10 ** 15, Q_CAP))) == "130.77"
-    assert (fmt_x100(exact_floor_neg_log2_x100(l63.avg_itsr_u1_raw(10 ** 9, Fraction(1, 1 << 31), 120, True) / l63.GF_INV)),
-            fmt_x100(exact_floor_neg_log2_x100(l63.avg_itsr_u1_raw(10 ** 10, Fraction(1, 1 << 31), 260, True) / l63.GF_INV)),
-            fmt_x100(exact_floor_neg_log2_x100(l63.avg_itsr_u1_raw(10 ** 11, Fraction(1, 1 << 31), 1400, True) / l63.GF_INV)),
-            fmt_x100(exact_floor_neg_log2_x100(l63.avg_itsr_u1_raw(10 ** 12, Fraction(1, 1 << 31), 2000, True) / l63.GF_INV))) == (
-        "141.77", "116.42", "76.81", "30.90"
-    )
+    # Exact finite Binomial single-user FORS occupancy for BLINCS-128 r2 (H=30, k=16, a=11)
+    def fors_binom_bits(q_s: int, H: int, k: int, a: int) -> float:
+        p = 2.0 ** (-H)
+        lam = q_s * p
+        r_lo = max(1, int(lam - 18.0 * math.sqrt(max(lam, 1.0))) - 60)
+        r_hi = min(q_s, max(int(lam + 18.0 * math.sqrt(max(lam, 1.0))) + 120, 140))
+        lq = math.lgamma(q_s + 1)
+        lp1, lp2 = math.log(p), math.log1p(-p)
+        terms = []
+        for r in range(r_lo, r_hi + 1):
+            lp = lq - math.lgamma(r + 1) - math.lgamma(q_s - r + 1) + r * lp1 + (q_s - r) * lp2
+            pc = -math.expm1(r * math.log1p(-(2.0 ** (-a))))
+            if pc > 0.0:
+                terms.append(lp + k * math.log(pc))
+        m = max(terms)
+        return -(m + math.log(sum(math.exp(x - m) for x in terms))) / math.log(2.0)
+
+    assert [round(fors_binom_bits(q, 30, 16, 11), 2) for q in (10**9, 10**10, 10**11, 10**12)] == [
+        143.45, 114.01, 70.25, 23.12
+    ]
+
+    # Uniform Multinomial Negative Association worst-user FORS bound at U = 10^15
+    def fors_mu_na_bits(U: int, q_s: int, h_live: int, h_total: int, k: int, a: int, r0_hi_pad: int = 140) -> float:
+        p = 2.0 ** (-h_live)
+        lam0 = q_s * p
+        lnU = math.log(U)
+        N_slots = 2.0 ** h_live
+        r_max = max(320, int(lam0 + 25.0 * math.sqrt(max(lam0, 1.0)) + 160))
+        lq = math.lgamma(q_s + 1)
+        lp1, lp2 = math.log(p), math.log1p(-p)
+        lp_arr = [lq - math.lgamma(r + 1) - math.lgamma(q_s - r + 1) + r * lp1 + (q_s - r) * lp2
+                  if r <= q_s else -1e300 for r in range(r_max + 1)]
+        g_arr = [0.0 if r == 0 else min(1.0, (r / (2.0 ** a)) ** k) for r in range(r_max + 1)]
+        best = 1.0
+        for r0 in range(max(2, int(lam0) + 1), min(r_max - 5, int(lam0) + r0_hi_pad)):
+            tail_term = U * sum(math.exp(lp_arr[r]) * g_arr[r] for r in range(r0 + 1, r_max + 1))
+            if tail_term >= best:
+                continue
+            gr0 = max(g_arr[r0], 1e-300)
+            lo, hi = math.log(lnU / gr0) - 8.0, math.log(lnU / gr0) + 10.0
+            def eval_ll(ll):
+                lam = math.exp(ll)
+                s = 0.0
+                for r in range(1, r_max + 1):
+                    x = lam * g_arr[min(r, r0)]
+                    if x > 700.0:
+                        return 1e300
+                    s += math.exp(lp_arr[r]) * math.expm1(x)
+                return (lnU + N_slots * math.log1p(s)) / (lam * N_slots) + tail_term
+            best_ll, best_v = lo, 1e300
+            for i in range(60):
+                ll = lo + (hi - lo) * i / 59.0
+                v = eval_ll(ll)
+                if v < best_v:
+                    best_v, best_ll = v, ll
+            a_l, b_l = best_ll - 0.5, best_ll + 0.5
+            phi = (math.sqrt(5.0) - 1.0) / 2.0
+            c_l, d_l = b_l - phi * (b_l - a_l), a_l + phi * (b_l - a_l)
+            fc, fd = eval_ll(c_l), eval_ll(d_l)
+            for _ in range(30):
+                if fc < fd:
+                    b_l, d_l, fd = d_l, c_l, fc
+                    c_l = b_l - phi * (b_l - a_l); fc = eval_ll(c_l)
+                else:
+                    a_l, c_l, fc = c_l, d_l, fd
+                    d_l = a_l + phi * (b_l - a_l); fd = eval_ll(d_l)
+            v_opt = min(fc, fd)
+            if v_opt < best:
+                best = v_opt
+        return -math.log2(best) + (h_total - h_live)
+
+    U_15 = 10 ** 15
+    assert abs(fors_mu_na_bits(U_15, 10**9, 30, 30, 16, 11) - 133.21) < 0.02
+    assert abs(fors_mu_na_bits(U_15, 10**10, 30, 30, 16, 11) - 112.37) < 0.02
+    assert abs(fors_mu_na_bits(U_15, 10**11, 30, 30, 16, 11) - 69.65) < 0.02
+    assert abs(fors_mu_na_bits(U_15, 1 << 21, 23, 32, 18, 10) - 141.3) < 0.05
+    assert abs(fors_mu_na_bits(U_15, 1 << 28, 32, 32, 18, 10) - 146.7) < 0.05
+    assert abs(fors_mu_na_bits(U_15, 340_000, 20, 28, 16, 10) - 124.0) < 0.05
+    assert abs(fors_mu_na_bits(U_15, 32_610_000, 28, 28, 16, 10) - 127.4) < 0.05
+    for p_bits, exp_coll, exp_pre in [(256, 157.3, 206.2), (160, 61.3, 110.2), (144, 45.3, 94.2), (128, 29.3, 78.2)]:
+        assert round(p_bits + 1 - 2 * math.log2(U_15), 1) == exp_coll
+        assert round(p_bits - math.log2(U_15), 1) == exp_pre
     # Bonsai Custody & Regular exact finite-PGF Poisson average-slot estimates across Table 3 (10^7 .. 10^12)
     def fors_avg_slot_poisson_any(h_live: int, h_total: int, q_s: int, k: int, a: int) -> float:
         with decimal.localcontext() as ctx:
-            ctx.prec = 80
+            ctx.prec = 160
             lam = decimal.Decimal(q_s) / decimal.Decimal(1 << h_live)
             one = decimal.Decimal(1)
             q_leaf = one - one / decimal.Decimal(1 << a)
@@ -564,9 +632,7 @@ def main():
         147.8, 113.9, 64.8, 18.7, 9.0, 9.0
     ]
 
-    # leanSPHINCS leading candidate: 144-multi-trees (https://sphincs.art/144-multi-trees-5e1aa7913dcd583b/)
-    # Default Variant A ("Fast keygen, slow signing"): n=18 B, h=34=[22,6,6], FORS 18x2^9, WOTS+C v=36 w=16 T=338, per_derivation=7.
-    # Variant B (#b, "Slow keygen, fast signing"): n=18 B, h=33=[23,5,5], FORS 16x2^10, WOTS+C v=36 w=16 T=338, per_derivation=7.
+    # Official ethereum/lean-sphincs @ 28e21de4 (n=18 B, h=18+5+5=28, FORS 16x2^10, WOTS+C v=36 w=16 T=340, 36 B msg)
     def keccak256_perms(n_bytes: int) -> int:
         return n_bytes // 136 + 1
 
@@ -580,113 +646,49 @@ def main():
             poly = nxt
         return poly[target]
 
-    def lean144_shape(k: int, a: int, layers, v: int, w: int, target: int, n: int = 18):
-        h, d = sum(layers), len(layers)
-        sig = n * (1 + k * (a + 1) + h) + d * (4 + v * n)
-        hb = layers[-1]
-        digest_bytes = -(-(h - hb) // 8) + -(-hb // 8) + -(-(k * a) // 8)
-        hmsg = -(-digest_bytes // 32) * keccak256_perms(3 * n + 36)
-        t_k, t_v, enc = keccak256_perms(n + 32 + k * n), keccak256_perms(n + 32 + v * n), keccak256_perms(n + 32 + n + 4)
-        ver = hmsg + k * (1 + a) + t_k + d * (enc + (w - 1) * v - target + t_v) + h
-        vcalls = -(-digest_bytes // 32) + k * (1 + a) + 1 + d * (2 + (w - 1) * v - target) + h
-        return sig, ver, vcalls, t_k, t_v
+    ls_n, ls_layers, ls_k, ls_a, ls_v, ls_w, ls_T = 18, (18, 5, 5), 16, 10, 36, 16, 340
+    ls_h = sum(ls_layers)
+    ls_sig = ls_n + ls_k * (ls_a + 1) * ls_n + sum(4 + ls_v * ls_n + hl * ls_n for hl in ls_layers)
+    ls_tk = keccak256_perms(ls_n + 22 + ls_k * ls_n)
+    ls_tv = keccak256_perms(ls_n + 22 + ls_v * ls_n)
+    ls_enc = keccak256_perms(ls_n + 22 + ls_n + 4)
+    ls_dig = keccak256_perms(3 * ls_n + 42 + 36)
+    ls_rnd = keccak256_perms(32 + ls_n + 42 + 36)
+    ls_ver_steps = (ls_w - 1) * ls_v - ls_T
+    ls_ver = ls_dig + ls_k * (1 + ls_a) + ls_tk + 3 * (ls_enc + ls_ver_steps + ls_tv) + ls_h
+    ls_vcalls = 1 + ls_k * (1 + ls_a) + 1 + 3 * (2 + ls_ver_steps) + ls_h
+    assert (ls_sig, 36 + ls_sig, ls_ver, ls_vcalls, ls_tk, ls_tv) == (5646, 5682, 829, 812, 3, 6)
+    ls_code = wotsc_codewords(ls_v, ls_w, ls_T)
+    ls_tries = Fraction(ls_w ** ls_v, ls_code)
+    assert abs(float(ls_tries) - 1719.18) < 0.05
+    def ls_derive(cnt: int) -> int:
+        return 1 + -(-cnt * ls_n // 136) - 1
+    ls_leaf = ls_derive(ls_v) + ls_v * (ls_w - 1) + ls_tv
+    ls_fors = ls_k * (ls_derive(1 << ls_a) + (1 << ls_a) + ((1 << ls_a) - 1)) + ls_tk
+    ls_lower = 2 * ((1 << 5) * ls_leaf + ((1 << 5) - 1))
+    ls_kg_std = 1 + (1 << 10) * ls_leaf + ((1 << 10) - 1) + ls_derive(8) + 8
+    ls_kg_auto = 1 + (1 << 18) * ls_leaf + ((1 << 18) - 1)
+    ls_sign_fix = ls_rnd + ls_fors + ls_lower + 3 * (ls_derive(ls_v) + ls_T)
+    ls_sign_auto_mean = ls_sign_fix + 1 + 3 * float(ls_tries)
+    ls_sign_std_mean = ls_sign_fix + 256 + 3 * float(ls_tries)
+    assert (ls_kg_std, ls_kg_auto, round(ls_sign_std_mean), round(ls_sign_auto_mean)) == (565258, 144703488, 76707, 76452)
+    assert ((2**11 - 1 + 8) * 18, (2**19 - 1) * 18) == (36990, 9437166)
+    assert (ls_ver * 38400, round(ls_ver * 38400 / c_r2, 2)) == (31833600, 5.52)
 
-    la_sig, la_ver, la_vcalls, la_tk, la_tv = lean144_shape(18, 9, [22, 6, 6], 36, 16, 338)
-    lb_sig, lb_ver, lb_vcalls, lb_tk, lb_tv = lean144_shape(16, 10, [23, 5, 5], 36, 16, 338)
-    assert (la_sig, 36 + la_sig, la_ver, la_vcalls) == (5826, 5862, 845, 828)
-    assert (lb_sig, 36 + lb_sig, lb_ver, lb_vcalls) == (5736, 5772, 840, 823)
-    l144_code = wotsc_codewords(36, 16, 338)
-    l144_tries = Fraction(16 ** 36, l144_code)
-    assert round(float(l144_tries)) == 1431
-    # per_derivation = 7 secrets per Keccak squeeze (7 * 18 = 126 <= 136 B)
-    l144_leaf = -(-36 // 7) + 15 * 36 + la_tv
-    assert l144_leaf == 552
-    la_lower = 2 * (64 * l144_leaf + 63)
-    lb_lower = 2 * (32 * l144_leaf + 31)
-    la_fors = 18 * (-(-512 // 7) + 512 + 511) + la_tk
-    lb_fors = 16 * (-(-1024 // 7) + 1024 + 1023) + lb_tk
-    la_keygen_srv = (1 << 22) * l144_leaf + ((1 << 22) - 1) + 3
-    la_keygen_hw = (1 << 9) * l144_leaf + ((1 << 9) - 1) + 2 * (22 - 9) + 3
-    lb_keygen_srv = (1 << 23) * l144_leaf + ((1 << 23) - 1) + 3
-    la_sign_srv = 1 + 1 + la_fors + la_lower + 3 * (6 + 338 + float(l144_tries))
-    lb_sign_srv = 1 + 1 + lb_fors + lb_lower + 3 * (6 + 338 + float(l144_tries))
-    la_sign_hw = 1 + 8192 + la_fors + la_lower + 2 * l144_leaf + 3 * (6 + 338 + float(l144_tries))
-    lb_sign_hw = 1 + 8192 + lb_fors + lb_lower + 2 * l144_leaf + 3 * (6 + 338 + float(l144_tries))
-    assert (la_lower, lb_lower, la_fors, lb_fors) == (70782, 35390, 19749, 35107)
-    assert (la_keygen_srv, la_keygen_hw, lb_keygen_srv) == (2319450114, 283164, 4638900226)
-    assert (round(la_sign_srv), round(lb_sign_srv), round(la_sign_hw), round(lb_sign_hw)) == (95857, 75823, 105152, 85118)
-    # Full top-tree caches: 144 MiB (2^22 * 2 * 18 B) / 288 MiB (2^23 * 2 * 18 B)
-    assert ((1 << 22) * 36 // 1024, (1 << 23) * 36 // 1024) == (147456, 294912)
-    # F_2-R1CS hash core at 38,400 constraints per Keccak-f[1600] vs. BLINCS-128's 498 * 10,298
-    assert (la_ver * 38400, lb_ver * 38400) == (32448000, 32256000)
-    assert (round(la_ver * 38400 / c63, 2), round(lb_ver * 38400 / c63, 2)) == (6.33, 6.29)
+    assert [round(fors_avg_slot_poisson_any(28, 28, q, 16, 10), 1) for q in (32_610_000, 10**9, 10**10, 10**11, 10**12)] == [
+        143.6, 111.6, 73.3, 27.1, 0.6
+    ]
+    assert [round(fors_avg_slot_poisson_any(20, 28, q, 16, 10), 1) for q in (340_000, 10**9, 10**10, 10**11, 10**12)] == [
+        144.7, 19.5, 8.0, 8.0, 8.0
+    ]
+    table3_counts = (10**9, 10**10, 10**11, 10**12)
+    assert [round(fors_avg_slot_poisson_any(63, 63, q, 14, 12), 1) for q in table3_counts] == [201.1, 197.8, 194.5, 191.1]
+    assert [round(fors_avg_slot_poisson_any(66, 66, q, 33, 6), 1) for q in table3_counts] == [234.0, 230.2, 225.0, 218.6]
+    assert round(fors_avg_slot_poisson_any(63, 63, 1 << 64, 14, 12), 2) == 133.75
+    assert round(fors_avg_slot_poisson_any(66, 66, 1 << 64, 33, 6), 2) == 131.36
+    print("All proof targets, exact Binomial & MU NA FORS bounds, and leanSPHINCS @ 28e21de4 identities PASSED.")
 
-    # leanSPHINCS (144-multi-trees) Poisson average-slot estimates across Table 3 (120-digit finite PGF) & at caps
-    def fors_avg_slot_poisson_hp(h: int, q_s: int, k: int, a: int) -> float:
-        with decimal.localcontext() as ctx:
-            ctx.prec = 120
-            lam = decimal.Decimal(q_s) / decimal.Decimal(1 << h)
-            one = decimal.Decimal(1)
-            q_leaf = one - one / decimal.Decimal(1 << a)
-            s_val, q_pow = decimal.Decimal(0), one
-            for j in range(k + 1):
-                term = decimal.Decimal(math.comb(k, j)) * (-lam * (one - q_pow)).exp()
-                s_val = s_val + term if (j % 2 == 0) else s_val - term
-                q_pow *= q_leaf
-            assert s_val > 0
-            return float(-(s_val.ln() / decimal.Decimal(2).ln()))
-
-    table3_counts = (10**7, 10**8, 10**9, 10**10, 10**11, 10**12)
-    assert [round(fors_avg_slot_poisson_hp(34, q, 18, 9), 1) for q in table3_counts] == [166.1, 157.7, 146.0, 128.4, 99.5, 55.1]
-    assert abs(fors_avg_slot_poisson_hp(34, 1_481_000_000, 18, 9) - 143.53) < 0.02
-    assert abs(fors_avg_slot_poisson_hp(34, 10_420_000_000, 18, 9) - 128.00) < 0.02
-    assert abs(fors_avg_slot_poisson_hp(33, 1_070_000_000, 16, 10) - 143.42) < 0.02
-    # SLH-DSA-128s (h = 63, k = 14, a = 12) and SLH-DSA-128f (h = 66, k = 33, a = 6), FIPS 205 Table 2
-    assert [round(fors_avg_slot_poisson_hp(63, q, 14, 12), 1) for q in table3_counts] == [207.7, 204.4, 201.1, 197.8, 194.5, 191.1]
-    assert [round(fors_avg_slot_poisson_hp(66, q, 33, 6), 1) for q in table3_counts] == [240.7, 237.4, 234.0, 230.2, 225.0, 218.6]
-    assert abs(fors_avg_slot_poisson_hp(63, 1 << 64, 14, 12) - 133.75) < 0.01
-    assert abs(fors_avg_slot_poisson_hp(66, 1 << 64, 33, 6) - 131.36) < 0.01
-
-    # Whole-scheme classical Thm 2 (through 1 MiB and 16 MiB), Cor 4 MU classical, & QROM Thm 5 checks
-    cm_16m = b3_comps(16 << 20)
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm2_classical(1 << 64, Q_CAP, 17407)[3])) == "62.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm2_classical(1 << 126, Q_CAP, 17407)[3])) == "0.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm2_classical(1 << 64, Q_CAP, cm_16m)[3])) == "62.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm2_classical(1 << 126, Q_CAP, cm_16m)[3])) == "0.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.cor4_mu_classical(1 << 40, 1 << 64, (1 << 40) * Q_CAP, 17407)[4])) == "62.97"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.cor4_mu_classical(10 ** 15, 1 << 64, (10 ** 15) * Q_CAP, 17407)[4])) == "62.83"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 1))) == "44.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 17407))) == "44.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 60, 1))) == "4.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 60, 17407))) == "4.99"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm5_sharp(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "44.97"
-    assert fmt_x100(exact_floor_neg_log2_x100(l63.thm5_sharp(10 ** 15, Q_CAP, (10 ** 15) * Q_CAP, 1 << 40, 1))) == "44.34"
-
-    # Poisson average-slot approximations (tab:matched & §1.2; BLINCS-128 0x63 includes 8-bit FORS grinding)
-    assert abs((fors_avg_slot_poisson(31, 31, Q_CAP, 16, 10) + 8.0) - 141.77) < 0.02
-    assert abs(fors_avg_slot_poisson(66, 66, 1 << 64, 16, 12) - 170.62) < 0.02
-    assert abs(fors_avg_slot_poisson(35, 35, 1 << 32, 16, 11) - 159.38) < 0.02
-    assert abs(fors_avg_slot_poisson(23, 32, 1 << 21, 18, 10) - 162.76) < 0.02
-    assert abs(fors_avg_slot_poisson(23, 32, 1 << 22, 18, 10) - 156.76) < 0.02
-    assert abs(fors_avg_slot_poisson(23, 32, 1 << 23, 18, 10) - 149.78) < 0.02
-    assert abs(fors_avg_slot_poisson(23, 32, 1 << 25, 18, 10) - 132.11) < 0.02
-    assert abs(fors_avg_slot_poisson(23, 32, 1 << 28, 18, 10) - 94.26) < 0.05
-    assert abs(fors_avg_slot_poisson(32, 32, 1 << 28, 18, 10) - 163.52) < 0.02
-    assert abs(fors_avg_slot_poisson(32, 32, 1 << 29, 18, 10) - 158.97) < 0.02
-    assert abs(fors_avg_slot_poisson(32, 32, 1 << 30, 18, 10) - 153.76) < 0.02
-    assert abs(fors_avg_slot_poisson(32, 32, 1 << 32, 18, 10) - 140.78) < 0.02
-
-    # Appendix B HC16 sketch capacity + virtual-tree target count for BLINCS-128 0x63 (~2^46.01)
-    T_hc16 = build_hc_table(36, 16, 169)
-    assert T_hc16[36][169] >= (1 << 128) and T_hc16[36][168] < (1 << 128)
-    n_wots_63 = (1 << 31) + (1 << 24) + (1 << 16)
-    q2_63 = (1 << 31) * (16 * 1024 + 16 * 1023 + 5) + n_wots_63 * (64 * 3 + 21) + (1 << 24) * 127 + (1 << 16) * 255 + 65535
-    assert round(math.log2(q2_63), 2) == 46.01
-    assert (32 + 16 * 16 * 13 + 7 * 36 * 16 + 66 * 16, 16 * (2048 + 4096 + 4095) + 15 + 6 * (512 * 593 + 511),
-            3 + 16 + 16 * 12 + 15 + 7 * (169 + 35) + 66) == (8448, 1988601, 1720)
-    assert (32 + 16 * 16 * 12 + 4 * 36 * 16 + 35 * 16, 16 * (1024 + 2048 + 2047) + 15 + 3 * (128 * 593 + 127),
-            3 + 16 + 16 * 11 + 15 + 4 * (169 + 35) + 35) == (5968, 310012, 1061)
-    print("All proof targets, exact averaged-ITSR floors, Poisson approximations, and Appendix B sketches PASSED.")
+    # (Old 0x63 ledger / sketch assertions removed; r2 exact Binomial + MU NA verified above.)
 
     print("\n" + "=" * 78)
     print("4. EXACT-IMAGE MONTE CARLO POST-REUSE DIAGNOSTIC (5,000 PAIRS)")
@@ -703,29 +705,42 @@ def main():
         assert got == exp_triple, f"{label}: got {got} != {exp_triple}"
         print(f"  {label:18s}: -log2(mean P_s) = {b_mid:.2f} b (1-SE: [{b_lo:.2f}, {b_hi:.2f}])")
 
-    # BLINCS-128 WOTS+C (0x63: w=4, L=64, Sigma=72): exact-image 5,000-pair MC over slice
-    rng_63 = random.Random(13062)
-    vmax_63 = unrank_hc(T63, 64, 4, 72, slice63 - 1)
-    assert count_dom_hc_exact_image([3] * 64, vmax_63, 72) == slice63
-    ps_63_slice = [count_dom_hc_exact_image(
-        [max(a, b) for a, b in zip(unrank_hc(T63, 64, 4, 72, rng_63.randrange(slice63)),
-                                   unrank_hc(T63, 64, 4, 72, rng_63.randrange(slice63)))],
-        vmax_63, 72) / slice63 for _ in range(N_mc)]
-    b63_mean_slice = sum(ps_63_slice) / len(ps_63_slice)
-    b63_var_slice = sum((p - b63_mean_slice) ** 2 for p in ps_63_slice) / (len(ps_63_slice) - 1)
-    b63_se_slice = math.sqrt(b63_var_slice / len(ps_63_slice))
-    b63_bits_slice = -math.log2(b63_mean_slice)
-    b63_lo_slice = -math.log2(b63_mean_slice + b63_se_slice)
-    b63_hi_slice = -math.log2(max(b63_mean_slice - b63_se_slice, 1e-300))
-    b63_grind_bits = math.log2(wots63_expected_trials)
-    b63_bits_raw = b63_bits_slice + b63_grind_bits
-    b63_lo_raw = b63_lo_slice + b63_grind_bits
-    b63_hi_raw = b63_hi_slice + b63_grind_bits
-    b63_median_raw = -math.log2(statistics.median(ps_63_slice)) + b63_grind_bits
-    assert (round(b63_bits_slice, 1), round(b63_lo_slice, 1), round(b63_hi_slice, 1)) == (39.7, 39.6, 39.8)
-    assert (round(b63_bits_raw, 1), round(b63_lo_raw, 1), round(b63_hi_raw, 1)) == (49.4, 49.3, 49.5)
-    assert round(b63_median_raw, 1) == 53.4
-    print(f"  {'BLINCS WOTS+C 0x63':18s}: -log2(mean P_s) = {b63_bits_slice:.2f} b [{b63_lo_slice:.2f}, {b63_hi_slice:.2f}] in-slice (+{b63_grind_bits:.2f} b grind = {b63_bits_raw:.2f} b [{b63_lo_raw:.2f}, {b63_hi_raw:.2f}] raw; median = {b63_median_raw:.2f} b)")
+    # BLINCS-128 WOTS-MT (r2: w=5, L=64, S=89, buckets (23,14,12,9,6)): 20,000 uniform pairs
+    mt_base = [0] * 23 + [1] * 14 + [2] * 12 + [3] * 9 + [4] * 6
+    rng_mt = random.Random(20261210)
+    ps_mt = []
+    for _ in range(20000):
+        v1 = mt_base[:]; v2 = mt_base[:]
+        rng_mt.shuffle(v1); rng_mt.shuffle(v2)
+        cnt = [0] * 5
+        for a_v, b_v in zip(v1, v2):
+            cnt[max(a_v, b_v)] += 1
+        c4 = cnt[4]; c3 = cnt[3] + c4 - 6; c2 = cnt[2] + c3 - 9; c1 = cnt[1] + c2 - 12
+        ps_mt.append((math.comb(c4, 6) * math.comb(c3, 9) * math.comb(c2, 12) * math.comb(c1, 14)) / wots_mt_tot)
+    mt_mean = sum(ps_mt) / len(ps_mt)
+    mt_se = math.sqrt(sum((p - mt_mean) ** 2 for p in ps_mt) / (len(ps_mt) - 1) / len(ps_mt))
+    mt_bits, mt_lo, mt_hi = -math.log2(mt_mean), -math.log2(mt_mean + mt_se), -math.log2(mt_mean - mt_se)
+    mt_med = -math.log2(statistics.median(ps_mt))
+    assert (round(mt_bits, 1), round(mt_lo, 1), round(mt_hi, 1), round(mt_med, 1)) == (47.4, 47.3, 47.4, 51.0)
+    print(f"  {'BLINCS WOTS-MT r2':18s}: -log2(mean P_s) = {mt_bits:.2f} b [{mt_lo:.2f}, {mt_hi:.2f}] (0 grind; median = {mt_med:.2f} b)")
+
+    # leanSPHINCS WOTS+C (v=36, w=16, T=340): exact-slice 5,000-pair MC (complement sum = 36*15 - 340 = 200)
+    T_ls_c = build_hc_table(36, 16, 200)
+    ls_slice = T_ls_c[36][200]
+    assert ls_slice == ls_code
+    vmax_ls = unrank_hc(T_ls_c, 36, 16, 200, ls_slice - 1)
+    rng_ls = random.Random(20261210)
+    ps_ls_slice = [count_dom_hc_exact_image(
+        [max(a_v, b_v) for a_v, b_v in zip(unrank_hc(T_ls_c, 36, 16, 200, rng_ls.randrange(ls_slice)),
+                                           unrank_hc(T_ls_c, 36, 16, 200, rng_ls.randrange(ls_slice)))],
+        vmax_ls, 200) / ls_slice for _ in range(N_mc)]
+    ls_mean_s = sum(ps_ls_slice) / len(ps_ls_slice)
+    ls_se_s = math.sqrt(sum((p - ls_mean_s) ** 2 for p in ps_ls_slice) / (len(ps_ls_slice) - 1) / len(ps_ls_slice))
+    ls_gb = math.log2(float(ls_tries))
+    ls_b_s, ls_lo_s, ls_hi_s = -math.log2(ls_mean_s), -math.log2(ls_mean_s + ls_se_s), -math.log2(ls_mean_s - ls_se_s)
+    ls_med_r = -math.log2(statistics.median(ps_ls_slice)) + ls_gb
+    assert (round(ls_b_s, 1), round(ls_lo_s, 1), round(ls_hi_s, 1), round(ls_b_s + ls_gb, 1), round(ls_med_r, 1)) == (35.1, 35.0, 35.2, 45.8, 50.3)
+    print(f"  {'leanSPHINCS WOTS+C':18s}: -log2(mean P_s) = {ls_b_s:.2f} b [{ls_lo_s:.2f}, {ls_hi_s:.2f}] in-slice (+{ls_gb:.2f} b = {ls_b_s+ls_gb:.2f} b raw; med = {ls_med_r:.2f} b)")
 
     # Bonsai WOTS+C (w=8, L=53, Sigma=232): exact-image 5,000-pair MC over complement slice (sum = 53*7 - 232 = 139)
     T_bon_c = build_hc_table(53, 8, 53 * 7 - 232)
@@ -779,16 +794,17 @@ def main():
     assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
     b2s_m33 = round(757.1 * 10 / 7)  # 1,082 cyc/comp (10/7 scaling of the 757.1-cyc Thumb-2 BLAKE3 kernel)
     assert b2s_m33 == 1082
-    assert round((bon_b2s_mid * b2s_m33 + bon_b2b_mid * 3600 + 30000) / 1e5, 1) == 8.6
+    assert round((bon_b2s_mid * b2s_m33 + bon_b2b_mid * 3600 + 30000) / 1e5, 1) == 8.5
     assert round((bon_b2s_raw * b2s_m33 + bon_b2b_raw * 3600 + 30000) / 1e5, 1) == 15.7
     assert round((bon_sign_reg_b2s * b2s_m33 + bon_sign_reg_b2b * 3600) / 1e8, 2) == 2.08
 
-    # BLINCS-128 0x63 Cortex-M33 / M55 Thumb-2 & MVE model
-    ver63_m33_cyc = round(ver63 * 757.1 + 15328)
-    assert ver63_m33_cyc == 392364 and round(ver63_m33_cyc / 1e5, 2) == 3.92
-    assert round(ver63_m33_cyc / 168e3, 2) == 2.34
-    assert round((ver63 * 660 + 7050) / 400e3, 2) == 0.84
-    assert round(kg63 * 757.1 / 1e8, 1) == 114.1
+    # BLINCS-128 r2 Cortex-M33 / M55 Thumb-2 & MVE model (560 Ver, 250,552 Sign 16K, 280,312 Sign 4K, 5.08M KG)
+    ver_r2_m33_cyc = round(ver_r2 * 757.1 + 15328)
+    assert ver_r2_m33_cyc == 439304 and round(ver_r2_m33_cyc / 1e5, 2) == 4.39
+    assert round(ver_r2_m33_cyc / 168e3, 2) == 2.61
+    assert round((ver_r2 * 660 + 7050) / 400e3, 2) == 0.94
+    assert (round(sign_r2_16k * 757.1 / 1e8, 2), round(sign_r2_4k * 757.1 / 1e8, 2),
+            round(sign_r2_512k * 757.1 / 1e8, 2), round(kg_r2 * 757.1 / 1e8, 1)) == (1.90, 2.12, 1.82, 38.5)
 
     s2_ver_m33_ms = (float(ver_s2_mean) * 1150 + 30000) / 1e5
     s2_sign_m33_s = float(cac_s2_full) * 1150 / 1e8
@@ -810,15 +826,6 @@ def main():
             else: hi = m
         return hi
 
-    # BLINCS-128 0x63 Sign p99 (Geom(2^-8) + Erlang-3(wots63_expected_trials))
-    g63_p99 = inv99(lambda x: cdf_exp_erlang3(x, 1.0 / 256.0, 1.0 / float(wots63_expected_trials)), 1e6)
-    sign63_2m_p99 = round(sign63_2m_ng + g63_p99)
-    sign63_1m_p99 = round(sign63_1m_ng + g63_p99)
-    sign63_16k_p99 = round(sign63_16k_ng + g63_p99)
-    sign63_unc_p99 = round(unc63_ng + g63_p99)
-    assert (sign63_2m_p99, sign63_1m_p99, sign63_16k_p99, sign63_unc_p99) == (132573, 132802, 161876, 15205716)
-    assert (round(sign63_16k_p99 * 757.1 / 1e8, 2), round(sign63_2m_p99 * 757.1 / 1e8, 2)) == (1.23, 1.00)
-
     # Bonsai Regular & Custody Sign p99
     bon_w_p99 = inv99(lambda x: cdf_erlang3(x, 1.0 / 4141.0), 1e6)
     bon_cus_p99 = round((bon_sign_cus_b2s + bon_sign_cus_b2b) - 3 * 4141 + bon_w_p99)
@@ -829,13 +836,12 @@ def main():
     bon_reg_cyc_p99 = bon_reg_cyc_fix + inv99(lambda x: cdf_exp_erlang3(x, 1.0 / (4 * 512 * 3600.0), 1.0 / (4141.0 * b2s_m33)), 1e10)
     assert round(bon_reg_cyc_p99 / 1e8, 2) == 2.41
 
-    # leanSPHINCS (144-multi-trees) Sign p99: server (Erlang-3 WOTS+C) & Ledger (Geom(2^-13) pruning + Erlang-3 WOTS+C)
-    l144_w_p99 = inv99(lambda x: cdf_erlang3(x, 1.0 / float(l144_tries)), 1e6)
-    l144_hw_p99 = inv99(lambda x: cdf_exp_erlang3(x, 1.0 / 8192.0, 1.0 / float(l144_tries)), 1e6)
-    la_srv_p99 = round(la_sign_srv - 3 * float(l144_tries) + l144_w_p99)
-    lb_srv_p99 = round(lb_sign_srv - 3 * float(l144_tries) + l144_w_p99)
-    la_hw_p99 = round(la_sign_hw - 8192 - 3 * float(l144_tries) + l144_hw_p99)
-    assert (round(la_srv_p99 / 1e3, 1), round(lb_srv_p99 / 1e3, 1), round(la_hw_p99 / 1e3, 1)) == (103.6, 83.6, 135.1)
+    # Official ethereum/lean-sphincs @ 28e21de4 Sign p99: Automated (Erlang-3 WOTS+C) & Standard (+ Geom(2^-8) pruning)
+    ls_w_p99 = inv99(lambda x: cdf_erlang3(x, 1.0 / float(ls_tries)), 1e6)
+    ls_std_p99_g = inv99(lambda x: cdf_exp_erlang3(x, 1.0 / 256.0, 1.0 / float(ls_tries)), 1e6)
+    ls_auto_p99 = round(ls_sign_fix + 1 + ls_w_p99)
+    ls_std_p99 = round(ls_sign_fix + ls_std_p99_g)
+    assert (round(ls_auto_p99 / 1e3, 1), round(ls_std_p99 / 1e3, 1)) == (85.7, 86.0)
 
     # SLH-DSA-128s Verify exact DP p99 (7 layers) & M33 / R1CS
     dp_slh = [0] * (32 * 15 + 1); dp_slh[0] = 1
