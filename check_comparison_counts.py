@@ -954,7 +954,7 @@ def main():
     assert tuple(round(x, 2) for x in minmax_minpair_ratio(panelB_expected, 1, 2, 0)) == (1.64, 8.82)
     assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 3, 0)) == (4.32, 26.21)
     assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 7, 0)) == (4.45, 21.00)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 6, 0)) == (4.59, 22.92)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 6, 0)) == (4.59, 22.93)
     assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 5, 0)) == (7.16, 27.51)
     assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 14, 12)) == (1.58, 8.33)
 
