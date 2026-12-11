@@ -141,9 +141,10 @@
         fill: "#0f766e", opacity: 0.07
       }));
       if (key === "sha256") {
-        svg.appendChild(el("text", {
-          x: (gx1 + gx2) / 2, y: yOf(115), "text-anchor": "middle", class: "chart-ann", fill: "#0f766e"
-        }, `SLINCS safe while CR falls (+${lastCrR - stopR + 1} steps)`));
+        const midX = (gx1 + gx2) / 2 - 2;
+        svg.appendChild(el("text", { x: midX, y: yOf(88), "text-anchor": "middle", class: "chart-ann", fill: "#0f766e" }, "SLINCS safe"));
+        svg.appendChild(el("text", { x: midX, y: yOf(88) + 13, "text-anchor": "middle", class: "chart-ann", fill: "#0f766e" }, "while CR falls"));
+        svg.appendChild(el("text", { x: midX, y: yOf(88) + 26, "text-anchor": "middle", class: "chart-ann", fill: "#0f766e" }, `(+${lastCrR - stopR + 1} steps)`));
       }
     }
 
@@ -211,14 +212,14 @@
 
     const stopPt = slPts[slPts.length - 1];
     svg.appendChild(el("text", {
-      x: xOf(stopPt.r) + 9, y: yOf(128) + 15, class: "chart-ann", fill: "#1e3a8a"
+      x: xOf(stopPt.r), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#1e3a8a"
     }, `STOP N=${stopPt.r}`));
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
-      svg.appendChild(el("text", { x: xOf(3) + 9, y: yOf(128) - 18, class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
+      svg.appendChild(el("text", { x: xOf(3) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
     } else {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
-      svg.appendChild(el("text", { x: xOf(40) + 8, y: yOf(128) - 18, class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
+      svg.appendChild(el("text", { x: xOf(40) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
     }
   }
 
