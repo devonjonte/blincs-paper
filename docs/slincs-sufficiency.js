@@ -159,7 +159,7 @@
       svg.appendChild(el("text", { x: pad.l - 8, y: yy + 4, "text-anchor": "end", class: "chart-tick" }, yv));
     }
     svg.appendChild(el("text", {
-      x: W - pad.r - 4, y: yOf(128) - 6, "text-anchor": "end", class: "chart-ann", fill: "#111827"
+      x: W - pad.r - 4, y: yOf(128) + 14, "text-anchor": "end", class: "chart-ann", fill: "#374151"
     }, "2¹²⁸ target security level"));
 
     for (const rv of cfg.xTicks) {
@@ -216,10 +216,10 @@
     }, `STOP N=${stopPt.r}`));
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
-      svg.appendChild(el("text", { x: xOf(3) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
+      svg.appendChild(el("text", { x: xOf(3), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
     } else {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
-      svg.appendChild(el("text", { x: xOf(40) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
+      svg.appendChild(el("text", { x: xOf(40), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
     }
   }
 
