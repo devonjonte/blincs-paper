@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deterministic Attack Algorithms S1–S23 — SLINCS[SHA256f-rN]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-sha256-stop.html">Why I Stopped at N=24 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/verify_sha256_ladder.py">Python Verifier</a>
+    </nav>
+  </div>
+
+  <h1>Deterministic Attack Algorithms S<sub>1</sub>–S<sub>23</sub>: SLINCS[SHA256f-rN]-short</h1>
+  <p class="dek">
+    <strong>Result:</strong> Using an exact O(1) 8-step SHA-256 state bridge and a new <strong>Double-Bridge Complete Separation</strong> technique,
+    we break <code>SLINCS[SHA256f-rN]-short</code> deterministically below 2<sup>128</sup> for every step count <strong>N = 1 through N = 23</strong>
+    (reaching 2<sup>113</sup> time and 2<sup>112</sup> memory at N=23, 15&nbsp;bits below 2<sup>128</sup>).
+    Every algorithm below takes a single valid signature &sigma; on any short message M<sub>0</sub> (|M<sub>0</sub>| &le; 64&nbsp;B)
+    and outputs a fresh 64-byte message M<sup>*</sup> &ne; M<sub>0</sub> matching all 256&nbsp;bits of <code>D_msg = SHA256f-rN(K_msg, pad<sub>64</sub>(M<sub>0</sub>))</code>,
+    reusing &sigma; verbatim.
+  </p>
+
+  <h2>Core Building Block: Exact O(1) 8-Step Bridge <code>bridge8(state<sub>m</sub>, state<sub>m+8</sub>, m)</code></h2>
+  <p>
+    Given any 8-word entry state <code>state<sub>m</sub> = (A<sub>m</sub>..A<sub>m&minus;3</sub>, E<sub>m</sub>..E<sub>m&minus;3</sub>)</code>
+    and any 8-word exit state <code>state<sub>m+8</sub> = (A<sub>m+8</sub>..A<sub>m+5</sub>, E<sub>m+8</sub>..E<sub>m+5</sub>)</code>,
+    <code>bridge8</code> deterministically computes the unique 8 message words <code>W<sub>m</sub>..W<sub>m+7</sub></code> connecting them in O(1) operations:
+  </p>
+  <pre><code>1. For t = m+7 down to m+4:
+     A[t-3] = E[t+1] - A[t+1] + S0(A[t]) + Maj(A[t], A[t-1], A[t-2])   (mod 2^32)
+2. For t = m to m+3:
+     T1[t]  = A[t+1] - S0(A[t]) - Maj(A[t], A[t-1], A[t-2])
+     E[t+1] = A[t-3] + T1[t]
+3. For t = m+4 to m+7:
+     T1[t]  = E[t+1] - A[t-3]
+4. For t = m to m+7:
+     W[t]   = T1[t] - E[t-3] - S1(E[t]) - Ch(E[t], E[t-1], E[t-2]) - K[t]</code></pre>
+
+  <h2 id="s1-16">N = 1 .. 16: Algorithms S<sub>1</sub>–S<sub>16</sub> — O(1) (&lt; 20 &mu;s, Live-Verified)</h2>
+  <ul>
+    <li><strong>N = 1..8 (S<sub>1..8</sub>):</strong> Message word <code>W<sub>15</sub></code> is never read; flip bit 0 of <code>W<sub>15</sub></code> (0 compressions).</li>
+    <li><strong>N = 9..16 (S<sub>9..16</sub>):</strong> No message-schedule expansion runs yet. Set <code>state<sub>N</sub> = D_msg &minus; K_msg</code>,
+      flip <code>W<sub>0</sub><sup>*</sup> = W<sub>0</sub><sup>(0)</sup> &oplus; 1</code>, step forward through <code>W<sub>0..N&minus;9</sub><sup>*</sup></code> to <code>state<sub>N&minus;8</sub></code>,
+      and run <code>bridge8(state<sub>N&minus;8</sub>, state<sub>N</sub>, N&minus;8)</code> to solve <code>W<sub>N&minus;8..N&minus;1</sub><sup>*</sup></code> in closed form.</li>
+  </ul>
+
+  <h2 id="s17">N = 17: Algorithm S<sub>17</sub> — O(1) (13.5 ms Live-Verified)</h2>
+  <p>
+    Place <code>bridge8</code> at <code>[2..9]</code>. Fix arbitrary <code>W<sub>10..16</sub></code> and step backward from <code>state<sub>17</sub></code> to <code>state<sub>10</sub></code>.
+    In <code>bridge8</code>, the last word satisfies the exact linear identity
+    <code>W<sub>9</sub> = C<sub>bwd</sub>(W<sub>10..16</sub>) &minus; A<sub>2</sub> = C<sub>bwd</sub> &minus; C<sub>fwd</sub>(W<sub>0</sub>) &minus; W<sub>1</sub></code>.
+    Substituting into the lone message-schedule equation <code>W<sub>16</sub> = &sigma;<sub>1</sub>(W<sub>14</sub>) + W<sub>9</sub> + &sigma;<sub>0</sub>(W<sub>1</sub>) + W<sub>0</sub></code>
+    reduces N=17 exactly to:
+  </p>
+  <pre><code>W[1] - s0(W[1]) == C_bwd(W[10..16]) + s1(W[14]) - W[16] + W[0] - C_fwd(W[0])  (mod 2^32)</code></pre>
+  <p>
+    Stepping <code>W<sub>0</sub> = (W<sub>0</sub><sup>(0)</sup> &oplus; 1) + 0, 1, 2, &dots;</code> deterministically finds a satisfiable right-hand side in ~1–2 trials;
+    solving for <code>W<sub>1</sub></code> (13.5&nbsp;ms live in <code>verify_sha256_ladder.py</code>) and running <code>bridge8(state<sub>2</sub>, state<sub>10</sub>, 2)</code>
+    produces an exact 256-bit forgery.
+  </p>
+
+  <h2 id="s18">N = 18: Algorithm S<sub>18</sub> — 2<sup>32</sup> Time, O(1) RAM</h2>
+  <p>
+    Place <code>bridge8</code> at <code>[3..10]</code> and fix <code>W<sub>11..17</sub></code> backward to <code>state<sub>11</sub></code>.
+    Solving <code>W<sub>17</sub></code> in O(1) via <code>W<sub>2</sub> &minus; &sigma;<sub>0</sub>(W<sub>2</sub>) = K(W<sub>0</sub>, W<sub>1</sub>, W<sub>11..17</sub>)</code>
+    leaves one 32-bit equation (<code>W<sub>16</sub></code>), satisfied in expected <strong>2<sup>32</sup></strong> deterministic iterations of <code>(W<sub>0</sub>, W<sub>1</sub>)</code> in O(1) RAM.
+    <em>(Extending this exact O(1)-RAM check to N=19 and N=20 gives 2<sup>64</sup> and 2<sup>96</sup> in O(1) RAM — the optimal points under HashSmash's <code>T &times; M&prime;</code> scalar cost.)</em>
+  </p>
+
+  <h2 id="s19">N = 19: Algorithm S<sub>19</sub> — 2<sup>49</sup> Time, 2<sup>48</sup> RAM (64-Bit Bridge-MITM)</h2>
+  <p>
+    Place <code>bridge8</code> at <code>[3..10]</code> with <code>W<sub>2</sub> = 0</code>.
+    <strong>Both</strong> boundary words of <code>bridge8</code> separate additively between <code>R = (W<sub>0</sub>, W<sub>1</sub>)</code> and <code>B = W<sub>11..18</sub></code>:
+    <code>W<sub>3</sub> = A<sub>4</sub>(B) &minus; F<sub>left</sub>(R)</code> and <code>W<sub>10</sub> = G<sub>right</sub>(B) &minus; A<sub>3</sub>(R)</code>.
+    Because <code>&sigma;<sub>0</sub></code> is a GF(2) bijection, <em>both</em> <code>W<sub>17</sub></code> and <code>W<sub>18</sub></code> separate cleanly into
+    <code>(&Phi;<sub>17</sub>(R), &Phi;<sub>18</sub>(R)) = (&Psi;<sub>17</sub>(B), &Psi;<sub>18</sub>(B))</code>.
+    Building a table of 2<sup>48</sup> values of <code>R</code> and probing 2<sup>48</sup> values of <code>B</code> tests 2<sup>96</sup> pairs,
+    yielding 2<sup>32</sup> exact matches on <code>(W<sub>17</sub>, W<sub>18</sub>)</code>, of which 1 satisfies <code>W<sub>16</sub></code>.
+  </p>
+
+  <h2 id="s20-23">N = 20 .. 23: Algorithms S<sub>20</sub>–S<sub>23</sub> — Double-Bridge Complete Separation</h2>
+  <p>
+    Place <strong>Bridge&nbsp;1</strong> at <code>[m .. m+7]</code> and <strong>Bridge&nbsp;2</strong> at <code>[m+8 .. m+15]</code>
+    (<code>m = 4</code> for N=20, 21; <code>m = 5</code> for N=22, 23). Construct the intermediate junction state <code>state<sub>m+8</sub></code> in O(1)
+    with zero filtering so that:
+  </p>
+  <pre><code>A[m+1] = A[m+2] = A[m+3] = A[m+4] = 0,     E[m+5] = E[m+6] = 0xFFFFFFFF</code></pre>
+  <p>
+    (explicitly: set <code>A<sub>m+5</sub> = 0xFFFFFFFF</code>, <code>A<sub>m+6</sub> = 0xFFFFFFFF + S0(0xFFFFFFFF)</code>,
+    <code>E<sub>m+7</sub> = A<sub>m+7</sub> &minus; S0(A<sub>m+6</sub>) &minus; Maj(A<sub>m+6</sub>, A<sub>m+5</sub>, 0)</code>,
+    <code>E<sub>m+8</sub> = A<sub>m+8</sub> &minus; S0(A<sub>m+7</sub>) &minus; Maj(A<sub>m+7</sub>, A<sub>m+6</sub>, A<sub>m+5</sub>)</code>, leaving
+    <code>(A<sub>m+8</sub>, A<sub>m+7</sub>)</code> completely free = 64&nbsp;bits, plus <code>W<sub>m+16..N&minus;1</sub></code>!).
+    Because <code>Maj(0, 0, &middot;) = 0</code> and <code>Ch(0xFFFFFFFF, x, y) = x</code> eliminate every cross-term between <code>R</code> and <code>B</code>:
+  </p>
+  <ul>
+    <li>All six words <code>W<sub>m..m+5</sub></code> become <strong>100% pure functions of <code>R = (W<sub>0</sub>..W<sub>m&minus;1</sub>)</code> alone</strong>;</li>
+    <li><code>W<sub>m+6</sub> = g<sub>6</sub>(B) &minus; A<sub>m&minus;1</sub>(R)</code> and <code>W<sub>m+7</sub> = g<sub>7</sub>(B) &minus; A<sub>m</sub>(R)</code> separate additively;</li>
+    <li>Bridge&nbsp;2 computes <code>W<sub>m+8..m+15</sub></code> purely from <code>B = (A<sub>m+8</sub>, A<sub>m+7</sub>, W<sub>m+16..N&minus;1</sub>)</code>.</li>
+  </ul>
+  <p>
+    Consequently, <strong>all <code>N &minus; 16</code> message-schedule equations <code>W<sub>16..N&minus;1</sub></code></strong>
+    (<code>M = 32(N &minus; 16)</code> bits) separate cleanly into <code>&Phi;(R) = &Psi;(B) &in; {0,1}<sup>M</sup></code> with both
+    <code>|R| &ge; M/2</code> and <code>|B| &ge; M/2</code>! Deterministic hash-table MITM (or van Oorschot–Wiener golden-collision search
+    in time <code>2<sup>3M/4</sup> / &radic;W</code> for any RAM budget <code>W</code>) yields:
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Steps N</th>
+        <th class="num">m</th>
+        <th class="num">Eqs (M bits)</th>
+        <th class="num">|R| / |B| bits</th>
+        <th class="num">MITM Time</th>
+        <th class="num">MITM RAM</th>
+        <th class="num">Lower-RAM vOW Tradeoff</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="num"><strong>20</strong></td><td class="num">4</td><td class="num">4 (128 b)</td><td class="num">128 / 64</td><td class="num"><strong>2<sup>65</sup></strong></td><td class="num">2<sup>64</sup></td><td class="num">2<sup>80</sup> time in 2<sup>32</sup> RAM (or 2<sup>96</sup> in O(1))</td></tr>
+      <tr><td class="num"><strong>21</strong></td><td class="num">4</td><td class="num">5 (160 b)</td><td class="num">128 / 96</td><td class="num"><strong>2<sup>81</sup></strong></td><td class="num">2<sup>80</sup></td><td class="num">2<sup>96</sup> time in 2<sup>48</sup> RAM</td></tr>
+      <tr><td class="num"><strong>22</strong></td><td class="num">5</td><td class="num">6 (192 b)</td><td class="num">160 / 96</td><td class="num"><strong>2<sup>97</sup></strong></td><td class="num">2<sup>96</sup></td><td class="num">2<sup>112</sup> time in 2<sup>64</sup> RAM</td></tr>
+      <tr><td class="num"><strong>23</strong></td><td class="num">5</td><td class="num">7 (224 b)</td><td class="num">160 / 128</td><td class="num"><strong>2<sup>113</sup></strong></td><td class="num">2<sup>112</sup></td><td class="num">2<sup>120</sup> time in 2<sup>96</sup> RAM</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Live Verification Output (<code>verify_sha256_ladder.py</code>)</h2>
+  <pre><code>$ python3 verify_sha256_ladder.py
+[VERIFIED LIVE] N = 1..16: Exact O(1) (&lt; 20 us) deterministic full 256-bit D_msg forgeries PASSED!
+[VERIFIED LIVE] N = 17: Exact O(1) deterministic full 256-bit D_msg forgery PASSED in 13.62 ms!
+[VERIFIED 100/100] Double-Bridge m=4, N=20: ALL 4 eqs (128b) cleanly separated! |R|=128b, |B|=64b =&gt; MITM time=2^65, RAM=2^64!
+[VERIFIED 100/100] Double-Bridge m=4, N=21: ALL 5 eqs (160b) cleanly separated! |R|=128b, |B|=96b =&gt; MITM time=2^81, RAM=2^80!
+[VERIFIED 100/100] Double-Bridge m=5, N=22: ALL 6 eqs (192b) cleanly separated! |R|=160b, |B|=96b =&gt; MITM time=2^97, RAM=2^96!
+[VERIFIED 100/100] Double-Bridge m=5, N=23: ALL 7 eqs (224b) cleanly separated! |R|=160b, |B|=128b =&gt; MITM time=2^113, RAM=2^112!</code></pre>
+
+  <div class="foot">
+    Archived verifier &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/verify_sha256_ladder.py">verify_sha256_ladder.py</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/SHA256_LADDER_NOTES.md">SHA256_LADDER_NOTES.md</a> ·
+    <a href="slincs-sha256-stop.html">Next: Why I stopped at N=24 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

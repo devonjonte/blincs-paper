@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I Stopped at N = 24 — SLINCS[SHA256f-r24]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-sha256-attacks.html">&larr; N=1–23 Attack Algorithms</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/SHA256_LADDER_NOTES.md">Raw Notes</a>
+    </nav>
+  </div>
+
+  <h1>Why I Stopped at N = 24: SLINCS[SHA256f-r24]-short</h1>
+  <p class="dek">
+    At <strong>N = 24 steps (37.5% of full 64-step SHA-256)</strong>, every attack surface of <code>SLINCS[SHA256f-r24]-short</code>
+    hits a concrete barrier at or above the 2<sup>128</sup> security target — 15 steps earlier than SHA-256's 39-step collision frontier.
+    Under HashSmash's <code>T &times; M&prime;</code> scalar cost (1&nbsp;MiB RAM baseline), the stop arrives even earlier at <strong>N = 21</strong>.
+  </p>
+
+  <div class="callout stop">
+    <strong>Core Takeaway:</strong> <code>SLINCS[SHA256f-r24]-short</code> stops at <strong>24 / 64 steps</strong>,
+    leaving a 16-step gap below the 39-step SHA-256 collision frontier (and a 40-step headroom below full 64-step SHA-256).
+  </div>
+
+  <h2>Surface 1: <code>D_msg</code> (64 B &rarr; 256 b) Hits the Exact 2<sup>128</sup> Square-Root Wall</h2>
+  <ul>
+    <li><strong>2-list MITM ceiling:</strong> Our Double-Bridge Complete Separation continues to separate all 8 schedule equations <code>W<sub>16..23</sub></code> (256&nbsp;bits) cleanly at N=24 (and even all 10 equations <code>W<sub>16..25</sub></code> at N=26). However, matching a 256-bit tag <code>&Phi;(R) = &Psi;(B)</code> across two lists requires <code>|L<sub>R</sub>| &middot; |L<sub>B</sub>| &ge; 2<sup>256</sup></code>, so <code>max(|L<sub>R</sub>|, |L<sub>B</sub>|) &ge; &radic;2<sup>256</sup> = 2<sup>128</sup></code>.</li>
+    <li><strong>Constant-factor accounting note:</strong> Evaluating one <code>R</code> tag costs ~9/24 of a full 24-step compression and one <code>B</code> tag costs ~11/24, giving <code>(0.375 + 0.46) &times; 2<sup>128</sup> = 2<sup>127.73</sup></code> compression equivalents — only a trivial sub-compression constant factor (just like 2<sup>127.46</sup> early-abort on <code>BLAKE3f-r2</code>), with zero exponential margin below 2<sup>128</sup>.</li>
+    <li><strong>Why a 3-list (Triple-Bridge) split fails:</strong> Attempting to split <code>B</code> further into <code>B<sub>1</sub></code> and <code>B<sub>2</sub></code> across Bridge&nbsp;2 <code>[13..20]</code> causes <code>W<sub>19</sub> = g<sub>19</sub>(B<sub>2</sub>) &minus; A<sub>12</sub>(B<sub>1</sub>)</code> to enter <code>&sigma;<sub>1</sub>(W<sub>19</sub>)</code> nonlinearly inside <code>W<sub>21</sub></code>, preventing additive 3-sum decomposition.</li>
+    <li><strong>MD-padding scope note:</strong> If <code>D_msg</code> enforces standard FIPS 180-4 padding fixing <code>W<sub>14..15</sub></code> on <code>|M| &le; 55 B</code>, those two fixed words inside Bridge&nbsp;2 lower the ceiling by 2 steps (from N=23 to N=21).</li>
+  </ul>
+
+  <h2>Surface 2: 38–39 Step SHA-256 Collision Attacks Are Neutralized</h2>
+  <p>
+    Goldzweig's real 38-step collision (<code>ePrint 2026/2913</code>, 2<sup>54.8</sup> with 7.4&nbsp;GB tables; 2<sup>61.93</sup> on HashSmash in 1&nbsp;MiB RAM)
+    and Porechna et&nbsp;al.'s 39-step collision (<code>arXiv:2611.38903</code>; 2<sup>85.33</sup> on HashSmash) both rely on chosen-prefix or free two-block
+    pairs prepared offline. In <code>SLINCS</code>, the signer chooses fresh salt <code>R &rarr; K_msg</code> <em>after</em> receiving <code>M<sub>0</sub></code>,
+    converting any collision attack into a fixed-<code>K_msg</code> second-preimage problem.
+  </p>
+
+  <h2>Surface 3: 43–46 Step SHA-256 Pseudo-Preimage Attacks Fail Twice</h2>
+  <p>
+    Published splice-and-cut MITM preimage attacks on 43–46 step SHA-256 (Aoki–Guo–Matusiewicz–Sasaki–Wang, ASIACRYPT 2009;
+    Guo–Ling–Rechberger–Wang 2010; Li–Isobe–Shibutani, FSE 2012) fail against <code>SLINCS[SHA256f-r24]-short</code> for two independent reasons:
+    (1) their complexity sits at ~2<sup>254.9</sup> &gg; 2<sup>128</sup>, and
+    (2) they require varying the chaining value <code>cv</code> freely (pseudo-preimage) and converting via a 2-block birthday match,
+    which single-block fixed-<code>cv</code> calls in <code>SLINCS-short</code> forbid.
+  </p>
+
+  <h2>Surface 4: <code>0xB_top</code> (32 B &rarr; 128 b) Tree-Top Inversion</h2>
+  <p>
+    On <code>0xB_top</code>, only <code>W<sub>8..11</sub></code> (<code>auth<sub>13</sub></code>, 128&nbsp;bits) are freely prescribable while
+    <code>W<sub>0..3</sub></code> (tweak) and <code>W<sub>12..15</sub></code> (padding) are fixed. Although the target reveals only 128&nbsp;bits
+    (<code>A<sub>N</sub>..A<sub>N&minus;3</sub></code>), stepping backward from <code>state<sub>N</sub></code> to match 256-bit <code>state<sub>m</sub></code>
+    requires guessing the 128 unrevealed bits <code>(E<sub>N</sub>..E<sub>N&minus;3</sub>)</code>, costing at least
+    <code>2<sup>256 &minus; min(|R|, |B|)</sup> &ge; 2<sup>192</sup></code> with <code>auth<sub>13</sub></code> (or &ge;2<sup>128</sup> even with all 256&nbsp;bits of <code>L || auth<sub>13</sub></code>).
+  </p>
+
+  <h2>Surface 5: <code>0x4</code> / <code>0x8</code> Keyed PRF (<code>cv = sk_seed</code>, <code>W<sub>0</sub> = t<sub>lo</sub></code>)</h2>
+  <p>
+    An empirical differential-linear scan across all 32 single-bit differences in <code>t<sub>lo</sub></code> and all 256 output bits
+    (<code>2<sup>20</sup></code> samples per input bit on <code>x86-workhorse</code>) already reaches pure statistical noise by N=10:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Steps N</th>
+        <th class="num">Max |z| (32 &times; 256 bits)</th>
+        <th>Strongest Output Bit Observed</th>
+        <th class="num">Correlation</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">8</td><td class="num">5.22</td><td><code>t_lo[10] &rarr; out[7][23]</code></td><td class="num">+0.00510</td></tr>
+      <tr><td class="num">10</td><td class="num">4.10</td><td><code>t_lo[31] &rarr; out[7][5]</code></td><td class="num">+0.00401</td></tr>
+      <tr><td class="num">12</td><td class="num">4.14</td><td><code>t_lo[3] &rarr; out[6][24]</code></td><td class="num">&minus;0.00404</td></tr>
+      <tr><td class="num">16</td><td class="num">3.90</td><td><code>t_lo[25] &rarr; out[5][2]</code></td><td class="num">+0.00381</td></tr>
+      <tr><td class="num">20</td><td class="num">3.76</td><td><code>t_lo[14] &rarr; out[2][18]</code></td><td class="num">+0.00367</td></tr>
+      <tr><td class="num"><strong>24</strong></td><td class="num"><strong>3.56</strong></td><td><code>t_lo[23] &rarr; out[3][3]</code></td><td class="num">+0.00347 (noise)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="foot">
+    Archived notes &amp; dual checksums:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/SHA256_LADDER_NOTES.md">SHA256_LADDER_NOTES.md</a> ·
+    <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a> ·
+    <a href="slincs-blake3-stop.html">Compare BLAKE3 Stop at N=2 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deterministic Attack Algorithm A1 — BLINCS[BLAKE3f-r1]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-blake3-stop.html">Why I Stopped at N=2 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/forge_blincs_r1_short.py">Python Source</a>
+    </nav>
+  </div>
+
+  <h1>Deterministic Attack Algorithm A<sub>1</sub>: BLINCS[BLAKE3f-r1]-short (N = 1)</h1>
+  <p class="dek">
+    <strong>Result:</strong> Given one valid signature &sigma; = (R, &sigma;<sub>FORS</sub>, &sigma;<sub>HT</sub>) on any short message M<sub>0</sub> (0 &le; |M<sub>0</sub>| &le; 64&nbsp;B),
+    Algorithm&nbsp;A<sub>1</sub> deterministically computes a fresh 64-byte message M<sup>*</sup> &ne; M<sub>0</sub> matching all 256&nbsp;bits of <code>D_msg</code>
+    in <strong>O(1) time (~150 32-bit operations, 43&nbsp;&mu;s, zero search, zero RAM)</strong>, reusing &sigma; verbatim.
+  </p>
+
+  <div class="callout">
+    <strong>Live Verification:</strong> Running
+    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/forge_blincs_r1_short.py"><code>forge_blincs_r1_short.py</code></a>
+    verified <strong>650 / 650</strong> deterministic forgeries across every message length 0..64&nbsp;B (10 random keys and salts each) in 28.22&nbsp;ms (43.4&nbsp;&mu;s/forgery).
+  </div>
+
+  <h2>Complete Deterministic Algorithm A<sub>1</sub></h2>
+  <p>
+    In 1-round <code>BLAKE3f-r1</code>, the compression runs four parallel column quarter-rounds
+    <code>K<sub>0</sub>..K<sub>3</sub></code> (absorbing <code>w<sub>0..7</sub></code>) followed by four parallel diagonal
+    quarter-rounds <code>D<sub>0</sub>..D<sub>3</sub></code> (absorbing <code>w<sub>8..15</sub></code>), then outputs
+    <code>D_msg[i] = Z<sub>i</sub> &oplus; Z<sub>i+8</sub></code> for <code>i = 0..7</code>.
+    Because no message word is reused across the two half-rounds, the map from the 8 unconstrained final words
+    <code>free8 = (Z<sub>0</sub>, Z<sub>5</sub>, Z<sub>10</sub>, Z<sub>15</sub>, Z<sub>1</sub>, Z<sub>6</sub>, Z<sub>11</sub>, Z<sub>12</sub>)</code>
+    to 64-byte preimages <code>(w<sub>0</sub>..w<sub>15</sub>)</code> is an exact closed-form bijection onto all 2<sup>256</sup> preimages:
+  </p>
+
+  <ol>
+    <li><strong>Evaluate the observed message:</strong> Compute
+      <code>K_msg = BLAKE3f-r1(P, pad<sub>64</sub>(R), 0x1&lt;&lt;54, 32, 27)<sub>0..7</sub></code> and
+      <code>D_msg = BLAKE3f-r1(K_msg, pad<sub>64</sub>(M<sub>0</sub>), 0, |M<sub>0</sub>|, 27)<sub>0..7</sub></code>,
+      recording the 16-word final internal state <code>Z<sup>(0)</sup></code> of <code>D_msg</code>.</li>
+    <li><strong>Select a distinct preimage coordinate:</strong> Set
+      <code>free8 = (Z<sub>0</sub><sup>(0)</sup> &oplus; 1, Z<sub>5</sub><sup>(0)</sup>, Z<sub>10</sub><sup>(0)</sup>, Z<sub>15</sub><sup>(0)</sup>, Z<sub>1</sub><sup>(0)</sup>, Z<sub>6</sub><sup>(0)</sup>, Z<sub>11</sub><sup>(0)</sup>, Z<sub>12</sub><sup>(0)</sup>)</code>.
+      Flipping bit 0 of <code>Z<sub>0</sub></code> guarantees <code>M<sup>*</sup> &ne; M<sub>0</sub></code> unconditionally.</li>
+    <li><strong>Complete the 16-word target state <code>Z</code> via feed-forward:</strong>
+      <code>Z<sub>8</sub> = Z<sub>0</sub> &oplus; D_msg[0]</code>,
+      <code>Z<sub>9</sub> = Z<sub>1</sub> &oplus; D_msg[1]</code>,
+      <code>Z<sub>2</sub> = Z<sub>10</sub> &oplus; D_msg[2]</code>,
+      <code>Z<sub>3</sub> = Z<sub>11</sub> &oplus; D_msg[3]</code>,
+      <code>Z<sub>4</sub> = Z<sub>12</sub> &oplus; D_msg[4]</code>,
+      <code>Z<sub>13</sub> = Z<sub>5</sub> &oplus; D_msg[5]</code>,
+      <code>Z<sub>14</sub> = Z<sub>6</sub> &oplus; D_msg[6]</code>,
+      <code>Z<sub>7</sub> = Z<sub>15</sub> &oplus; D_msg[7]</code>.</li>
+    <li><strong>Partially invert all four diagonal calls <code>D<sub>0</sub>..D<sub>3</sub></code> (<code>inv_D_bc</code>):</strong>
+      For each diagonal output quadruple <code>(a<sub>2</sub>, b<sub>2</sub>, c<sub>2</sub>, d<sub>2</sub>)</code>, compute the exact required
+      middle-state <code>(B, C)</code> words (<code>S<sub>4..11</sub></code>) and internal <code>(d<sub>1</sub>, b<sub>1</sub>)</code> pair in 5 operations:
+      <pre><code>b1 = ROL(b2, 7) ^ c2
+c1 = (c2 - d2) mod 2^32
+d1 = ROL(d2, 8) ^ a2
+B  = ROL(b1, 12) ^ c1
+C  = (c1 - d1) mod 2^32</code></pre>
+      This pins <code>S<sub>4..11</sub></code> without needing <code>S<sub>0..3</sub></code> or <code>S<sub>12..15</sub></code> yet.</li>
+    <li><strong>Invert all four column calls <code>K<sub>0</sub>..K<sub>3</sub></code> from <code>(b<sub>2</sub>, c<sub>2</sub>)</code> alone (<code>inv_G_from_bc</code>):</strong>
+      Initialize <code>v<sub>0</sub> = K_msg || IV[0..3] || [0, 0, 64, 27]</code> (setting <code>blen = 64</code>).
+      For each column <code>j &in; {0,1,2,3}</code> with initial state <code>(A, B, C, D)</code> and required outputs <code>(b<sub>2</sub>, c<sub>2</sub>) = (S<sub>4+j</sub>, S<sub>8+j</sub>)</code>,
+      recover both message words <code>(w<sub>2j</sub>, w<sub>2j+1</sub>)</code> and remaining middle-state words <code>(S<sub>j</sub>, S<sub>12+j</sub>)</code> in 8 operations:
+      <pre><code>b1 = ROL(b2, 7) ^ c2
+c1 = ROL(b1, 12) ^ B
+d1 = (c1 - C) mod 2^32
+a1 = ROL(d1, 16) ^ D
+x  = (a1 - A - B) mod 2^32     # w_{2j}
+d2 = (c2 - c1) mod 2^32
+a2 = ROL(d2, 8) ^ d1           # S_j (and d2 = S_{12+j})
+y  = (a2 - a1 - b1) mod 2^32   # w_{2j+1}</code></pre></li>
+    <li><strong>Recover <code>w<sub>8..15</sub></code> directly from <code>D<sub>0</sub>..D<sub>3</sub></code> (<code>finish_D_msg</code>):</strong>
+      With all 16 middle-state words <code>S<sub>0..15</sub></code> now known, each diagonal call yields its two message words in 3 operations:
+      <pre><code>a1 = ROL(d1, 16) ^ D
+x  = (a1 - A - B) mod 2^32
+y  = (a2 - a1 - b1) mod 2^32</code></pre></li>
+    <li><strong>Output forgery:</strong> Emit <code>M<sup>*</sup> = LE(w<sub>0</sub> || ... || w<sub>15</sub>)</code> (64&nbsp;bytes, <code>M<sup>*</sup> &ne; M<sub>0</sub></code>)
+      paired with the original signature &sigma;. Since <code>D_msg(M<sup>*</sup>) = D_msg(M<sub>0</sub>)</code> on all 256&nbsp;bits,
+      all 206 selector bits of <code>X</code> match identically and <code>Verify(PK, M<sup>*</sup>, &sigma;) = accept</code>.</li>
+  </ol>
+
+  <h2>Warm-Up Structural Phase Transition at N = 1 (Smaller Input Domains)</h2>
+  <p>
+    Even at 1 round, smaller tree-call domains already exhibit a sharp algebraic cliff when trailing message words are zero-padded:
+    <code>48 B &rarr; 128 b</code> still falls in 1.06&nbsp;ms via two independent 256-step byte-carry solvers on <code>D<sub>0</sub>/D<sub>1</sub></code>,
+    whereas <code>32 B &rarr; 128 b</code> (<code>0xB_top</code>) and <code>16 B &rarr; 128 b</code> (<code>0x5</code>/<code>0x9</code>) force <code>w<sub>8..15</sub> = 0</code>,
+    creating a complete 4&times;4 coupling across <code>K</code> and <code>D</code> that stalls <code>kissat</code> at &ge;48 output bits.
+    Algorithm&nbsp;A<sub>1</sub> succeeds because <code>D_msg</code> accepts a full 64-byte message block.
+  </p>
+
+  <h2>Exact Reproduction Output</h2>
+  <pre><code>$ python3 forge_blincs_r1_short.py
+[VERIFIED] |M0|= 0B -> forged |M*|=64B (M*!=M0), exact 256-bit D_msg &amp; 206-bit X match
+[VERIFIED] |M0|=32B -> forged |M*|=64B (M*!=M0), exact 256-bit D_msg &amp; 206-bit X match
+[VERIFIED] |M0|=64B -> forged |M*|=64B (M*!=M0), exact 256-bit D_msg &amp; 206-bit X match
+
+ALL 650/650 DETERMINISTIC FORGERIES (lengths 0..64 B) PASSED IN 28.22 ms (43.4 us/forgery)!</code></pre>
+
+  <div class="foot">
+    Archived dual-hashed script &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/forge_blincs_r1_short.py">forge_blincs_r1_short.py</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/BLAKE3_LADDER_NOTES.md">BLAKE3_LADDER_NOTES.md</a> ·
+    <a href="slincs-blake3-stop.html">Next: Why I stopped at N=2 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

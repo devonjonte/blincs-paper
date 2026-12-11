@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I Stopped at N = 2 — BLINCS[BLAKE3f-r2]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-blake3-attack.html">&larr; N=1 Attack Algorithm</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/BLAKE3_LADDER_NOTES.md">Raw Notes</a>
+    </nav>
+  </div>
+
+  <h1>Why I Stopped at N = 2: BLINCS[BLAKE3f-r2]-short</h1>
+  <p class="dek">
+    Incrementing from 1 to 2 rounds adds Round&nbsp;1 (<code>C<sub>0</sub>..C<sub>3</sub></code>, <code>E<sub>0</sub>..E<sub>3</sub></code>),
+    reusing all 16 message words through <code>MSG_PERM</code>. After red-teaming all four attack surfaces of hardened
+    <code>BLINCS</code> (<code>rev 2026-12-10-r2</code>, 32-byte folded output everywhere, 3-call <code>H_msg</code>, 48&nbsp;B <code>PK</code>, <code>q<sub>s</sub> &le; 10<sup>9</sup></code>),
+    I found no genuine exponential deterministic forgery below 2<sup>128</sup>.
+  </p>
+
+  <div class="callout stop">
+    <strong>Core Takeaway:</strong> Hardened <code>BLINCS[BLAKE3f-r2]-short</code> reaches SLINCS-sufficiency at <strong>2 / 7 rounds (28.6%)</strong>,
+    strictly before collision resistance holds (HashSmash breaks 2-round BLAKE3 collisions in 2<sup>62.62</sup>).
+  </div>
+
+  <h2>Surface 1: Direct Algebraic &amp; SAT Inversion of <code>D_msg</code> (64 B &rarr; 256 b)</h2>
+  <ul>
+    <li><strong>Bijection destroyed:</strong> <code>MSG_PERM</code> injects every word <code>w<sub>0..15</sub></code> a second time in Round&nbsp;1, breaking Algorithm&nbsp;A<sub>1</sub>'s closed-form inversion immediately.</li>
+    <li><strong>Concrete SAT cliff:</strong> Direct <code>kissat</code> second-preimage solving jumps from <strong>0.03&nbsp;s for all 256 output bits at N=1</strong> to <strong>TIMEOUT (&gt;25&nbsp;s) even at 16 output bits</strong> (both <code>64 B &rarr; 16 b</code> and <code>32 B &rarr; 16 b</code>) at N=2.</li>
+    <li><strong>Literature baseline:</strong> Even the strongest published MITM preimage attacks on 2-round BLAKE-256 (256-bit digest) sit at ~2<sup>224</sup>–2<sup>241</sup>, far above 2<sup>128</sup>.</li>
+  </ul>
+
+  <h2>Surface 2: HashSmash 2-Round BLAKE3 Collision (2<sup>62.62</sup>) on <code>D_msg</code></h2>
+  <ul>
+    <li>HashSmash's <code>blake3-r2</code> attack (55&nbsp;B vs. 63&nbsp;B collision via <code>K<sub>2</sub></code> length cancellation and <code>C<sub>3</sub></code> output masking) requires pre-knowing the chaining value to tune the <code>Fact P</code> masking equations.</li>
+    <li>In <code>BLINCS</code>, the signer generates fresh salt <code>R</code> <em>after</em> receiving <code>M<sub>0</sub></code> and computes <code>K_msg = B3Xof<sub>32</sub>(P, R, 0x1&lt;&lt;54)</code>. Without knowing <code>K_msg</code> ahead of time, <code>Fact P</code> holds with probability ~2<sup>&minus;64</sup> and the remaining 128-bit residual with probability 2<sup>&minus;128</sup> (~2<sup>&minus;192</sup> per query).</li>
+  </ul>
+
+  <h2>Surface 3: Key-Only Universal Forgery on <code>0xB_top</code> (32 B &rarr; 128 b) &amp; <code>0x7</code>/<code>0xA</code> (64 B &rarr; 128 b)</h2>
+  <ul>
+    <li><strong>Exhaustive direct MITM search on 32 B (<code>w<sub>0..7</sub></code>):</strong> Testing all 2<sup>8</sup> word subsets across all three internal half-round boundaries (<code>HR = 1, 2, 3</code>) yields <strong>0 valid direct MITM pairs</strong>.</li>
+    <li><strong>Backward-from-<code>Z</code> MITM on 64 B (<code>w<sub>0..15</sub></code>):</strong> Although 1,139 word pairs decouple at <code>HR = 2</code> (for example <code>R = [4, 13]</code>, <code>B = [14, 15]</code> matching 9 state words = 288&nbsp;bits), stepping backward from <code>Z</code> requires fixing 256–384 unconstrained bits of <code>Z</code> (<code>free8</code>), costing 2<sup>256</sup>–2<sup>384</sup> extra guesses. Fixed <code>cv = P</code> on every single-block tree call also rules out pseudo-preimage conversion.</li>
+    <li><strong>Transparent note on trivial constant-factor early-abort / biclique:</strong> Fixing one valid fake Layer-2 subtree <code>L</code> (<code>w<sub>0..3</sub></code>) and <code>(w<sub>4</sub>, w<sub>5</sub>)</code> precomputes 3 column calls (<code>K<sub>0</sub>, K<sub>1</sub>, K<sub>2</sub></code>), and evaluating <code>E<sub>0</sub>, E<sub>2</sub></code> first early-aborts <code>E<sub>1</sub>, E<sub>3</sub></code> (2 calls), reducing brute force to <strong>(11/16) &times; 2<sup>128</sup> = 2<sup>127.46</sup></strong> compressions (and a 1-half-round biclique shaves at most ~0.3&nbsp;bits further to ~2<sup>127.2</sup>). Because the exact same early-abort gives (51/56) &times; 2<sup>128</sup> = 2<sup>127.87</sup> even on full 7-round <code>BLINCS</code>, this is brute-force constant-factor bookkeeping rather than a cryptanalytic break of <code>BLAKE3f-r2</code>.</li>
+  </ul>
+
+  <h2>Surface 4: Secret-Key Recovery on <code>0x4 FORS_PRF</code> / <code>0x8 WOTS_PRF</code> (<code>m = 0</code>, 32 B Folded)</h2>
+  <ul>
+    <li><strong>Critical architectural lesson:</strong> Against unhardened draft <code>r1</code> (64-byte unfolded XOF output), N=2 — and even N=2.5 — <em>was</em> broken (289&sigma; distinguisher at N=2 and ~2<sup>41</sup> PNB key recovery at N=2.5). Hardening <code>0x4</code>/<code>0x8</code> to 32-byte folded output <code>y[i] = Z[i] &oplus; Z[i+8]</code> in <code>2026-12-10-r2</code> directly eliminated this break.</li>
+    <li><strong>New 1.5-round discovery extinguished at N=2:</strong> Using Wall&eacute;n linear SAT, we found the exact minimum-weight 1-half-round folded mask <code>y[1][4] &oplus; y[4][29]</code> (<code>W = 6</code>; <code>W &le; 5</code> UNSAT) and discovered a <strong>26.31&sigma; (<code>cor = &minus;2<sup>&minus;6.28</sup></code>) 1.5-round <code>D &rarr; C &rarr; E</code> differential-linear distinguisher</strong> (<code>&Delta;S[8][31] &rarr; y[1][3] &oplus; y[4][28]</code>). However:
+      <ul>
+        <li>Adding <em>any</em> single-bit difference in <code>S[0]</code> (tested across all 32 bits <code>b = 0..31</code> at <code>N = 2<sup>22</sup></code>) completely extinguishes the signal (0 hits with <code>z &gt; 5</code>), and in <code>K<sub>0</sub></code> every pair <code>t<sub>lo</sub> &ne; t<sub>lo</sub>&prime;</code> unconditionally forces <code>&Delta;S[0] &ne; 0</code>.</li>
+        <li>Testing all 128 rotated 2-bit folded masks on full 2-round <code>0x4</code>/<code>0x8</code> at <code>N = 2<sup>28</sup></code> gives pure noise (<code>max z = 3.06</code>); even peeling all 64 bits of <code>K<sub>0</sub> = (v<sub>0</sub>, v<sub>4</sub>)</code> with zero-carry filtering gives pure noise (<code>max z = 3.04</code>).</li>
+        <li>Pure linear trails satisfy <code>W<sub>free</sub>(HR=4) &ge; 18</code> (<code>W &ge; 26</code> folded, needing &ge;2<sup>52</sup> data vs. <code>q<sub>s</sub> &le; 10<sup>9</sup></code>), and CBDP proves full algebraic degree saturation by <code>HR = 2</code> (0/256 balanced bits at <code>HR = 3</code>).</li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="foot">
+    Archived notes &amp; dual checksums:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/BLAKE3_LADDER_NOTES.md">BLAKE3_LADDER_NOTES.md</a> ·
+    <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a> ·
+    <a href="slincs-sha256-attacks.html">Compare SHA-256 Attacks (N=1..23) &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

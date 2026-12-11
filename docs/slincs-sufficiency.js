@@ -1,0 +1,278 @@
+(function () {
+  "use strict";
+
+  const DATA = {
+    blake3: {
+      full: 7,
+      unit: "rounds",
+      xTicks: [1, 2, 3, 4, 5, 6, 7],
+      slincs: {
+        time: [
+          { r: 1, y: 0, ram: "O(1) (<1 MiB)", tm: 0, status: "broken", name: "Algorithm A1 (exact closed-form bijection, 43 us)", href: "slincs-blake3-attack.html" },
+          { r: 2, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=2 (only trivial 2^127.46 early-abort; no sub-2^128 break)", href: "slincs-blake3-stop.html" }
+        ],
+        tm: [
+          { r: 1, y: 0, ram: "O(1) (<1 MiB)", tm: 0, status: "broken", name: "Algorithm A1 (exact closed-form bijection, 43 us)", href: "slincs-blake3-attack.html" },
+          { r: 2, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=2 (only trivial 2^127.46 early-abort; no sub-2^128 break)", href: "slincs-blake3-stop.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 1, y: 0, ram: "<1 MiB", tm: 0, status: "cr", name: "1-round BLAKE3 collision (HashSmash blake3-r1, O(1))", href: "https://www.yukon.org/hashsmash" },
+          { r: 2, y: 62.62, ram: "<1 MiB", tm: 62.62, status: "cr", name: "2-round BLAKE3 collision (HashSmash blake3-r2, 55B vs 63B K2 cancel)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" },
+          { r: 3, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "3-round BLAKE3 collision wall (drat-trim w<=40 UNSAT, blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
+        ],
+        tm: [
+          { r: 1, y: 0, ram: "<1 MiB", tm: 0, status: "cr", name: "1-round BLAKE3 collision (HashSmash blake3-r1, O(1))", href: "https://www.yukon.org/hashsmash" },
+          { r: 2, y: 62.62, ram: "<1 MiB", tm: 62.62, status: "cr", name: "2-round BLAKE3 collision (HashSmash blake3-r2, 55B vs 63B K2 cancel)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" },
+          { r: 3, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "3-round BLAKE3 collision wall (drat-trim w<=40 UNSAT, blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
+        ]
+      }
+    },
+    sha256: {
+      full: 64,
+      unit: "steps",
+      xTicks: [1, 16, 23, 32, 39, 48, 64],
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,   status: "broken", name: "S1..8: unread W[15] flip (0 compressions)", href: "slincs-sha256-attacks.html#s1-16" },
+          { r: 16, y: 0,   ram: "O(1)",      tm: 0,   status: "broken", name: "S9..16: exact O(1) 8-step bridge (<20 us)", href: "slincs-sha256-attacks.html#s1-16" },
+          { r: 17, y: 10,  ram: "O(1)",      tm: 10,  status: "broken", name: "S17: bridge [2..9] + W[1]-s0(W[1])=K (13.5 ms live)", href: "slincs-sha256-attacks.html#s17" },
+          { r: 18, y: 32,  ram: "O(1)",      tm: 32,  status: "broken", name: "S18: bridge [3..10] + O(1) W[17] solver (2^32)", href: "slincs-sha256-attacks.html#s18" },
+          { r: 19, y: 49,  ram: "2^48 tbl",  tm: 64,  status: "broken", name: "S19: 64-bit Bridge-MITM (2^49 time; 2^64 in O(1) RAM)", href: "slincs-sha256-attacks.html#s19" },
+          { r: 20, y: 65,  ram: "2^64 tbl",  tm: 96,  status: "broken", name: "S20: Double-Bridge m=4 (2^65 time; 2^96 in O(1) RAM)", href: "slincs-sha256-attacks.html#s20-23" },
+          { r: 21, y: 81,  ram: "2^80 tbl",  tm: 128, status: "broken", name: "S21: Double-Bridge m=4 (2^81 time, 2^80 RAM)", href: "slincs-sha256-attacks.html#s20-23" },
+          { r: 22, y: 97,  ram: "2^96 tbl",  tm: 128, status: "broken", name: "S22: Double-Bridge m=5 (2^97 time, 2^96 RAM)", href: "slincs-sha256-attacks.html#s20-23" },
+          { r: 23, y: 113, ram: "2^112 tbl", tm: 128, status: "broken", name: "S23: Double-Bridge m=5 (2^113 time, 2^112 RAM)", href: "slincs-sha256-attacks.html#s20-23" },
+          { r: 24, y: 128, ram: "N/A",       tm: 128, status: "stopped", name: "STOPPED at N=24: hits exact sqrt(2^256)=2^128 wall", href: "slincs-sha256-stop.html" }
+        ],
+        tm: [
+          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "S1..8: unread W[15] flip (O(1) RAM)", href: "slincs-sha256-attacks.html#s1-16" },
+          { r: 16, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "S9..16: exact 8-step bridge (O(1) RAM)", href: "slincs-sha256-attacks.html#s1-16" },
+          { r: 17, y: 10,  ram: "O(1)", tm: 10,  status: "broken", name: "S17: bridge [2..9] + W[1]-s0(W[1])=K (O(1) RAM)", href: "slincs-sha256-attacks.html#s17" },
+          { r: 18, y: 32,  ram: "O(1)", tm: 32,  status: "broken", name: "S18: 2^32 time in O(1) RAM", href: "slincs-sha256-attacks.html#s18" },
+          { r: 19, y: 64,  ram: "O(1)", tm: 64,  status: "broken", name: "S18-style O(1) RAM check of W[16],W[18] (2^64 T*M')", href: "slincs-sha256-attacks.html#s18" },
+          { r: 20, y: 96,  ram: "O(1)", tm: 96,  status: "broken", name: "S18-style O(1) RAM check of W[16],W[18],W[19] (2^96 T*M')", href: "slincs-sha256-attacks.html#s18" },
+          { r: 21, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=21 under HashSmash T*M' scalar (2^128 in O(1) RAM)", href: "slincs-sha256-stop.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 24, y: 12,    ram: "<1 MiB",   tm: 12,    status: "cr", name: "24-step SHA-256 collision (Sanadhya-Sarkar 2008, practical)", href: "https://www.yukon.org/hashsmash" },
+          { r: 31, y: 31.61, ram: "32 GiB",   tm: 46.51, status: "cr", name: "31-step SHA-256 collision (HashSmash sha256-r31: 2^31.61)", href: "https://www.yukon.org/hashsmash" },
+          { r: 32, y: 39.96, ram: "256 GiB",  tm: 57.96, status: "cr", name: "32-step SHA-256 collision (HashSmash sha256-r32: 2^39.96)", href: "https://www.yukon.org/hashsmash" },
+          { r: 37, y: 56.29, ram: "1 MiB",    tm: 56.29, status: "cr", name: "37-step SHA-256 collision (HashSmash sha256-r37: 2^56.29)", href: "https://www.yukon.org/hashsmash" },
+          { r: 38, y: 54.80, ram: "7.4 GiB",  tm: 61.97, status: "cr", name: "38-step real collision (Goldzweig ePrint 2026/2913: 2^54.8; HashSmash 1 MiB: 2^61.97)", href: "https://github.com/devonjonte/bench-hashes/issues/5" },
+          { r: 39, y: 85.33, ram: "1 MiB",    tm: 85.33, status: "cr", name: "39-step SHA-256 collision (HashSmash sha256-r39: 2^85.33; Porechna et al.)", href: "https://github.com/devonjonte/bench-hashes/issues/4" },
+          { r: 40, y: 128,   ram: "Unbroken", tm: 128,   status: "cr-wall", name: "40-step SHA-256 collision wall (Lean 4 + 2^40 DP + drat-trim, blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
+        ],
+        tm: [
+          { r: 24, y: 12,    ram: "<1 MiB",   tm: 12,    status: "cr", name: "24-step SHA-256 collision (practical)", href: "https://www.yukon.org/hashsmash" },
+          { r: 31, y: 46.51, ram: "32 GiB",   tm: 46.51, status: "cr", name: "31-step SHA-256 collision (HashSmash T*M' = 46.51)", href: "https://www.yukon.org/hashsmash" },
+          { r: 37, y: 56.29, ram: "1 MiB",    tm: 56.29, status: "cr", name: "37-step SHA-256 collision (HashSmash T*M' = 56.29)", href: "https://www.yukon.org/hashsmash" },
+          { r: 38, y: 61.97, ram: "1.0 MiB",  tm: 61.97, status: "cr", name: "38-step SHA-256 collision (HashSmash T*M' = 61.97)", href: "https://github.com/devonjonte/bench-hashes/issues/5" },
+          { r: 39, y: 85.33, ram: "1 MiB",    tm: 85.33, status: "cr", name: "39-step SHA-256 collision (HashSmash T*M' = 85.33)", href: "https://github.com/devonjonte/bench-hashes/issues/4" },
+          { r: 40, y: 128,   ram: "Unbroken", tm: 128,   status: "cr-wall", name: "40-step SHA-256 collision wall (blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
+        ]
+      }
+    }
+  };
+
+  const NS = "http://www.w3.org/2000/svg";
+  const tip = document.getElementById("tooltip");
+
+  function el(tag, attrs, text) {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function showTip(evt, pt, cfg, mode) {
+    const pct = ((pt.r / cfg.full) * 100).toFixed(1);
+    const metricLabel = mode === "time" ? "Time log₂(T)" : "HashSmash log₂(T × M′)";
+    const costStr = pt.y >= 128 ? "≥ 128 (target ceiling)" : pt.y.toFixed(pt.y % 1 === 0 ? 0 : 2);
+    tip.innerHTML =
+      `<strong>${pt.r} / ${cfg.full} ${cfg.unit} (${pct}%)</strong><br>` +
+      `${metricLabel}: <strong>${costStr}</strong> · RAM: ${pt.ram}<br>` +
+      `${pt.name}<br><span style="color:#93c5fd">Click to open details</span>`;
+    tip.style.display = "block";
+    moveTip(evt);
+  }
+  function moveTip(evt) {
+    const x = Math.min(window.innerWidth - 320, evt.clientX + 14);
+    const y = Math.max(10, evt.clientY - 12);
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  function renderChart(svgId, key, mode) {
+    const svg = document.getElementById(svgId);
+    svg.innerHTML = "";
+    const cfg = DATA[key];
+    const W = 560, H = 350;
+    const pad = { l: 54, r: 22, t: 22, b: 48 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+    const yMax = 144;
+    const xOf = (r) => pad.l + ((r - 0.5) / cfg.full) * pw;
+    const yOf = (v) => pad.t + ph * (1 - v / yMax);
+
+    const bands = [
+      [0, 64, "#ff6565", 0.055],
+      [64, 96, "#f38d7d", 0.055],
+      [96, 120, "#efb46e", 0.06],
+      [120, 144, "#8dd3ac", 0.08]
+    ];
+    for (const [y0, y1, col, op] of bands) {
+      svg.appendChild(el("rect", { x: pad.l, y: yOf(y1), width: pw, height: yOf(y0) - yOf(y1), fill: col, opacity: op }));
+    }
+
+    const slPts = cfg.slincs[mode];
+    const crPts = cfg.cr[mode];
+    const stopR = slPts[slPts.length - 1].r;
+    const crBroken = crPts.filter((p) => p.status === "cr");
+    const lastCrR = crBroken[crBroken.length - 1].r;
+    if (lastCrR >= stopR) {
+      const gx1 = xOf(stopR), gx2 = xOf(lastCrR + (key === "blake3" ? 0.35 : 0));
+      svg.appendChild(el("rect", {
+        x: gx1, y: yOf(128), width: Math.max(8, gx2 - gx1), height: yOf(0) - yOf(128),
+        fill: "#0f766e", opacity: 0.07
+      }));
+      if (key === "sha256") {
+        svg.appendChild(el("text", {
+          x: (gx1 + gx2) / 2, y: yOf(115), "text-anchor": "middle", class: "chart-ann", fill: "#0f766e"
+        }, `SLINCS safe while CR falls (+${lastCrR - stopR + 1} steps)`));
+      }
+    }
+
+    for (const yv of [0, 32, 64, 96, 128]) {
+      const yy = yOf(yv);
+      svg.appendChild(el("line", {
+        x1: pad.l, x2: W - pad.r, y1: yy, y2: yy,
+        stroke: yv === 128 ? "#111827" : "#9ca3af",
+        "stroke-opacity": yv === 128 ? 0.55 : 0.28,
+        "stroke-dasharray": yv === 128 ? "5 4" : "none"
+      }));
+      svg.appendChild(el("text", { x: pad.l - 8, y: yy + 4, "text-anchor": "end", class: "chart-tick" }, yv));
+    }
+    svg.appendChild(el("text", {
+      x: W - pad.r - 4, y: yOf(128) - 6, "text-anchor": "end", class: "chart-ann", fill: "#111827"
+    }, "2¹²⁸ target security level"));
+
+    for (const rv of cfg.xTicks) {
+      const xx = xOf(rv);
+      svg.appendChild(el("line", { x1: xx, x2: xx, y1: yOf(0), y2: yOf(0) + 5, stroke: "#6b7280" }));
+      svg.appendChild(el("text", { x: xx, y: yOf(0) + 19, "text-anchor": "middle", class: "chart-tick" }, rv));
+    }
+    const xFull = xOf(cfg.full);
+    svg.appendChild(el("line", { x1: xFull, x2: xFull, y1: pad.t, y2: yOf(0), stroke: "#6b7280", "stroke-dasharray": "3 4", "stroke-opacity": 0.45 }));
+
+    svg.appendChild(el("line", { x1: pad.l, x2: pad.l, y1: pad.t, y2: yOf(0), stroke: "#4b5563" }));
+    svg.appendChild(el("line", { x1: pad.l, x2: W - pad.r, y1: yOf(0), y2: yOf(0), stroke: "#4b5563" }));
+    svg.appendChild(el("text", {
+      transform: `translate(15 ${pad.t + ph / 2}) rotate(-90)`,
+      "text-anchor": "middle", class: "chart-label"
+    }, mode === "time" ? "log₂(T) compressions" : "log₂(T × M′)  [M′ ≥ 1 MiB]"));
+    svg.appendChild(el("text", {
+      x: pad.l + pw / 2, y: H - 8, "text-anchor": "middle", class: "chart-label"
+    }, `${cfg.unit} attacked → (full = ${cfg.full})`));
+
+    const crPath = crPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
+    svg.appendChild(el("path", { d: crPath, fill: "none", stroke: "#c2410c", "stroke-width": 2.2, "stroke-dasharray": "6 4" }));
+
+    const slPath = slPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
+    svg.appendChild(el("path", { d: slPath, fill: "none", stroke: "#0f766e", "stroke-width": 2.8 }));
+
+    for (const p of crPts) {
+      const cx = xOf(p.r), cy = yOf(p.y);
+      const node = p.status === "cr-wall"
+        ? el("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 1.5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2, class: "pt-click" })
+        : el("circle", { cx, cy, r: 5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2.2, class: "pt-click" });
+      node.addEventListener("mouseenter", (e) => showTip(e, p, cfg, mode));
+      node.addEventListener("mousemove", moveTip);
+      node.addEventListener("mouseleave", hideTip);
+      node.addEventListener("click", () => { window.location.href = p.href; });
+      svg.appendChild(node);
+    }
+
+    for (const p of slPts) {
+      const cx = xOf(p.r), cy = yOf(p.y);
+      const node = p.status === "stopped"
+        ? el("rect", { x: cx - 6, y: cy - 6, width: 12, height: 12, rx: 2, fill: "#1e3a8a", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })
+        : el("circle", { cx, cy, r: 5.5, fill: "#0f766e", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" });
+      node.addEventListener("mouseenter", (e) => showTip(e, p, cfg, mode));
+      node.addEventListener("mousemove", moveTip);
+      node.addEventListener("mouseleave", hideTip);
+      node.addEventListener("click", () => { window.location.href = p.href; });
+      svg.appendChild(node);
+    }
+
+    const stopPt = slPts[slPts.length - 1];
+    svg.appendChild(el("text", {
+      x: xOf(stopPt.r) + 9, y: yOf(128) + 15, class: "chart-ann", fill: "#1e3a8a"
+    }, `STOP N=${stopPt.r}`));
+    if (key === "blake3") {
+      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
+      svg.appendChild(el("text", { x: xOf(3) + 9, y: yOf(128) - 18, class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
+    } else {
+      svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
+      svg.appendChild(el("text", { x: xOf(40) + 8, y: yOf(128) - 18, class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
+    }
+  }
+
+  function renderTable() {
+    const rows = [
+      ["BLAKE3", "SLINCS-short", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "Algorithm A1 (closed-form bijection, 43 us)", "slincs-blake3-attack.html"],
+      ["BLAKE3", "SLINCS-short", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=2 (hardened 2026-12-10-r2)", "slincs-blake3-stop.html"],
+      ["BLAKE3", "Collision (CR)", "2 / 7", "28.6%", "62.62", "< 1 MiB", "62.62", "cr", "HashSmash blake3-r2 (K2 length cancellation)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["BLAKE3", "Collision (CR)", "3 / 7", "42.9%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (drat-trim w≤40 UNSAT, blincs-paper#123)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["SHA-256", "SLINCS-short", "1–16 / 64", "25.0%", "0", "O(1)", "0", "broken", "S1–S16: unread W[15] & exact 8-step bridge (<20 us)", "slincs-sha256-attacks.html#s1-16"],
+      ["SHA-256", "SLINCS-short", "17 / 64", "26.6%", "10", "O(1)", "10", "broken", "S17: bridge [2..9] + W[1]-s0(W[1])=K (13.5 ms live)", "slincs-sha256-attacks.html#s17"],
+      ["SHA-256", "SLINCS-short", "18 / 64", "28.1%", "32", "O(1)", "32", "broken", "S18: bridge [3..10] + O(1) W[17] solver", "slincs-sha256-attacks.html#s18"],
+      ["SHA-256", "SLINCS-short", "19 / 64", "29.7%", "49", "2^48 entries", "64 (O(1) RAM)", "broken", "S19: 64-bit Bridge-MITM [3..10]", "slincs-sha256-attacks.html#s19"],
+      ["SHA-256", "SLINCS-short", "20 / 64", "31.3%", "65", "2^64 entries", "96 (O(1) RAM)", "broken", "S20: Double-Bridge Complete Separation (m=4)", "slincs-sha256-attacks.html#s20-23"],
+      ["SHA-256", "SLINCS-short", "21 / 64", "32.8%", "81", "2^80 entries", "≥ 128", "broken", "S21: Double-Bridge Complete Separation (m=4)", "slincs-sha256-attacks.html#s20-23"],
+      ["SHA-256", "SLINCS-short", "22 / 64", "34.4%", "97", "2^96 entries", "≥ 128", "broken", "S22: Double-Bridge Complete Separation (m=5)", "slincs-sha256-attacks.html#s20-23"],
+      ["SHA-256", "SLINCS-short", "23 / 64", "35.9%", "113", "2^112 entries", "≥ 128", "broken", "S23: Double-Bridge Complete Separation (m=5)", "slincs-sha256-attacks.html#s20-23"],
+      ["SHA-256", "SLINCS-short", "24 / 64", "37.5%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=24 (2^128 square-root wall)", "slincs-sha256-stop.html"],
+      ["SHA-256", "Collision (CR)", "37 / 64", "57.8%", "56.29", "1 MiB", "56.29", "cr", "HashSmash sha256-r37 frontier", "https://www.yukon.org/hashsmash"],
+      ["SHA-256", "Collision (CR)", "38 / 64", "59.4%", "54.80 / 61.93", "7.4 GiB / 1 MiB", "61.97", "cr", "Goldzweig real 53 GPU-h / HashSmash 1 MiB", "https://github.com/devonjonte/bench-hashes/issues/5"],
+      ["SHA-256", "Collision (CR)", "39 / 64", "60.9%", "85.33", "1 MiB", "85.33", "cr", "HashSmash sha256-r39 / Porechna et al.", "https://github.com/devonjonte/bench-hashes/issues/4"],
+      ["SHA-256", "Collision (CR)", "40 / 64", "62.5%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (Lean 4 + 2^40 DP + drat-trim, blincs-paper#123)", "https://github.com/servil-software-factory/blincs-paper/issues/123"]
+    ];
+    const tb = document.querySelector("#ledger-table tbody");
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      const badgeCls = r[7] === "broken" ? "badge-broken" : r[7] === "stopped" ? "badge-stopped" : "badge-cr";
+      const badgeTxt = r[7] === "broken" ? "Broken" : r[7] === "stopped" ? "Wall" : "CR Broken";
+      tr.innerHTML =
+        `<td><strong>${r[0]}</strong></td>` +
+        `<td>${r[1]}</td>` +
+        `<td class="num">${r[2]}</td>` +
+        `<td class="num">${r[3]}</td>` +
+        `<td class="num">${r[4]}</td>` +
+        `<td class="num">${r[5]}</td>` +
+        `<td class="num">${r[6]}</td>` +
+        `<td><span class="badge ${badgeCls}">${badgeTxt}</span> <a href="${r[9]}">${r[8]}</a></td>`;
+      tb.appendChild(tr);
+    }
+  }
+
+  function updateAll(mode) {
+    document.getElementById("btn-time").classList.toggle("active", mode === "time");
+    document.getElementById("btn-time").setAttribute("aria-pressed", String(mode === "time"));
+    document.getElementById("btn-tm").classList.toggle("active", mode === "tm");
+    document.getElementById("btn-tm").setAttribute("aria-pressed", String(mode === "tm"));
+    document.getElementById("s256-meta").textContent =
+      mode === "time" ? "SLINCS stops at 24/64 · CR broken at 39/64" : "SLINCS stops at 21/64 (T×M′) · CR broken at 39/64";
+    renderChart("svg-blake3", "blake3", mode);
+    renderChart("svg-sha256", "sha256", mode);
+  }
+
+  document.getElementById("btn-time").addEventListener("click", () => updateAll("time"));
+  document.getElementById("btn-tm").addEventListener("click", () => updateAll("tm"));
+  renderTable();
+  updateAll("time");
+})();
