@@ -67,23 +67,17 @@
     chacha: {
       full: 20,
       unit: "rounds",
-      xTicks: [1, 4, 6, 10, 15, 20],
+      xTicks: [1, 2, 3, 6, 10, 15, 20],
       slincs: {
         time: [
-          { r: 1, y: 0,    ram: "O(1)", tm: 0,    status: "broken", name: "C1..2: O(1) QR inversion (1 double-round)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 8,    ram: "O(1)", tm: 8,    status: "broken", name: "C3: live 101.9-sigma DL (folded collapses to 3.78-sigma noise!)", href: "slincs-chacha-attacks.html" },
-          { r: 4, y: 23.7, ram: "O(1)", tm: 23.7, status: "broken", name: "C4: live 139.7-sigma PNB (244/256 PNBs -> 2^23.7)", href: "slincs-chacha-attacks.html" },
-          { r: 5, y: 49.0, ram: "O(1)", tm: 49.0, status: "broken", name: "C5: live 16-62 sigma PNB (225/256 PNBs -> 2^49.0)", href: "slincs-chacha-attacks.html" },
-          { r: 6, y: 77.4, ram: "O(1)", tm: 77.4, status: "broken", name: "C6: 3.5r multi-bit DL + PNB (Beierle-Leander-Todo CRYPTO 2020: 2^77.4)", href: "slincs-chacha-attacks.html" },
-          { r: 7, y: 128,  ram: "N/A",  tm: 128,  status: "stopped", name: "STOPPED at N=7: PNB collapse (world record 2^207-2^221 >> 2^128)", href: "slincs-chacha-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C1: O(1) quarter-round inversion", href: "slincs-chacha-attacks.html" },
+          { r: 2, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C2: O(1) 1-double-round inversion (32 B folded live |z|=2041.6)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (32 B folded SLINCS-2026-12-10-r2: 26.7σ dist at N=3, noise at N=4; note unhardened 64 B unfolded breaks 6/20 at 2^77.4!)", href: "slincs-chacha-stop.html" }
         ],
         tm: [
-          { r: 1, y: 0,    ram: "O(1)", tm: 0,    status: "broken", name: "C1..2: O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 8,    ram: "O(1)", tm: 8,    status: "broken", name: "C3: O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 4, y: 23.7, ram: "O(1)", tm: 23.7, status: "broken", name: "C4: 2^23.7 O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 5, y: 49.0, ram: "O(1)", tm: 49.0, status: "broken", name: "C5: 2^49.0 O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 6, y: 77.4, ram: "O(1)", tm: 77.4, status: "broken", name: "C6: 2^77.4 O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 7, y: 128,  ram: "N/A",  tm: 128,  status: "stopped", name: "STOPPED at N=7", href: "slincs-chacha-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C1: O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 2, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C2: O(1) RAM (32 B folded)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (normative 32 B folded ChaCha)", href: "slincs-chacha-stop.html" }
         ]
       },
       cr: {
@@ -121,11 +115,13 @@
       },
       cr: {
         time: [
+          { r: 4, y: 8,   ram: "<1 MiB",  tm: 8,   status: "cr", name: "4-round MMO-AES-256 Rebound collision (Mendel et al. FSE 2009: practical)", href: "slincs-aes256-stop.html" },
           { r: 5, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "5-round MMO-AES-256 Rebound collision", href: "slincs-aes256-stop.html" },
           { r: 6, y: 56,  ram: "32 MiB",  tm: 61,  status: "cr", name: "6-round MMO-AES-256 real-IV Rebound collision (Gilbert-Peyrin FSE 2010: 2^56)", href: "slincs-aes256-stop.html" },
           { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round real-IV MMO-AES-256 collision wall", href: "slincs-aes256-stop.html" }
         ],
         tm: [
+          { r: 4, y: 8,   ram: "<1 MiB",  tm: 8,   status: "cr", name: "4-round MMO-AES-256 collision (practical)", href: "slincs-aes256-stop.html" },
           { r: 5, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "5-round MMO-AES-256 collision", href: "slincs-aes256-stop.html" },
           { r: 6, y: 61,  ram: "32 MiB",  tm: 61,  status: "cr", name: "6-round MMO-AES-256 Rebound collision (2^61 T*M')", href: "slincs-aes256-stop.html" },
           { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round real-IV collision wall", href: "slincs-aes256-stop.html" }
@@ -185,11 +181,13 @@
       },
       cr: {
         time: [
+          { r: 4, y: 8,   ram: "<1 MiB",  tm: 8,   status: "cr", name: "4-round MMO-AES-128 Rebound collision (Mendel et al. FSE 2009: practical)", href: "slincs-aes-stop.html" },
           { r: 5, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "5-round MMO-AES-128 Rebound collision (Mendel et al. FSE 2009)", href: "slincs-aes-stop.html" },
           { r: 6, y: 56,  ram: "32 MiB",  tm: 61,  status: "cr", name: "6-round MMO-AES-128 real-IV Rebound collision (Gilbert-Peyrin FSE 2010: 2^56)", href: "slincs-aes-stop.html" },
           { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round real-IV MMO-AES-128 collision wall (semi-free-start at r=7)", href: "slincs-aes-stop.html" }
         ],
         tm: [
+          { r: 4, y: 8,   ram: "<1 MiB",  tm: 8,   status: "cr", name: "4-round MMO-AES-128 collision (practical)", href: "slincs-aes-stop.html" },
           { r: 5, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "5-round MMO-AES-128 collision", href: "slincs-aes-stop.html" },
           { r: 6, y: 61,  ram: "32 MiB",  tm: 61,  status: "cr", name: "6-round MMO-AES-128 Rebound collision (2^56 * 32 MiB = 2^61)", href: "slincs-aes-stop.html" },
           { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round real-IV collision wall", href: "slincs-aes-stop.html" }
@@ -524,7 +522,7 @@
       svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
     } else if (key === "chacha") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (~104)"));
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#0f766e" }, "PNB r=6 (77.4)"));
+      svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
     } else if (key === "aes256") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(56) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (56)"));
       svg.appendChild(el("text", { x: xOf(6) - 8, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#0f766e" }, "r=6 (120)"));
@@ -561,9 +559,8 @@
       ["SHA-3", "Collision (CR)", "5 / 24", "20.8%", "46", "< 1 MiB", "46", "cr", "Qiao-Song-Liu-Guo (EUROCRYPT 2017)", "https://www.yukon.org/hashsmash"],
       ["SHA-3", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "HashSmash sha3-256-r6 (8fdd5183, 4cp_A4 + H_2=145.85b)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["SHA-3", "Collision (CR)", "7 / 24", "29.2%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (blincs-paper#123 companion audit)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
-      ["ChaCha", "SLINCS-short", "1–5 / 20", "25.0%", "0–49.0", "O(1)", "0–49.0", "broken", "C1–C5: QR inv + live PNB (N=4: 139.7σ, N=5: 62.6σ; folded stops N=3!)", "slincs-chacha-attacks.html"],
-      ["ChaCha", "SLINCS-short", "6 / 20", "30.0%", "77.4", "O(1)", "77.4", "broken", "C6: 3.5r multi-bit DL + PNB (Beierle-Leander-Todo CRYPTO 2020)", "slincs-chacha-attacks.html"],
-      ["ChaCha", "SLINCS-short", "7 / 20", "35.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=7 (PNB collapse; world record 2^207-2^221)", "slincs-chacha-stop.html"],
+      ["ChaCha (32 B folded)", "SLINCS-short", "1–2 / 20", "10.0%", "0", "O(1)", "0", "broken", "C1–C2: 1-double-round inversion (unhardened 64 B r1: 6/20 at 2^77.4)", "slincs-chacha-attacks.html"],
+      ["ChaCha (32 B folded)", "SLINCS-short", "3 / 20", "15.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=3 (32 B fold kills PNB; 26.7σ dist at N=3, noise at N=4)", "slincs-chacha-stop.html"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "Reduced-round ChaCha rebound collision baseline", "slincs-chacha-stop.html"],
       ["MMO-AES-256", "SLINCS-short", "1–5 / 14", "35.7%", "0–42", "O(1)", "0–42", "broken", "A256_1–5: 4r live 256/256b (233 ms) + 5r Square (2^42 O(1))", "slincs-aes256-attacks.html"],
       ["MMO-AES-256", "SLINCS-short", "6 / 14", "42.9%", "120", "< 1 KiB", "120", "broken", "A256_6 (Pass-2 Advance!): D_msg ShiftRows^2 MITM (100/100 live)", "slincs-aes256-attacks.html"],

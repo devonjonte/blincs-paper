@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deterministic Attack Algorithms C1–C6 — SLINCS[ChaChaf-rN]-short</title>
+<title>ChaCha (32 B Folded N=1..2 + Unfolded r1 Caveat N=1..6) — SLINCS-Sufficiency</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -11,35 +11,42 @@
   <div class="topbar">
     <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
     <nav class="nav-links">
-      <a href="slincs-chacha-stop.html">Why I Stopped at N=7 &rarr;</a>
-      <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_chacha_clean.cpp">C++ PNB Verifier</a>
+      <a href="slincs-chacha-stop.html">Why I Stopped at N=3 (Folded) &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/3a99a007a/2026-12-11-slincs-sufficiency-ladder/audit_chacha_folded.cpp">Folded Audit C++</a>
     </nav>
   </div>
 
-  <h1>Deterministic Attack Algorithms C<sub>1</sub>–C<sub>6</sub>: SLINCS[ChaChaf-rN]-short</h1>
+  <h1>Normative 32-Byte Folded ChaCha (N = 1..2 / 20) &amp; Unfolded <code>r1</code> PNB Caveat (N = 1..6 / 20)</h1>
   <p class="dek">
-    <strong>Result:</strong> Instantiating <code>SLINCS</code> with standard unfolded RFC&nbsp;8439 <code>ChaCha-rN</code>
-    (20 full single rounds = 10 double-rounds, 512-bit block output <code>Z = x<sub>N</sub> + x<sub>0</sub></code>)
-    exposes <code>0x8 WOTS_PRF</code> directly to differential-linear + Probabilistic Neutral Bit (PNB) key recovery through
-    <strong>N = 6 / 20 single rounds (30.0%)</strong> in O(1) RAM:
-    live verified at <code>z = 101.9&sigma;</code> (N=3), <code>z = 139.7&sigma;</code> (N=4, 2<sup>23.7</sup>),
-    <code>z = 16.0&sigma;–62.6&sigma;</code> (N=5, 2<sup>49.0</sup>), and 2<sup>77.4</sup> at N=6 (Beierle–Leander–Todo CRYPTO&nbsp;2020).
+    <strong>Result (Aligned to Normative <code>SLINCS-2026-12-10-r2</code>):</strong>
+    Under normative <strong>32-byte folded output</strong> (<code>y[i] = Z[i] &oplus; Z[i+8]</code>, identical to <code>BLINCS 2026-12-10-r2</code> on <code>BLAKE3</code>),
+    deterministic forgery breaks only <strong>N = 1..2 / 20 single rounds (10.0% = 1 double-round, O(1))</strong> and stops at <strong>N = 3 / 20 (15.0%)</strong> —
+    strictly below <code>ChaCha</code>'s 6/20 (30.0%) collision frontier!
+    If an unhardened <strong>64-byte unfolded output</strong> (<code>r1</code>-style) is exposed instead, PNB key recovery breaks through
+    <strong>N = 6 / 20 (30.0%)</strong> in <strong>2<sup>77.4</sup></strong> — the exact twin of unhardened 64-byte <code>BLAKE3 r1</code> breaking 2.5/7 &gt; 2/7 CR.
   </p>
+
+  <div class="callout stop">
+    <strong>Consistency Audit Correction (2026-12-12, prompted by Zooko; +~8k tokens, +~3&nbsp;min):</strong>
+    Our earlier chart plotted <em>unfolded 64-byte</em> <code>ChaCha</code> (breaking 6/20 at 2<sup>77.4</sup>, creating an inversion below ~2<sup>104</sup> CR)
+    beside <em>32-byte folded</em> <code>BLAKE3</code>. Aligning <code>ChaCha</code> to <code>SLINCS-2026-12-10-r2</code>'s normative 32-byte folding
+    eliminates the inversion cleanly (<code>2/20 = 10.0%</code>, stop N=3; live <code>audit_chacha_folded.cpp</code> &amp; <code>audit_chacha_n3_keyrec.cpp</code>).
+  </div>
 
   <div class="callout">
     <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
-    ~24k generated tokens (reasoning + C++ + tool calls) and ~6&nbsp;minutes wall-clock time (00:50–00:56&nbsp;UTC,
-    including live <code>x86-workhorse</code> C++ differential-linear &amp; PNB scans across N=3..7).
+    ~24k tokens (~6&nbsp;min, unfolded PNB N=3..7) + ~8k tokens (~3&nbsp;min, live 32-byte folded N=2..4 audit at N=2<sup>22</sup>&ndash;2<sup>26</sup>).
   </div>
 
-  <div class="callout stop">
-    <strong>Architectural Contrast — Hardening with 32-Byte Folding (like <code>BLINCS 2026-12-10-r2</code>):</strong>
-    Folding <code>ChaCha</code>'s 512-bit output down to 32&nbsp;bytes (<code>y[i] = Z[i] &oplus; Z[i+8]</code>) destroys PNB backward peeling
-    and reduces even <code>N = 3</code> single-bit differential-linear bias from <strong>101.93&sigma;</strong> down to <strong>3.78&sigma; (noise)</strong> —
-    collapsing <code>ChaCha</code>'s SLINCS break from <strong>6 / 20 (30.0%)</strong> all the way down to <strong>2 / 20 (10.0%)</strong>, matching <code>BLAKE3</code>!
-  </div>
+  <h2>1. Normative 32-Byte Folded <code>SLINCS[ChaCha-rN]-short</code> (N = 1..2 / 20 = 10.0%, Stop N = 3)</h2>
+  <p>
+    At N=1..2 (1 double-round), closed-form quarter-round inversion breaks <code>ChaCha</code> in O(1) (live <code>|z| = 2041.56, cor = &minus;0.997</code>).
+    At N=3 (1.5 double-rounds), a real <strong>26.73&sigma;</strong> distinguisher survives (<code>t<sub>0</sub>[14] &rarr; y[2][1]</code>, <code>cor = +3.26&times;10<sup>&minus;3</sup></code>
+    at N=2<sup>26</sup>), but 32-byte folding destroys backward PNB peeling (<code>|F(y)| &ge; 2<sup>256</sup></code>) and leaves 128 key bits untouched by Round&nbsp;0;
+    by N=4 (2.0 double-rounds, exact twin of <code>BLAKE3</code> N=2), even single-bit DL hits pure noise (<code>max |z| = 4.65</code> w/FF, <code>3.92</code> noFF).
+  </p>
 
-  <h2>Step-by-Step Deterministic Algorithms (Unfolded RFC 8439 <code>ChaCha-rN</code>)</h2>
+  <h2>2. Unhardened 64-Byte Unfolded <code>r1</code> Caveat (N = 1..6 / 20, Live-Verified PNB)</h2>
   <ol>
     <li><strong>N = 1..2 (C<sub>1..2</sub> — O(1), &lt;20 &mu;s):</strong> Exact closed-form quarter-round inversion on <code>D_msg</code> / <code>0x8</code> (1 double-round).</li>
     <li><strong>N = 3 (C<sub>3</sub> — O(1), live <code>z = 101.93&sigma;</code>):</strong> Single-bit differential-linear trail

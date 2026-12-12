@@ -47,32 +47,33 @@
     <code>MMO-AES-128</code> (<strong>5/10 &rarr; 6/10</strong>, 2<sup>120</sup>),
     <code>MMO-AES-256</code> (<strong>5/14 &rarr; 6/14</strong>, 2<sup>120</sup>), and
     <code>MD5</code> <code>-short</code> (<strong>43/64 &rarr; 46/64</strong>, 2<sup>96</sup>).
-    <strong>Ascon correction:</strong> Our first draft mistakenly keyed <code>Ascon</code> with 128-bit <code>Ascon-128 PRF</code>
-    (where N=3,4 really do break live 128/128b and N=5 breaks in 2<sup>109</sup>) instead of SLINCS's normative <strong>256-bit <code>sk_seed</code></strong>;
-    under normative 256-bit <code>Ascon-Hash256</code>, <code>0x8</code> leaks only 36&ndash;57/320 bits (&ge;2<sup>263</sup> rem), placing
-    <strong><code>Ascon-Hash256</code> at 2/12 (16.7%, stop N=3)</strong> — strictly below its 4/12 CR wall!
+    <strong>Consistency Audits (Ascon &amp; ChaCha, +~22k tokens, +~7&nbsp;min, prompted by Zooko):</strong>
+    Our first drafts plotted two non-standard instantiations — 128-bit <code>Ascon-128 PRF</code> and unfolded 64-byte <code>ChaCha</code> (<code>r1</code>-style) —
+    creating apparent inversions against CR. Aligning all ten families consistently to normative <strong><code>SLINCS-2026-12-10-r2</code> (256-bit <code>sk_seed</code> + 32-byte folded output)</strong>
+    places <strong><code>Ascon-Hash256</code> at 2/12 (16.7%, stop N=3)</strong> and <strong>32-byte folded <code>ChaCha</code> at 2/20 (10.0%, stop N=3)</strong> —
+    eliminating <strong>every inversion across all ten families</strong> while proving why both existing <code>r2</code> rules matter!
   </div>
 
   <div class="kpi-grid">
     <div class="kpi slincs">
-      <div class="kpi-label">1. BLAKE3 (7 r)</div>
+      <div class="kpi-label">1. ChaCha (20 r, folded)</div>
+      <div class="kpi-val">2/20 (10.0%)</div>
+      <div class="kpi-sub">Stop N=3 (unfolded r1: 6/20) · CR 6/20</div>
+    </div>
+    <div class="kpi slincs">
+      <div class="kpi-label">2. BLAKE3 (7 r, folded)</div>
       <div class="kpi-val">1/7 (14.3%)</div>
       <div class="kpi-sub">Stop N=2 · CR 2/7 (28.6%)</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">2. SHA-3 (24 r)</div>
+      <div class="kpi-label">3. SHA-3 (24 r)</div>
       <div class="kpi-val">4/24 (16.7%)</div>
       <div class="kpi-sub">Stop N=5 (KDF: 2/24!) · CR 6/24</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">3. Ascon-Hash256 (12 r)</div>
+      <div class="kpi-label">4. Ascon-Hash256 (12 r)</div>
       <div class="kpi-val">2/12 (16.7%)</div>
       <div class="kpi-sub">Stop N=3 (128b: 5/12!) · CR 4/12</div>
-    </div>
-    <div class="kpi slincs">
-      <div class="kpi-label">4. ChaCha (20 r)</div>
-      <div class="kpi-val">6/20 (30.0%)</div>
-      <div class="kpi-sub">Stop N=7 (folded: 2/20!) · CR 6/20</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">5. SHA-256 (64 s)</div>
@@ -146,13 +147,13 @@
 
     <section class="chart-card" aria-labelledby="ch-cc-title">
       <div class="chart-head">
-        <h2 id="ch-cc-title" class="chart-title" style="border:0;margin:0;padding:0;">ChaCha (20 rounds)</h2>
-        <span class="chart-meta">SLINCS stop 7/20 · CR 6/20</span>
+        <h2 id="ch-cc-title" class="chart-title" style="border:0;margin:0;padding:0;">ChaCha (20 r, 32 B folded)</h2>
+        <span class="chart-meta">SLINCS stop 3/20 · CR 6/20</span>
       </div>
-      <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha 32-byte folded SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-chacha-attacks.html">N=1–6 attacks (folded: 2/20!)</a> ·
-        <a href="slincs-chacha-stop.html">Why I stopped at N=7</a>
+        <a href="slincs-chacha-attacks.html">N=1–2 folded (+unfolded r1: 6/20)</a> ·
+        <a href="slincs-chacha-stop.html">Why I stopped at N=3 (folded)</a>
       </p>
     </section>
 
@@ -283,11 +284,11 @@
         <td>Normative 256b <code>sk_seed</code> already stops at N=3 (42/320b leaked &rarr; 2<sup>278</sup> rem); KDF still cuts non-standard 128b <code>Ascon-128</code> from 5/12 &rarr; 3/12</td>
       </tr>
       <tr>
-        <td><strong>ChaCha (20 r, unfolded)</strong></td>
+        <td><strong>ChaCha (20 r, 32 B folded)</strong></td>
         <td class="num">6/20 (30.0%)</td>
-        <td class="num">6/20 (30.0%), stop N=7</td>
-        <td class="num"><strong>3/20 (15.0%), stop N=4</strong> (2/20 folded)</td>
-        <td>&le;16 diff pairs/subkey kills N=4 (2<sup>12</sup>), N=5 (2<sup>18</sup>), &amp; N=6 (2<sup>27</sup>) PNB — <strong>2&times; tighter even unfolded!</strong></td>
+        <td class="num">2/20 (10.0%), stop N=3 <em>(unfolded r1: 6/20)</em></td>
+        <td class="num"><strong>2/20 (10.0%), stop N=3</strong> <em>(unfolded: 3/20)</em></td>
+        <td>Normative 32 B folding already stops ChaCha at N=3; KDF also protects unhardened unfolded <code>r1</code> (6/20 &rarr; 3/20)</td>
       </tr>
       <tr>
         <td><strong>MMO-AES-256 (14 r)</strong></td>
@@ -462,33 +463,32 @@
 
     <article class="link-card attack">
       <div>
-        <div class="card-tag attack">Successful Attacks · ChaCha N = 1 .. 6</div>
-        <h3>Algorithms C<sub>1</sub>–C<sub>6</sub>: Live PNB Key Recovery (Unfolded 6/20; Folded Collapses to 2/20!)</h3>
+        <div class="card-tag attack">Aligned to Normative r2 · ChaCha (32 B Folded) N = 1 .. 2 (+Unfolded r1 Caveat: N=1..6)</div>
+        <h3>Normative 32-Byte Folded ChaCha (2/20 = 10.0%) &amp; Unfolded <code>r1</code> PNB Caveat (6/20)</h3>
         <p>
-          Live PNB measurements at <code>z = 139.7&sigma;</code> (N=4, 2<sup>23.7</sup>) and <code>z = 16–62&sigma;</code> (N=5, 2<sup>49.0</sup>),
-          plus 2<sup>77.4</sup> at N=6 (Beierle–Leander–Todo). Folding <code>0x4/0x8</code> to 32&nbsp;B collapses N=3 from 101.9&sigma; to 3.78&sigma; noise!
-          <em>(Gemini-4-Neon: ~24k tokens, ~6 min)</em>
+          With <code>SLINCS-2026-12-10-r2</code>'s normative 32-byte folding (<code>y[i]=Z[i]&oplus;Z[i+8]</code>), only N=1..2 (1 double-round) fall in O(1).
+          Without folding (unhardened 64 B <code>r1</code>), live PNB breaks N=4 (139.7&sigma;, 2<sup>23.7</sup>), N=5 (62.6&sigma;, 2<sup>49.0</sup>), and N=6 (2<sup>77.4</sup>).
+          <em>(Gemini-4-Neon: ~24k + 8k audit tokens)</em>
         </p>
       </div>
       <div class="card-actions">
-        <a href="slincs-chacha-attacks.html">Read full algorithms &amp; C++ output &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_chacha_clean.cpp">verify_chacha_clean.cpp</a>
+        <a href="slincs-chacha-attacks.html">Read folded &amp; unfolded analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/3a99a007a/2026-12-11-slincs-sufficiency-ladder/audit_chacha_folded.cpp">audit_chacha_folded.cpp</a>
       </div>
     </article>
 
     <article class="link-card stop">
       <div>
-        <div class="card-tag stop">Why I Stopped · ChaCha N = 7</div>
-        <h3>Red-Team Stop at SLINCS[ChaChaf-r7]-short (PNB Collapse &gt; 2<sup>207</sup>)</h3>
+        <div class="card-tag stop">Why I Stopped · ChaCha N = 3 (32 B Folded) / N = 7 (Unfolded)</div>
+        <h3>Red-Team Stop at SLINCS[ChaChaf-r3]-short (32 B Fold Kills PNB!)</h3>
         <p>
-          Peeling 7&rarr;3 collapses PNBs from 160 to 22/256 (2<sup>255</sup>); even world-record 4-round multi-bit ChaCha-7 sits at
-          2<sup>207</sup>–2<sup>221</sup> &gg; 2<sup>128</sup> (and requires &gt;2<sup>45</sup> pairs &gg; q<sub>s</sub>).
-          <em>(Gemini-4-Neon: ~10k tokens, ~2 min)</em>
+          32-byte folding blocks backward PNB peeling (<code>|F(y)|&ge;2<sup>256</sup></code>): N=3 leaves a 26.7&sigma; distinguisher (no key recovery),
+          and N=4 hits pure noise (4.65&sigma;). Unhardened 64 B unfolded stops at N=7 (&gt;2<sup>207</sup>).
         </p>
       </div>
       <div class="card-actions">
-        <a href="slincs-chacha-stop.html">Read full N=7 analysis &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/CHACHA_LADDER_NOTES.md">CHACHA_LADDER_NOTES.md</a>
+        <a href="slincs-chacha-stop.html">Read full N=3 / N=7 analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/3a99a007a/2026-12-11-slincs-sufficiency-ladder/CHACHA_LADDER_NOTES.md">CHACHA_LADDER_NOTES.md</a>
       </div>
     </article>
 
@@ -610,8 +610,9 @@
     match their collision-resistance wall (and 32-byte folding drops <code>ChaCha</code> to 2/20 = 10%); and genuinely broken <strong><code>MD4</code> still fails completely at full 48/48 steps (2<sup>102</sup>)</strong>.
   </div>
   <div class="callout">
-    <strong>2. Complete monotonic margin ranking across all ten families (after Pass&nbsp;2 &amp; Ascon audit, normative <code>SLINCS-2026-12-10-r2</code>):</strong>
-    <code>BLAKE3</code> (14.3%) &lt; <code>SHA-3</code> (16.7%; <strong>8.3% w/ KDF</strong>) = <code>Ascon-Hash256</code> (<strong>16.7%</strong>; <em>128b Ascon-128: 41.7%</em>) &lt; <code>ChaCha</code> (30.0% unfolded; <strong>10.0% folded</strong>) &lt; <code>SHA-256</code> (35.9%) &lt; <code>SHA-1</code> (41.3%) &lt; <code>MMO-AES-256</code> (<strong>42.9%, +1r Pass&nbsp;2</strong>) &lt; <code>MMO-AES-128</code> (<strong>60.0%, +1r Pass&nbsp;2</strong>) &lt; <code>MD5</code> (<strong>71.9% <code>-short</code>, +3s Pass&nbsp;2</strong> / 100% 2-block) &lt; <code>MD4</code> (100%).
+    <strong>2. Complete monotonic margin ranking across all ten families (aligned to normative <code>SLINCS-2026-12-10-r2</code>: 256-bit <code>sk_seed</code> + 32-byte folding):</strong>
+    <code>ChaCha</code> (<strong>10.0%</strong>; <em>unfolded r1: 30.0%</em>) &lt; <code>BLAKE3</code> (14.3%) &lt; <code>SHA-3</code> (16.7%) = <code>Ascon-Hash256</code> (<strong>16.7%</strong>; <em>128b Ascon-128: 41.7%</em>) &lt; <code>SHA-256</code> (35.9%) &lt; <code>SHA-1</code> (41.3%) &lt; <code>MMO-AES-256</code> (<strong>42.9%</strong>) &lt; <code>MMO-AES-128</code> (<strong>60.0%</strong>) &lt; <code>MD5</code> (<strong>71.9% <code>-short</code></strong> / 100% 2-block) &lt; <code>MD4</code> (100%).
+    <strong>Zero inversions across all ten families!</strong>
   </div>
 
   <h2>Complete Round-by-Round Cost Ledger</h2>
@@ -638,7 +639,7 @@
   <div class="foot">
     <strong>Provenance &amp; Independent Verification:</strong>
     All scripts, ladder notes, and dual checksums (<code>SHA256SUMS</code> + <code>BLAKE3SUMS</code>) are permanently archived at
-    <a href="https://github.com/devonjonte/bench-hashes/tree/dc21049fd/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ dc21049fd</a>
+    <a href="https://github.com/devonjonte/bench-hashes/tree/3a99a007a/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ 3a99a007a</a>
     and registered publicly in <a href="https://github.com/servil-software-factory/blincs-paper/issues/124">blincs-paper#124</a>.
     Machine-checked Lean&nbsp;4 + <code>drat-trim</code> structural hurdle proofs for 40-step SHA-256 and 3-round BLAKE3 collisions are registered in
     <a href="https://github.com/servil-software-factory/blincs-paper/issues/123">blincs-paper#123</a>;

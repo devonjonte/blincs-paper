@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why I Stopped at N = 7 — SLINCS[ChaChaf-r7]-short</title>
+<title>Why I Stopped at N = 3 (Folded) / N = 7 (Unfolded) — SLINCS[ChaChaf-rN]-short</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -11,23 +11,31 @@
   <div class="topbar">
     <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
     <nav class="nav-links">
-      <a href="slincs-chacha-attacks.html">&larr; N=1–6 Attack Algorithms</a>
-      <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/CHACHA_LADDER_NOTES.md">Raw Notes</a>
+      <a href="slincs-chacha-attacks.html">&larr; N=1..2 Folded (&amp; N=1..6 Unfolded)</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/3a99a007a/2026-12-11-slincs-sufficiency-ladder/CHACHA_LADDER_NOTES.md">Raw Notes</a>
     </nav>
   </div>
 
-  <h1>Why I Stopped at N = 7: SLINCS[ChaChaf-r7]-short</h1>
+  <h1>Why I Stopped at N = 3 (32 B Folded) / N = 7 (Unfolded): SLINCS[ChaChaf]-short</h1>
   <p class="dek">
-    At <strong>N = 7 / 20 single rounds (35.0%)</strong>, standard unfolded <code>ChaCha-r7</code> key recovery shoots far past 2<sup>128</sup>
-    — and with 32-byte folded output (hardened <code>BLINCS</code>), the wall already arrives at <strong>N = 3 / 20 (15.0%)</strong>.
+    Under normative <strong>SLINCS-2026-12-10-r2</strong> (32-byte folded output <code>y[i] = Z[i] &oplus; Z[i+8]</code>),
+    deterministic forgery stops at <strong>N = 3 / 20 single rounds (15.0%)</strong> — strictly below <code>ChaCha</code>'s 6/20 (30.0%) collision frontier!
+    Even without folding (unhardened 64-byte <code>r1</code>-style output), PNB key recovery collapses completely at <strong>N = 7 / 20 (35.0%)</strong>.
   </p>
 
   <div class="callout">
     <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
-    ~10k generated tokens and ~2&nbsp;minutes wall-clock time (00:54–00:56&nbsp;UTC, including live ChaCha-7 PNB collapse measurement on <code>x86-workhorse</code>).
+    ~10k tokens (~2&nbsp;min, unfolded N=7 PNB collapse) + <strong>~8k tokens (~3&nbsp;min, live 32-byte folded N=2..4 audit)</strong>.
   </div>
 
-  <h2>Surface 1: PNB Collapse at N = 7 (<code>2<sup>207</sup>–2<sup>255</sup> &gg; 2<sup>128</sup></code>)</h2>
+  <h2>Primary Wall (Normative 32-Byte Folded Output): Stops at N = 3 / 20 (15.0%)</h2>
+  <ul>
+    <li><strong>No backward PNB peeling:</strong> Folding <code>y[i] = Z[i] &oplus; Z[i+8]</code> creates 2<sup>256</sup> preimages per output block (identical to <code>BLINCS</code> Proposition&nbsp;1 on <code>BLAKE3</code>), blocking deterministic backward round peeling completely.</li>
+    <li><strong>N = 3 (1.5 double-rounds):</strong> Live 2<sup>26</sup>-sample scan (<code>audit_chacha_n3_keyrec.cpp</code>) finds a real <strong>26.73&sigma;</strong> distinguisher (<code>t<sub>0</sub>[14] &rarr; y[2][1]</code>, <code>cor = +3.26&times;10<sup>&minus;3</sup></code>), but peeling Round&nbsp;0 leaves 128 key bits (<code>k<sub>2</sub>, k<sub>6</sub>, k<sub>3</sub>, k<sub>7</sub></code>) untouched, so no sub-2<sup>128</sup> forgery follows.</li>
+    <li><strong>N = 4 (2.0 double-rounds = twin of <code>BLAKE3</code> N=2):</strong> Live 2<sup>22</sup>-sample/bit scan across all 32&times;256 bits (<code>audit_chacha_folded.cpp</code>) hits pure statistical noise (<code>max |z| = 4.65</code> w/FF, <code>3.92</code> noFF).</li>
+  </ul>
+
+  <h2>Secondary Wall (Unhardened 64-Byte Unfolded Output): PNB Collapse at N = 7 (<code>2<sup>207</sup>–2<sup>255</sup> &gg; 2<sup>128</sup></code>)</h2>
   <ul>
     <li>In our live <code>x86-workhorse</code> measurement peeling <code>7 &rarr; 3</code>, the number of neutral key bits collapses from 160/256 (at N=6)
       to only <strong>22 / 256 PNBs</strong> (leaving 234 significant key bits &rArr; 2<sup>255.2</sup> time).</li>
