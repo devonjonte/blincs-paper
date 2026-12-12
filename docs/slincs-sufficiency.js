@@ -135,23 +135,17 @@
     ascon: {
       full: 12,
       unit: "rounds",
-      xTicks: [1, 4, 5, 6, 9, 12],
+      xTicks: [1, 2, 3, 4, 8, 12],
       slincs: {
         time: [
-          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "As1: direct 1-round algebraic inversion", href: "slincs-ascon-attacks.html" },
-          { r: 2, y: 8,   ram: "O(1)", tm: 8,   status: "broken", name: "As2: 2-D rotation-coupled cubes (15/128 lin, 0/35 mis)", href: "slincs-ascon-attacks.html" },
-          { r: 3, y: 14,  ram: "O(1)", tm: 14,  status: "broken", name: "As3: 4-D cubes (19/128 lin, 0/82 mis; DL |z|=1024)", href: "slincs-ascon-attacks.html" },
-          { r: 4, y: 24,  ram: "O(1)", tm: 24,  status: "broken", name: "As4: 8-D cubes from Layer-2 (16/128 lin, 0/58 mis; <=2^112 direct)", href: "slincs-ascon-attacks.html" },
-          { r: 5, y: 36,  ram: "O(1)", tm: 36,  status: "broken", name: "As5: 16-D sparse superpolys (19/128b in 8 cubes -> <=2^109 live / ~2^36 full; EXCEEDS 4/12 CR! 2-level KDF kills this!)", href: "slincs-ascon-attacks.html" },
-          { r: 6, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=6 (d=19 saturated, 6-7r cubes need >=2^32 >> q_s; 2-level KDF stops at N=3-4!)", href: "slincs-ascon-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "As1: direct 1-round Ascon-p inversion on D_msg", href: "slincs-ascon-attacks.html" },
+          { r: 2, y: 48,  ram: "O(1)", tm: 48,  status: "broken", name: "As2: 2-round Ascon-Hash256 D_msg preimage (~2^32-2^64, 8 free blocks)", href: "slincs-ascon-attacks.html" },
+          { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (256-bit sk_seed: 0x8 leaks only 42/320 bits -> 2^278 rem! Note: 128-bit Ascon-128 falls through N=5!)", href: "slincs-ascon-stop.html" }
         ],
         tm: [
           { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "As1: O(1) RAM", href: "slincs-ascon-attacks.html" },
-          { r: 2, y: 8,   ram: "O(1)", tm: 8,   status: "broken", name: "As2: O(1) RAM", href: "slincs-ascon-attacks.html" },
-          { r: 3, y: 14,  ram: "O(1)", tm: 14,  status: "broken", name: "As3: O(1) RAM", href: "slincs-ascon-attacks.html" },
-          { r: 4, y: 24,  ram: "O(1)", tm: 24,  status: "broken", name: "As4: O(1) RAM", href: "slincs-ascon-attacks.html" },
-          { r: 5, y: 36,  ram: "O(1)", tm: 36,  status: "broken", name: "As5: O(1) RAM (EXCEEDS 4/12 CR! 2-level KDF kills N=4..5!)", href: "slincs-ascon-attacks.html" },
-          { r: 6, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=6", href: "slincs-ascon-stop.html" }
+          { r: 2, y: 48,  ram: "O(1)", tm: 48,  status: "broken", name: "As2: 2-round Ascon-Hash256 D_msg preimage", href: "slincs-ascon-attacks.html" },
+          { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (normative 256-bit Ascon-Hash256)", href: "slincs-ascon-stop.html" }
         ]
       },
       cr: {
@@ -535,8 +529,8 @@
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(56) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (56)"));
       svg.appendChild(el("text", { x: xOf(6) - 8, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#0f766e" }, "r=6 (120)"));
     } else if (key === "ascon") {
-      svg.appendChild(el("text", { x: xOf(4) - 9, y: yOf(103) + 4, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "CR r=4 (103)"));
-      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#b45309" }, "r=5 > CR! (KDF fixes)"));
+      svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(103) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=4 (103)"));
+      svg.appendChild(el("text", { x: xOf(5) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=5"));
     } else if (key === "aes") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(56) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (56)"));
       svg.appendChild(el("text", { x: xOf(6) - 8, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#0f766e" }, "r=6 (120)"));
@@ -594,10 +588,9 @@
       ["SHA-1", "SLINCS-short", "33 / 80", "41.3%", "118", "2^43 entries", "≥ 128", "broken", "H33: Fractional-Word Zero-Carry MITM (42b match)", "slincs-sha1-attacks.html#h21-33"],
       ["SHA-1", "SLINCS-short", "34 / 80", "42.5%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=34 (linear-schedule dimension wall)", "slincs-sha1-stop.html"],
       ["SHA-1", "Collision (CR)", "80 / 80", "100.0%", "63.1", "< 1 MiB", "63.1", "cr", "FULL SHA-1 broken (SHAttered 2017; Shambles 2020: 2^63.4)", "slincs-sha1-stop.html"],
-      ["Ascon", "SLINCS-short", "1–4 / 12", "33.3%", "0–24", "O(1)", "0–24", "broken", "As1–As4: 2/4/8-D cubes + inv_L0 (live 0/58 mis at N=4)", "slincs-ascon-attacks.html"],
-      ["Ascon", "SLINCS-short", "5 / 12", "41.7%", "~36 (≤109 live)", "O(1)", "~36", "broken", "As5: 16-D sparse superpolys (EXCEEDS 4/12 CR! 2-level KDF -> 2-3/12!)", "slincs-ascon-attacks.html"],
-      ["Ascon", "SLINCS-short", "6 / 12", "50.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=6 (d=19 saturated, 6-7r cubes need >=2^32 >> q_s)", "slincs-ascon-stop.html"],
-      ["Ascon", "Collision (CR)", "4 / 12", "33.3%", "~103", "< 1 MiB", "~103", "cr", "4r Ascon-Hash collision (Gerault-Peyrin-Tan / Zong-Dong-Chen; 5r unbroken)", "slincs-ascon-stop.html"],
+      ["Ascon-Hash256", "SLINCS-short", "1–2 / 12", "16.7%", "0–~48", "O(1)", "0–~48", "broken", "As1–As2: 1r inv & 2r D_msg preimage (note: 128b Ascon-128 breaks 5/12!)", "slincs-ascon-attacks.html"],
+      ["Ascon-Hash256", "SLINCS-short", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=3 (256b sk_seed leaks only 42/320b -> 2^278 rem)", "slincs-ascon-stop.html"],
+      ["Ascon-Hash256", "Collision (CR)", "4 / 12", "33.3%", "~103", "< 1 MiB", "~103", "cr", "4r Ascon-Hash collision (Gerault-Peyrin-Tan / Zong-Dong-Chen; 5r unbroken)", "slincs-ascon-stop.html"],
       ["MMO-AES-128", "SLINCS-short", "1–5 / 10", "50.0%", "0–40", "O(1)", "0–40", "broken", "E1–E5: 4r live 128/128b (67 ms) + 5r Square (2^40 O(1))", "slincs-aes-attacks.html"],
       ["MMO-AES-128", "SLINCS-short", "6 / 10", "60.0%", "120", "< 1 KiB", "120", "broken", "E6 (Pass-2 Advance!): D_msg ShiftRows^2 MITM (100/100 live)", "slincs-aes-attacks.html"],
       ["MMO-AES-128", "SLINCS-short", "7 / 10", "70.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=7 (6th MixColumns + MDS branch-5 wall)", "slincs-aes-stop.html"],

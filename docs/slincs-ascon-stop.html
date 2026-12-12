@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why I Stopped at Ascon N=6 — SLINCS-Sufficiency</title>
+<title>Why I Stopped at Ascon-Hash256 N=3 — SLINCS-Sufficiency</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -11,55 +11,51 @@
   <div class="topbar">
     <div><a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Overview</a></div>
     <nav class="nav-links">
-      <a href="slincs-ascon-attacks.html">N=1..5 Attacks (As1&ndash;As5)</a>
-      <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/ASCON_LADDER_NOTES.md">Raw Notes</a>
+      <a href="slincs-ascon-attacks.html">N=1..2 Attacks &amp; Ascon-128 Caveat</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/f89a7e520/2026-12-11-slincs-sufficiency-ladder/ASCON_LADDER_NOTES.md">Corrected Notes</a>
     </nav>
   </div>
 
-  <div class="card-tag stop">Why I Stopped &middot; Ascon-p[12] N = 6 / 12 (50.0%)</div>
-  <h1>Red-Team Stop at SLINCS[Ascon-p-r6]-short (Cube Budget Wall &amp; 2-Level KDF Rescue)</h1>
+  <div class="card-tag stop">Why I Stopped (Corrected) &middot; Normative Ascon-Hash256 N = 3 / 12 (25.0%)</div>
+  <h1>Red-Team Stop at SLINCS[Ascon-Hash256-r3]-short (Bit-Sliced Locality + 256-Bit <code>sk_seed</code> Wall)</h1>
   <p class="dek">
-    Under baseline <strong>SLINCS-2026-12-10-r2</strong>, deterministic forgery stops cleanly at <strong>N = 6 / 12 rounds (50.0%)</strong>
-    because every known 6- and 7-round cube attack on <code>Ascon</code> requires at least 2<sup>32</sup>&ndash;2<sup>40</sup> chosen tweaks,
-    exceeding both Layer&nbsp;2 (2<sup>19</sup> outputs) and the entire signature budget <em>q<sub>s</sub></em> &le; 10<sup>9</sup> (&approx; 2<sup>29.9</sup>).
-    With <strong>2-level 256-bit per-leaf KDF</strong>, the stopping wall drops all the way down to <strong>N = 3&ndash;4 / 12</strong> — strictly below
-    <code>Ascon-Hash</code>'s 4/12 collision frontier.
+    Under normative <strong>SLINCS-2026-12-10-r2</strong> (256-bit <code>sk_seed</code> absorbed into NIST SP&nbsp;800-232 <code>Ascon-Hash256</code>'s
+    320-bit state, <code>x<sub>0</sub> = s<sub>0</sub> &oplus; tweak</code>), deterministic forgery stops at <strong>N = 3 / 12 rounds (25.0%)</strong> —
+    strictly <em>earlier</em> than <code>Ascon-Hash256</code>'s <strong>4/12 (33.3%, ~2<sup>103</sup>)</strong> collision break!
   </p>
 
   <div class="callout">
-    <strong>Model &amp; Red-Team Effort Before Stopping:</strong> <strong>Gemini-4-Neon</strong> (<code>reasoning: xhigh</code>) &middot;
-    <strong>~8k generated tokens</strong> &middot; <strong>~2 minutes wall-clock</strong> (2026-12-12 01:17&ndash;01:19&nbsp;UTC).
+    <strong>Model &amp; Audit Effort:</strong> <strong>Gemini-4-Neon</strong> (<code>reasoning: xhigh</code>) &middot;
+    Pass&nbsp;1 (~38k tokens, ~10&nbsp;min) + Pass&nbsp;2 (~6k tokens, ~2&nbsp;min) + <strong>Hostile Audit (~14k tokens, ~4&nbsp;min, <code>audit_ascon_bootstrap_256.cpp</code>)</strong>.
   </div>
 
-  <h2>Three Independent Walls at N = 6 (Under Baseline SLINCS-2026-12-10-r2)</h2>
-  <ol>
-    <li><strong>Complete algebraic saturation inside Layer&nbsp;2:</strong> Evaluating the maximal 19-D cube across all 19 exposed Layer-2 bits at N=6 across 16 random key triples gives <code>ZERO = 0/64</code>, <code>CONST = 0/64</code>, and <code>TRUE-LIN = 0/64</code> (<code>deg &ge; 20</code>).</li>
-    <li><strong>Published 6&ndash;7 round <code>Ascon</code> cube attacks exceed <em>q<sub>s</sub></em> &le; 10<sup>9</sup>:</strong> Conditional and cube-tester key recoveries at N=6 (~2<sup>40</sup>) and N=7 (~2<sup>97</sup>&ndash;2<sup>103</sup>) (Li&ndash;Sun&ndash;Wang EUROCRYPT&nbsp;2017; Rohit&ndash;Sasaki&ndash;Wang ASIACRYPT&nbsp;2021; Baudrin&ndash;Canteaut&ndash;Perrin CRYPTO&nbsp;2022) require 32-D to 40-D cubes (2<sup>32</sup>&ndash;2<sup>40</sup> distinct nonces), strictly above <em>q<sub>s</sub></em> = 10<sup>9</sup>.</li>
-    <li><strong>Differential-linear hits noise by N = 5:</strong> Empirical 2<sup>20</sup>-sample differential-linear scan across all 19 Layer-2 input bits and 64 output bits yields <code>N=2: |z|=1024</code>, <code>N=3: |z|=1024</code>, <code>N=4: |z|=18.03</code>, <code>N=5: |z|=3.24</code> (noise), and <strong><code>N=6: |z|=3.99</code> (noise)</strong>.</li>
-  </ol>
-
-  <h2>Why 2-Level 256-Bit Per-Leaf KDF Rescues Ascon</h2>
+  <h2>1. Why <code>0x8 WOTS_PRF</code> Fails to Break 2<sup>128</sup> at N = 3, 4, 5 on <code>Ascon-Hash256</code></h2>
   <p>
-    <code>Ascon-Hash</code> collision resistance breaks at <strong>4/12 rounds (33.3%, ~2<sup>103</sup>)</strong> (Gerault&ndash;Peyrin&ndash;Tan; Zong&ndash;Dong&ndash;Chen),
-    leaving 5/12 unbroken for real collisions. Thus <code>Ascon</code> under baseline <code>SLINCS-2026-12-10-r2</code> (5/12 = 41.7%) is a concrete modern
-    counterexample where a single-key 2<sup>19</sup>-output <code>0x8</code> oracle undercuts collision resistance.
-    Deriving a 256-bit per-leaf subkey <code>sk_leaf = PRF(sk_seed, adrs_leaf)</code> limits every subkey to &le;35 outputs (max cube dimension <code>d=5</code>):
-    our live exhaustive verification (<code>verify_2level_kdf.cpp</code>) measures <strong>0 linear bits at N=5</strong> and <strong>1/256 at N=4</strong>,
-    cutting Ascon's SLINCS frontier down to <strong>2/12 (256-bit subkey) / 3/12 (128-bit subkey)</strong> — strictly tighter than 4/12 CR!
+    Because <code>Ascon</code>'s linear layer <code>p<sub>L</sub></code> mixes bits only within individual 64-bit words (3-tap rotations),
+    our 19 contiguous Layer-2 tweak bits only extract equations on a local band of the 320-bit secret post-<code>sk_seed</code> state
+    (or 256-bit direct key). Live Iterative Cube-Bootstrap on <code>x86-workhorse</code> (<code>audit_ascon_bootstrap_256.cpp</code>) measures:
+  </p>
+  <pre>[Ascon-Hash256 (320b secret state) N=2] mis=0  =&gt; RECOVERED RANK = 36 / 320 (remaining = 2^284 &gt;&gt; 2^128)
+[Ascon-Hash256 (320b secret state) N=3] mis=0  =&gt; RECOVERED RANK = 42 / 320 (remaining = 2^278 &gt;&gt; 2^128)
+[Ascon-Hash256 (320b secret state) N=4] mis=25 =&gt; RECOVERED RANK = 48 / 320 (remaining = 2^272 &gt;&gt; 2^128)
+[Ascon-Hash256 (320b secret state) N=5] 189 1-bit + 384 &lt;=6-bit eqs touch ONLY 57 / 320 bits (&gt;= 2^263 &gt;&gt; 2^128)
+[Ascon-256key (s0=0, 256b direct)  N=3] mis=0  =&gt; RECOVERED RANK = 76 / 256 (remaining = 2^180 &gt;&gt; 2^128)</pre>
+  <p>
+    Unlike 128-bit <code>Ascon-128 PRF</code> (where losing 19&ndash;128 bits immediately breaks 2<sup>128</sup>), losing 36&ndash;76 bits out of 256&ndash;320 bits
+    still leaves <strong>&ge;2<sup>180</sup>&ndash;2<sup>278</sup> &gg; 2<sup>128</sup></strong>.
   </p>
 
-  <div class="callout stop">
-    <strong>Pass-2 Deep Red-Team Check (+~6k tokens, +~2&nbsp;min wall-clock, Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
-    Computed the exact Round-1 (N=2) full-state quadratic conflict graph on all 19 Layer-2 bits of <code>x<sub>4</sub></code>
-    (135/171 edges &rarr; max R1-independent set is only <strong>2&nbsp;bits</strong> <code>{1, 6}</code>).
-    Tested conditional cubes killing all R0/R1 <code>t<sub>0</sub></code> quadratic terms (<code>K<sub>0</sub>=0</code>,
-    <code>K<sub>0</sub>=0xFFFF..FFFF</code>, <code>K<sub>1</sub>=0</code>, 64 trials, <code>FP &lt; 2<sup>&minus;64</sup></code>, <code>probe_ascon_n6.cpp</code>):
-    <strong><code>ZERO = 0/64</code></strong> at N=6, d=19. Wall N=6 holds firm.
-  </div>
+  <h2>2. <code>D_msg</code> 3-Round Preimage &amp; 4-Round Collision Baseline</h2>
+  <ul>
+    <li><strong><code>D_msg</code> 3-round <code>Ascon-Hash256</code> preimage:</strong> Best published 3-round <code>Ascon-Xof</code> <em>128-bit</em>
+      preimage sits at ~2<sup>125</sup>&ndash;2<sup>127</sup>, while full 256-bit <code>Ascon-Hash256</code> preimage (4 squeezes separated by <code>p<sup>3</sup></code>) exceeds 2<sup>200</sup> &gg; 2<sup>128</sup>.</li>
+    <li><strong>4-round <code>Ascon-Hash256</code> collision (~2<sup>103</sup>, Gerault&ndash;Peyrin&ndash;Tan / Zong&ndash;Dong&ndash;Chen):</strong>
+      Completely neutralized by <code>SLINCS</code>'s signer-randomized <code>R &rarr; K_msg</code>.</li>
+  </ul>
 
   <div class="foot">
-    Archived evidence &amp; dual checksums:
-    <a href="https://github.com/devonjonte/bench-hashes/tree/dc21049fd/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ dc21049fd</a>.
+    Archived audit evidence &amp; dual checksums:
+    <a href="https://github.com/devonjonte/bench-hashes/tree/f89a7e520/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ f89a7e520</a>.
   </div>
 </div>
 </body>
