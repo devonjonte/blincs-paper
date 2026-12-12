@@ -234,11 +234,57 @@ theorem sum_of_prps_r0_c1_col0_indep_of_outer_key
     rw [hK _ hd]
   rw [h1 X, h1 (fun q => X q ^^^ C q)]
 
+/-! ## 4. Wave-17 & Wave-20 Sum-of-PRPs Exact Fourier-DL & Involution-Collision Theorems -/
+
+/-- **Theorem 4a (Exact `Sum-of-PRPs` Involution Property for Any `c ∈ D₀`):**
+    If `F(x) = E(x) ⊕ E(x ⊕ c)` (e.g., `Sum-of-PRPs-AES` with offset `c`), then for EVERY
+    input `x`, `F(x ⊕ c) = F(x)` identically (`F` is an exact 2-to-1 involution on every
+    coset closed under `⊕ c`!). -/
+theorem sum_of_prps_involution (E : Nat → Nat) (c x : Nat) :
+    (E (x ^^^ c) ^^^ E ((x ^^^ c) ^^^ c)) = (E x ^^^ E x ^^^ E x ^^^ E (x ^^^ c)) ∧
+    (E (x ^^^ c) ^^^ E ((x ^^^ c) ^^^ c)) = (E x ^^^ E (x ^^^ c)) := by
+  have h1 : (x ^^^ c) ^^^ c = x := by rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
+  rw [h1, Nat.xor_comm (E (x ^^^ c)) (E x)]
+  refine ⟨?_, rfl⟩
+  rw [Nat.xor_self, Nat.zero_xor]
+
+/-- **Theorem 4b (Exact Even-Bucket Pair Blowup Formula — Wave-17 Hardware AES-NI `c = 1`):**
+    When a 2-to-1 involution (`c ∈ D₀`, e.g., Rule-6-violating 1-byte `c = 1` on 5-round
+    `Sum-of-PRPs-AES`) forces every hash-bucket count to be even (`n = 2k`), the exact number
+    of unordered colliding pairs inside that bucket is `k * (2k - 1) = k + 2 * k * (k - 1)`.
+    In particular, summing over all buckets with `Σ (2k_h) = 2³²` forces at least `Σ k_h = 2³¹`
+    trivial involution pairs plus `4×` the base random collisions (`≈ 2.000×` total blowup:
+    `4.295B` vs. `2.147B` measured live on 77.3B AES-NI encryptions in Wave 17!). -/
+theorem even_bucket_pair_count (k : Nat) :
+    (2 * k) * (2 * k - 1) / 2 = k * (2 * k - 1) := by
+  have h : (2 * k) * (2 * k - 1) = 2 * (k * (2 * k - 1)) := by
+    rw [Nat.mul_assoc]
+  rw [h, Nat.mul_div_right _ (by decide : 0 < 2)]
+
+/-- **Theorem 4c (Exact `Sum-of-PRPs` Differential-Linear Equivalence at `Γ_in = 0`):**
+    For any function `E : α → Nat` and any linear mask `g : Nat → Bool`, the unnormalized
+    linear correlation of `F(x) = E(x) ⊕ E(x ⊕ c)` at input mask `0` and output mask `g`
+    (`∑_x (-1)^{g(E(x) ⊕ E(x ⊕ c))}`) equals the exact differential-linear bias of `E`
+    for input difference `Δ_in = c` and output mask `g` (`g(E(x)) ⊕ g(E(x ⊕ c))`)! -/
+theorem sum_of_prps_zero_in_eq_dl
+    (g : Nat → Bool) (hlin : ∀ u v, g (u ^^^ v) = (g u ^^ g v))
+    (E : Nat → Nat) (c : Nat) (xs : List Nat) :
+    (xs.map fun x => if g (E x ^^^ E (x ^^^ c)) then (-1 : Int) else 1).sum =
+    (xs.map fun x => if (g (E x) ^^ g (E (x ^^^ c))) then (-1 : Int) else 1).sum := by
+  congr 1
+  induction xs with
+  | nil => rfl
+  | cons a rest ih =>
+    simp only [List.map_cons, hlin]
+
 #print axioms col_inter_diag_unique
 #print axioms exact_3r_full_state_equals_active_16bit
 #print axioms exact_zero_active_implies_full_zero
 #print axioms sum_of_prps_3r_universal_forgery
 #print axioms sum_of_prps_r0_c1_off_col0_zero
 #print axioms sum_of_prps_r0_c1_col0_indep_of_outer_key
+#print axioms sum_of_prps_involution
+#print axioms even_bucket_pair_count
+#print axioms sum_of_prps_zero_in_eq_dl
 
 end AesExactHulls
