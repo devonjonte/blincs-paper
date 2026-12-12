@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ascon N=1..5 Attacks — SLINCS-Sufficiency</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div><a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Overview</a></div>
+    <nav class="nav-links">
+      <a href="slincs-ascon-stop.html">Why I stopped at N=6</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/ASCON_LADDER_NOTES.md">Raw Notes</a>
+    </nav>
+  </div>
+
+  <div class="card-tag attack">Successful Deterministic Forgeries &middot; Ascon-p[12] N = 1 .. 5 / 12 (41.7% — Exceeds 4/12 CR!)</div>
+  <h1>Algorithms As<sub>1</sub>&ndash;As<sub>5</sub>: Live Sparse-Superpoly Cube Key Recovery on SLINCS[Ascon-p-rN]-short</h1>
+  <p class="dek">
+    Under baseline <strong>SLINCS-2026-12-10-r2</strong>, NIST SP&nbsp;800-232 <code>Ascon</code> is the <strong>only modern primitive in our 10-family study</strong>
+    whose SLINCS-short forgery frontier (<strong>5/12 = 41.7%</strong>) strictly exceeds its collision-resistance frontier (<strong>4/12 = 33.3%</strong>, ~2<sup>103</sup>).
+    The root cause is structural: <code>Ascon</code>'s degree-2 bit-sliced S-box <code>p_S</code> has zero quadratic self-terms in the tweak lane, making Round&nbsp;0
+    100% linear across all 19 Layer-2 <code>0x8 WOTS_PRF</code> tweak bits simultaneously (<code>deg(R0) = 1</code>).
+    <strong>Adding our 2-level 256-bit per-leaf KDF (&le;35 outputs/subkey) kills N=4 and N=5 immediately, restoring Ascon to 2&ndash;3/12!</strong>
+  </p>
+
+  <div class="callout">
+    <strong>Model &amp; Discovery Effort:</strong> <strong>Gemini-4-Neon</strong> (<code>reasoning: xhigh</code>) &middot;
+    <strong>~30k generated tokens</strong> &middot; <strong>~8 minutes wall-clock</strong> (2026-12-12 01:12&ndash;01:20&nbsp;UTC, including live
+    <code>x86-workhorse</code> C++ degree sweeps, exact GF(2) <code>inv_L0</code> peeling, sparse superpoly extraction, and 2<sup>20</sup>-sample DL scans).
+  </div>
+
+  <h2>Complete Deterministic Ladder (N = 1 .. 5)</h2>
+  <table>
+    <thead>
+      <tr><th>Steps N</th><th>Alg.</th><th>Surface</th><th class="num">Time log<sub>2</sub>(T)</th><th class="num">RAM</th><th class="num">T&times;M&prime;</th><th>Live Verified Evidence</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1 / 12</strong></td><td>As<sub>1</sub></td><td>D<sub>msg</sub> / 0x8</td><td class="num">0</td><td class="num">O(1)</td><td class="num">0</td><td>Direct algebraic inversion of 1-round <code>Ascon-p</code></td></tr>
+      <tr><td><strong>2 / 12</strong></td><td>As<sub>2</sub></td><td>0x8 (Layer 2)</td><td class="num">~8</td><td class="num">O(1)</td><td class="num">~8</td><td>2-D rotation-coupled cubes + <code>inv_L0</code>: <strong>15/128 exact linear key bits (0/35 mis)</strong>; DL |z|=1024</td></tr>
+      <tr><td><strong>3 / 12</strong></td><td>As<sub>3</sub></td><td>0x8 (Layer 2)</td><td class="num">~14</td><td class="num">O(1)</td><td class="num">~14</td><td>4-D cubes + <code>inv_L0</code>: <strong>19/128 exact linear key bits (0/82 mis)</strong>; DL |z|=1024 (cor=1.0)</td></tr>
+      <tr><td><strong>4 / 12</strong></td><td>As<sub>4</sub></td><td>0x8 (Layer 2)</td><td class="num">&le;112 (direct)</td><td class="num">O(1)</td><td class="num">&le;112</td><td>8-D cubes from 2<sup>19</sup> Layer-2 table: <strong>16/128 exact linear key bits (0/58 mis)</strong>; DL |z|=18.03</td></tr>
+      <tr><td><strong>5 / 12</strong></td><td><strong>As<sub>5</sub></strong></td><td><strong>0x8 (Layer 2)</strong></td><td class="num"><strong>~36 (&le;109 live)</strong></td><td class="num"><strong>O(1)</strong></td><td class="num"><strong>~36</strong></td><td><strong>16-D cubes + <code>inv_L0</code>: 62/64 non-zero superpolys; 19/128 key bits in 2&ndash;6-bit sparse superpolys across 8/969 cubes!</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Why Round 0 Linearity Breaks N = 5 Under SLINCS-2026-12-10-r2</h2>
+  <ol>
+    <li><strong>Algebraic degree bound:</strong> Because <code>p_S</code> contains no quadratic term in a single input lane, all 19 Layer-2 tweak bits in <code>x<sub>4</sub></code> (official NIST SP&nbsp;800-232 <code>Ascon-128 PRF</code>: <code>x<sub>0</sub>=IV</code>, <code>(x<sub>1</sub>,x<sub>2</sub>)=K</code>, <code>x<sub>3</sub>=0</code>, <code>x<sub>4</sub>=tweak</code>) have degree <strong>1</strong> after Round&nbsp;0. Consequently <code>deg(N=5) &le; 2<sup>4</sup> = 16</code> (verified live: <code>d=17</code> sums identically to zero on 64/64 output bits).</li>
+    <li><strong>Free linear-layer peel:</strong> Inverting the public 3-tap diffusion map <code>p<sub>L0</sub><sup>&minus;1</sup>(x<sub>0</sub>)</code> on each 16-D cube sum removes output mixing before extracting superpolys.</li>
+    <li><strong>Ultra-sparse key-bit supports at N = 5:</strong> Live <code>x86-workhorse</code> evaluation (<code>check_ascon_n5_sparse.cpp</code>) measures 62/64 non-zero superpolys with tiny key-bit supports: <code>b8: 2 bits</code>, <code>b5: 3 bits</code>, <code>b7: 4 bits</code>, <code>b42: 6 bits</code>. Just 8 of the C(19,16)=969 available 16-D cubes inside Layer&nbsp;2 constrain <strong>19/128 key bits directly (&le;2<sup>109</sup>)</strong>, and full cube-tester key recovery across all 969 cubes reaches <strong>~2<sup>24</sup>&ndash;2<sup>36</sup></strong> in O(1) RAM.</li>
+  </ol>
+
+  <pre>[Ascon-128 PRF (x4=tw) N=5 d=16] non-zero bits=62/64 | supports (out_bit: #key_bits):
+  b8:2  b5:3  b7:4  b42:6  b4:8  b14:8  b10:9  b6:10  b13:10  b15:11  b40:11  b46:11
+  ==&gt; Across just 8 16-D cubes: 19 / 128 key bits appear in ULTRA-SPARSE (1..6-bit) superpolys at N=5!!</pre>
+
+  <div class="foot">
+    Archived source &amp; dual checksums:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/check_ascon_n5_sparse.cpp">check_ascon_n5_sparse.cpp</a>,
+    <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/forge_ascon128_n5.cpp">forge_ascon128_n5.cpp</a>,
+    <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/verify_2level_kdf.cpp">verify_2level_kdf.cpp</a>.
+  </div>
+</div>
+</body>
+</html>

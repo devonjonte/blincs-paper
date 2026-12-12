@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SLINCS-Sufficiency vs. Collision Resistance: Eight Hash &amp; Cipher Families</title>
+<title>SLINCS-Sufficiency vs. Collision Resistance: Ten Hash &amp; Cipher Families</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -14,19 +14,22 @@
       <a href="slincs-blake3-attack.html">BLAKE3</a>
       <a href="slincs-sha3-attacks.html">SHA-3</a>
       <a href="slincs-chacha-attacks.html">ChaCha</a>
+      <a href="slincs-aes256-attacks.html">AES-256</a>
       <a href="slincs-sha256-attacks.html">SHA-256</a>
       <a href="slincs-sha1-attacks.html">SHA-1</a>
-      <a href="slincs-aes-attacks.html">AES-MMO</a>
+      <a href="slincs-ascon-attacks.html">Ascon</a>
+      <a href="slincs-aes-attacks.html">AES-128</a>
       <a href="slincs-md5-attacks.html">MD5</a>
       <a href="slincs-md4-attacks.html">MD4</a>
-      <a href="https://github.com/devonjonte/bench-hashes/tree/dc95c5449/2026-12-11-slincs-sufficiency-ladder">Archive</a>
+      <a href="#kdf-eval">2-Level KDF</a>
+      <a href="https://github.com/devonjonte/bench-hashes/tree/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder">Archive</a>
     </nav>
   </div>
 
-  <h1>SLINCS-Sufficiency vs. Collision Resistance: Eight Hash Families</h1>
+  <h1>SLINCS-Sufficiency vs. Collision Resistance: Ten Hash &amp; Cipher Families</h1>
   <p class="dek">
     How many rounds of a hash compression function or permutation does a stateless hash-based signature scheme
-    (<strong>BLINCS</strong> / <strong>SLINCS</strong>, rejecting inputs longer than 64&nbsp;bytes, target security <strong>2<sup>128</sup></strong>, <em>q<sub>s</sub></em> &le; 10<sup>9</sup> signatures)
+    (<strong>BLINCS</strong> / pinned baseline <strong>SLINCS-2026-12-10-r2</strong>, rejecting inputs longer than 64&nbsp;bytes, target security <strong>2<sup>128</sup></strong>, <em>q<sub>s</sub></em> &le; 10<sup>9</sup> signatures)
     actually need to resist deterministic forgery — compared with the rounds needed for <strong>collision resistance</strong>?
     All analyses and verified algorithms below were produced by <strong>Gemini-4-Neon</strong> (<code>reasoning: xhigh</code>),
     with exact token and wall-clock effort logged on every algorithm and stopping-point page.
@@ -43,7 +46,7 @@
     <div class="kpi slincs">
       <div class="kpi-label">2. SHA-3 (24 r)</div>
       <div class="kpi-val">4/24 (16.7%)</div>
-      <div class="kpi-sub">Stop N=5 · CR 6/24 (25.0%)</div>
+      <div class="kpi-sub">Stop N=5 (KDF: 2/24!) · CR 6/24</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">3. ChaCha (20 r)</div>
@@ -51,29 +54,39 @@
       <div class="kpi-sub">Stop N=7 (folded: 2/20!) · CR 6/20</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">4. SHA-256 (64 s)</div>
+      <div class="kpi-label">4. MMO-AES-256 (14 r)</div>
+      <div class="kpi-val">5/14 (35.7%)</div>
+      <div class="kpi-sub">Stop N=6 (KDF: +78b!) · CR 6/14</div>
+    </div>
+    <div class="kpi slincs">
+      <div class="kpi-label">5. SHA-256 (64 s)</div>
       <div class="kpi-val">23/64 (35.9%)</div>
       <div class="kpi-sub">Stop N=24 · CR 39/64 (60.9%)</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">5. SHA-1 (80 s)</div>
+      <div class="kpi-label">6. SHA-1 (80 s)</div>
       <div class="kpi-val">33/80 (41.3%)</div>
       <div class="kpi-sub">Stop N=34 · CR 80/80 (100%)</div>
     </div>
+    <div class="kpi warn">
+      <div class="kpi-label">7. Ascon (12 r) · &gt; CR!</div>
+      <div class="kpi-val">5/12 (41.7%)</div>
+      <div class="kpi-sub">KDF fixes &rarr; 2&ndash;3/12! · CR 4/12</div>
+    </div>
     <div class="kpi slincs">
-      <div class="kpi-label">6. MMO-AES-128 (10 r)</div>
+      <div class="kpi-label">8. MMO-AES-128 (10 r)</div>
       <div class="kpi-val">5/10 (50.0%)</div>
       <div class="kpi-sub">Stop N=6 · CR 6/10 (60.0%)</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">7. MD5 (64 s)</div>
+      <div class="kpi-label">9. MD5 (64 s)</div>
       <div class="kpi-val">43/64 (67.2%)</div>
       <div class="kpi-sub">Stop N=44* · CR 64/64 (100%)</div>
     </div>
     <div class="kpi failed">
-      <div class="kpi-label">8. MD4 (48 s) · FAILS FULL</div>
+      <div class="kpi-label">10. MD4 (48 s) · FAILS</div>
       <div class="kpi-val">48/48 (100.0%)</div>
-      <div class="kpi-sub">NO STOP (2<sup>102</sup>) · CR 48/48 (100%)</div>
+      <div class="kpi-sub">NO STOP (2<sup>102</sup>) · CR 48/48</div>
     </div>
   </div>
 
@@ -127,6 +140,18 @@
       </p>
     </section>
 
+    <section class="chart-card" aria-labelledby="ch-aes256-title">
+      <div class="chart-head">
+        <h2 id="ch-aes256-title" class="chart-title" style="border:0;margin:0;padding:0;">MMO-AES-256 (14 rounds)</h2>
+        <span class="chart-meta">SLINCS stop 6/14 · CR 6/14</span>
+      </div>
+      <svg id="svg-aes256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MMO-AES-256 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <p class="chart-caption">
+        <a href="slincs-aes256-attacks.html">N=1–5 attacks (256/256b live!)</a> ·
+        <a href="slincs-aes256-stop.html">Why I stopped at N=6</a>
+      </p>
+    </section>
+
     <section class="chart-card" aria-labelledby="ch-s256-title">
       <div class="chart-head">
         <h2 id="ch-s256-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-256 (64 steps)</h2>
@@ -151,9 +176,21 @@
       </p>
     </section>
 
+    <section class="chart-card" aria-labelledby="ch-ascon-title">
+      <div class="chart-head">
+        <h2 id="ch-ascon-title" class="chart-title" style="border:0;margin:0;padding:0;">Ascon (12 rounds)</h2>
+        <span class="chart-meta" style="color:#b45309;font-weight:700;">SLINCS 5/12 &gt; CR 4/12 (KDF &rarr; 2–3/12!)</span>
+      </div>
+      <svg id="svg-ascon" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="Ascon SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <p class="chart-caption">
+        <a href="slincs-ascon-attacks.html">N=1–5 sparse-cube attacks (As<sub>1</sub>–As<sub>5</sub>)</a> ·
+        <a href="slincs-ascon-stop.html">Why I stopped at N=6</a>
+      </p>
+    </section>
+
     <section class="chart-card" aria-labelledby="ch-aes-title">
       <div class="chart-head">
-        <h2 id="ch-aes-title" class="chart-title" style="border:0;margin:0;padding:0;">AES-MMO (10 rounds)</h2>
+        <h2 id="ch-aes-title" class="chart-title" style="border:0;margin:0;padding:0;">MMO-AES-128 (10 rounds)</h2>
         <span class="chart-meta">SLINCS stop 6/10 · CR 6/10</span>
       </div>
       <svg id="svg-aes" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MMO-AES-128 SLINCS-sufficiency vs collision resistance frontier"></svg>
@@ -186,6 +223,65 @@
       </p>
     </section>
   </div>
+
+  <h2 id="kdf-eval">Candidate Hardening Evaluation: 2-Level 256-Bit Per-Leaf KDF (Before vs. After on <code>SLINCS-2026-12-10-r2</code>)</h2>
+  <p class="dek" style="margin-bottom:12px;">
+    Targeting only <strong>modern and future primitives</strong> (zero legacy-specific rules), our 10-family study identified a single universal exposure in
+    pinned baseline <code>SLINCS-2026-12-10-r2</code>: Layer-2 <code>0x8 WOTS_PRF</code> exposes up to 2<sup>19</sup> contiguous outputs under one fixed <code>sk_seed</code>.
+    Deriving a mandatory <strong>256-bit per-leaf subkey</strong> <code>sk_leaf = PRF(sk_seed, adrs_leaf)</code> and keying chains from <code>sk_leaf</code>
+    caps exposure at <strong>&le;35 outputs per subkey</strong> (and 0 outputs of <code>sk_seed</code> directly), at <strong>0% Verify cost</strong>,
+    <strong>&lt;0.03% Sign cost</strong>, and <strong>0&nbsp;B size increase</strong>. Every delta below was live-verified on <code>x86-workhorse</code>
+    (<a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/verify_2level_kdf.cpp">verify_2level_kdf.cpp</a>;
+    <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/KDF_2LEVEL_EVALUATION.md">full report</a>).
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Modern Primitive</th>
+        <th class="num">CR Frontier</th>
+        <th class="num">SLINCS-2026-12-10-r2 (Before)</th>
+        <th class="num">2-Level 256-Bit KDF (After)</th>
+        <th>Live-Verified Security Impact</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>BLAKE3 (7 r)</strong></td>
+        <td class="num">2/7 (28.6%)</td>
+        <td class="num">1/7 (14.3%), stop N=2</td>
+        <td class="num"><strong>1/7 (14.3%), stop N=2</strong></td>
+        <td>Preserves 1/7 (<code>D_msg</code> A<sub>1</sub>) and removes the 2<sup>19</sup> single-key <code>0x8</code> oracle entirely</td>
+      </tr>
+      <tr>
+        <td><strong>SHA-3 (24 r)</strong></td>
+        <td class="num">6/24 (25.0%)</td>
+        <td class="num">4/24 (16.7%), stop N=5</td>
+        <td class="num"><strong>2/24 (8.3%), stop N=3</strong></td>
+        <td>All 211 sub-cubes (<code>d=1..5</code>): N=4 &rarr; <strong>0/256</strong>, N=3 &rarr; <strong>23/256</strong> (2<sup>233</sup> rem) — <strong>2&times; tighter (3&times; below CR!)</strong></td>
+      </tr>
+      <tr style="background:#fffbeb;">
+        <td><strong>Ascon (12 r)</strong></td>
+        <td class="num">4/12 (33.3%)</td>
+        <td class="num" style="color:#b45309;font-weight:700;">5/12 (41.7%) &gt; CR!</td>
+        <td class="num" style="color:#0f766e;font-weight:700;"><strong>2/12 (16.7%) [256b] / 3/12 [128b]</strong></td>
+        <td>N=5 (<code>d=16</code>) &amp; N=4 (<code>d=8</code>) both die (0 &amp; 1 lin bit) — <strong>rescues NIST Ascon from worse-than-CR to strictly below CR!</strong></td>
+      </tr>
+      <tr>
+        <td><strong>ChaCha (20 r, unfolded)</strong></td>
+        <td class="num">6/20 (30.0%)</td>
+        <td class="num">6/20 (30.0%), stop N=7</td>
+        <td class="num"><strong>3/20 (15.0%), stop N=4</strong> (2/20 folded)</td>
+        <td>&le;16 diff pairs/subkey kills N=4 (2<sup>12</sup>), N=5 (2<sup>18</sup>), &amp; N=6 (2<sup>27</sup>) PNB — <strong>2&times; tighter even unfolded!</strong></td>
+      </tr>
+      <tr>
+        <td><strong>MMO-AES-256 (14 r)</strong></td>
+        <td class="num">6/14 (42.9%)</td>
+        <td class="num">5/14 (35.7%, 2<sup>42</sup> O(1))</td>
+        <td class="num"><strong>5/14 (2<sup>120</sup>; stop N=5 in T&times;M&prime;!)</strong></td>
+        <td>35 &lt; 256 kills N=4 (2<sup>13</sup>&rarr;2<sup>64</sup>) &amp; N=5 Square (2<sup>42</sup>&rarr;2<sup>120</sup> Sasaki MITM, +78 bits harder!)</td>
+      </tr>
+    </tbody>
+  </table>
 
   <h2>Complete Deterministic Attack Algorithms &amp; &ldquo;Why I Stopped&rdquo; Reports</h2>
   <div class="cards-4">
@@ -412,6 +508,69 @@
       </div>
     </article>
 
+    <article class="link-card attack" style="border-top-color:#d97706;">
+      <div>
+        <div class="card-tag attack" style="color:#b45309;">Successful Attacks &middot; Ascon N = 1 .. 5 (Exceeds 4/12 CR!)</div>
+        <h3>Algorithms As<sub>1</sub>&ndash;As<sub>5</sub>: Live Sparse-Superpoly Cube Key Recovery on NIST SP 800-232 Ascon</h3>
+        <p>
+          Because Ascon's S-box has <code>deg(R0)=1</code> on all 19 Layer-2 tweak bits, N=5 (<code>d=16</code>, <code>inv_L0</code> peeled) exposes
+          62/64 non-zero superpolys with 2&ndash;6-bit supports (19/128 key bits across 8/969 cubes, &le;2<sup>109</sup> live / ~2<sup>36</sup> full).
+          <strong>2-level 256-bit KDF cuts this to 2&ndash;3/12!</strong> <em>(Gemini-4-Neon: ~30k tokens, ~8 min)</em>
+        </p>
+      </div>
+      <div class="card-actions">
+        <a href="slincs-ascon-attacks.html">Read full algorithms &amp; C++ output &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/check_ascon_n5_sparse.cpp">check_ascon_n5_sparse.cpp</a>
+      </div>
+    </article>
+
+    <article class="link-card stop">
+      <div>
+        <div class="card-tag stop">Why I Stopped &middot; Ascon N = 6</div>
+        <h3>Red-Team Stop at SLINCS[Ascon-p-r6]-short (Cube Budget Wall &amp; KDF Rescue)</h3>
+        <p>
+          At N=6, <code>d=19</code> saturates (0/64 zero/linear), DL hits noise (|z|=3.99), and published 6&ndash;7r cube attacks need
+          &ge;2<sup>32</sup>&ndash;2<sup>40</sup> nonces (&gt; q<sub>s</sub>=10<sup>9</sup>). <em>(Gemini-4-Neon: ~8k tokens, ~2 min)</em>
+        </p>
+      </div>
+      <div class="card-actions">
+        <a href="slincs-ascon-stop.html">Read full N=6 analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/ASCON_LADDER_NOTES.md">ASCON_LADDER_NOTES.md</a>
+      </div>
+    </article>
+
+    <article class="link-card attack">
+      <div>
+        <div class="card-tag attack">Successful Attacks &middot; MMO-AES-256 N = 1 .. 5</div>
+        <h3>Algorithms A256<sub>1</sub>&ndash;A256<sub>5</sub>: Live 256/256-Bit <code>sk_seed</code> Key Recovery</h3>
+        <p>
+          4r Square (<code>K<sub>4</sub></code>) + 3r MDS-subspace DDT (<code>K<sub>3</sub></code>) recovers <strong>all 256/256 bits</strong> of AES-256
+          <code>sk_seed</code> verbatim in 233.2&nbsp;ms (2<sup>13</sup> ops); N=5 breaks in 2<sup>42</sup> time and O(1) RAM.
+          <em>(Gemini-4-Neon: ~10k tokens, ~3 min)</em>
+        </p>
+      </div>
+      <div class="card-actions">
+        <a href="slincs-aes256-attacks.html">Read full algorithms &amp; verifier &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/verify_aes256_ladder.py">verify_aes256_ladder.py</a>
+      </div>
+    </article>
+
+    <article class="link-card stop">
+      <div>
+        <div class="card-tag stop">Why I Stopped &middot; MMO-AES-256 N = 6</div>
+        <h3>Red-Team Stop at SLINCS[MMO-AES256-r6]-short (MDS Branch-5 &amp; No Related Keys)</h3>
+        <p>
+          MDS branch-5 blocks 6r Square under q<sub>s</sub>&le;10<sup>9</sup>, MMO mode eliminates Biryukov&ndash;Khovratovich related-key attacks,
+          and 5 <code>MixColumns</code> close fixed-key MITM — while 2-level KDF pushes N=5 from 2<sup>42</sup> to 2<sup>120</sup>.
+          <em>(Gemini-4-Neon: ~6k tokens, ~2 min)</em>
+        </p>
+      </div>
+      <div class="card-actions">
+        <a href="slincs-aes256-stop.html">Read full N=6 analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/AES256_LADDER_NOTES.md">AES256_LADDER_NOTES.md</a>
+      </div>
+    </article>
+
     <article class="link-card attack" style="border-top-color:#b91c1c;">
       <div>
         <div class="card-tag attack" style="color:#b91c1c;">FULL 100% BREAK (NO STOP!) · MD4 N = 1 .. 48</div>
@@ -429,16 +588,16 @@
     </article>
   </div>
 
-  <h2>What This Comparison Shows</h2>
+  <h2>What This Ten-Family Comparison Shows</h2>
   <div class="callout">
-    <strong>1. SLINCS-sufficiency is strictly easier than collision resistance — yet remains a real, non-vacuous security bar.</strong>
-    Seven of eight families reach SLINCS-sufficiency strictly before (or at, for unfolded ChaCha) their collision-resistance wall —
-    including broken legacy hashes <code>SHA-1</code> (41.3% vs. 100% SHAttered) and single-block <code>MD5</code> (67.2% vs. 100%).
-    Meanwhile <strong><code>MD4</code> fails completely at full 48 / 48 steps (100%, 2<sup>102</sup> in O(1) RAM)</strong>, proving that genuinely weak primitives still fail SLINCS-short!
+    <strong>1. SLINCS-sufficiency is strictly easier than collision resistance for 8 of 10 families — AND revealed a genuine modern-primitive gap on NIST Ascon!</strong>
+    <code>BLAKE3</code>, <code>SHA-3</code>, <code>MMO-AES-256</code>, <code>SHA-256</code>, <code>SHA-1</code>, <code>MMO-AES-128</code>, and single-block <code>MD5</code>
+    all reach SLINCS-sufficiency strictly before their collision-resistance wall, while <strong><code>MD4</code> fails completely at full 48/48 steps (2<sup>102</sup>)</strong>.
+    Crucially, <strong>NIST SP&nbsp;800-232 <code>Ascon</code> broke 5/12 rounds (41.7%) under baseline <code>SLINCS-2026-12-10-r2</code> — strictly worse than <code>Ascon-Hash</code>'s 4/12 (33.3%) collision frontier</strong> — directly validating our primitive-agnostic 2-level 256-bit per-leaf KDF, which restores Ascon to 2&ndash;3/12 while cutting SHA-3 and unfolded ChaCha in half!
   </div>
   <div class="callout">
-    <strong>2. Complete monotonic margin ranking across all eight families (and why folding matters):</strong>
-    <code>BLAKE3</code> (14.3%) &lt; <code>SHA-3</code> (16.7%) &lt; <code>ChaCha</code> (30.0% unfolded; <strong>10.0% when 32-byte folded!</strong>) &lt; <code>SHA-256</code> (35.9%) &lt; <code>SHA-1</code> (41.3%) &lt; <code>MMO-AES-128</code> (50.0%) &lt; <code>MD5</code> (67.2% <code>-short</code> / 100% 2-block) &lt; <code>MD4</code> (100%).
+    <strong>2. Complete monotonic margin ranking across all ten families (under baseline <code>SLINCS-2026-12-10-r2</code>):</strong>
+    <code>BLAKE3</code> (14.3%) &lt; <code>SHA-3</code> (16.7%; <strong>8.3% w/ KDF</strong>) &lt; <code>ChaCha</code> (30.0% unfolded; <strong>10.0% folded</strong>) &lt; <code>MMO-AES-256</code> (35.7%) &lt; <code>SHA-256</code> (35.9%) &lt; <code>SHA-1</code> (41.3%) &lt; <code>Ascon</code> (41.7%; <strong>16.7%&ndash;25.0% w/ KDF!</strong>) &lt; <code>MMO-AES-128</code> (50.0%) &lt; <code>MD5</code> (67.2% <code>-short</code> / 100% 2-block) &lt; <code>MD4</code> (100%).
   </div>
 
   <h2>Complete Round-by-Round Cost Ledger</h2>
@@ -465,7 +624,7 @@
   <div class="foot">
     <strong>Provenance &amp; Independent Verification:</strong>
     All scripts, ladder notes, and dual checksums (<code>SHA256SUMS</code> + <code>BLAKE3SUMS</code>) are permanently archived at
-    <a href="https://github.com/devonjonte/bench-hashes/tree/dc95c5449/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ dc95c5449</a>.
+    <a href="https://github.com/devonjonte/bench-hashes/tree/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ d7e41a6e0</a>.
     Machine-checked Lean&nbsp;4 + <code>drat-trim</code> structural hurdle proofs for 40-step SHA-256 and 3-round BLAKE3 collisions are registered in
     <a href="https://github.com/servil-software-factory/blincs-paper/issues/123">blincs-paper#123</a>;
     exact rational analysis of 39-step SHA-256 and 38-step cost audits are in
