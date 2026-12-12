@@ -6,6 +6,18 @@
       full: 7,
       unit: "rounds",
       xTicks: [1, 2, 3, 4, 5, 6, 7],
+      naive: {
+        time: [
+          { r: 1, y: 0,  ram: "O(1)",    tm: 0,  status: "naive", name: "Naive BLAKE3_keyed(sk, P||adrs) (tweak in m[8..11], violates Rule 6): N=1 O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
+          { r: 2, y: 32, ram: "<1 MiB",  tm: 32, status: "naive", name: "Naive BLAKE3_keyed(sk, P||adrs): N=2/7 LIVE 33.91σ + 149/186b beam + HR0 2^32 full recovery!", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
+          { r: 3, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Naive BLAKE3_keyed(sk, P||adrs) stops at N=3/7", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ],
+        tm: [
+          { r: 1, y: 0,  ram: "O(1)",    tm: 0,  status: "naive", name: "Naive BLAKE3_keyed: N=1 O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
+          { r: 2, y: 32, ram: "<1 MiB",  tm: 32, status: "naive", name: "Naive BLAKE3_keyed: N=2/7 (2^32 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
+          { r: 3, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Naive BLAKE3_keyed stops at N=3/7", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ]
+      },
       slincs: {
         time: [
           { r: 1, y: 0, ram: "O(1) (<1 MiB)", tm: 0, status: "broken", name: "Algorithm A1 (exact closed-form bijection, 43 us)", href: "slincs-blake3-attack.html" },
@@ -88,14 +100,16 @@
       },
       slincs: {
         time: [
-          { r: 1, y: 0,  ram: "O(1)",    tm: 0,   status: "broken", name: "C1: O(1) independent column-round inversion", href: "slincs-chacha-attacks.html" },
-          { r: 2, y: 65, ram: "2^64 tbl",tm: 112, status: "broken", name: "C2: 1-double-round 32 B folded key recovery (2^65 time / 2^64 RAM; or 2^97 in 32 GiB => T*M'=2^112)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=3 (32 B folded SLINCS-2026-12-10-r2: 26.7σ dist at N=3, noise at N=4; note unhardened 64 B unfolded breaks 6/20 at 2^77.4!)", href: "slincs-chacha-stop.html" }
+          { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "broken", name: "C1: O(1) independent column-round inversion", href: "slincs-chacha-attacks.html" },
+          { r: 2, y: 36,   ram: "<16 KiB", tm: 36,   status: "broken", name: "C2 (Forward R1-PNB): 2-round 32 B folded key recovery (~2^36, <16 KiB RAM; previously 2^65/2^64 RAM)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 47.4, ram: "16 MiB",  tm: 51.4, status: "broken", name: "C3 (NEW Overnight Breakthrough!): Forward R1-Column PNB (m_PNB=32, dt[c][14]->y[(c+2)&3][1], 20/20 live -> 2^47.4, 16 MiB RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/test_chacha_r3_fwd_pnb.cpp" },
+          { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (32 B folded ChaCha: max_z=2.45σ noise at N=2^24 even with exact R1 peeling)", href: "slincs-chacha-stop.html" }
         ],
         tm: [
-          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "C1: O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 2, y: 112, ram: "32 GiB", tm: 112, status: "broken", name: "C2: 2^97 time * 2^15 MiB (32 GiB) = 2^112 T*M' (32 B folded)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=3 (normative 32 B folded ChaCha)", href: "slincs-chacha-stop.html" }
+          { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "broken", name: "C1: O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 2, y: 36,   ram: "<16 KiB", tm: 36,   status: "broken", name: "C2 (Forward R1-PNB): ~2^36 in <16 KiB RAM (T*M'=2^36)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 51.4, ram: "16 MiB",  tm: 51.4, status: "broken", name: "C3 (Forward R1-Column PNB): 2^47.4 * 16 MiB = 2^51.4 T*M' (20/20 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/test_chacha_r3_fwd_pnb.cpp" },
+          { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (normative 32 B folded ChaCha)", href: "slincs-chacha-stop.html" }
         ]
       },
       cr: {
@@ -255,6 +269,133 @@
           { r: 5, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "5-round MMO-AES-128 collision", href: "slincs-aes-stop.html" },
           { r: 6, y: 61,  ram: "32 MiB",  tm: 61,  status: "cr", name: "6-round MMO-AES-128 Rebound collision (2^56 * 32 MiB = 2^61)", href: "slincs-aes-stop.html" },
           { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round real-IV collision wall", href: "slincs-aes-stop.html" }
+        ]
+      }
+    },
+    turboshake: {
+      full: 12,
+      unit: "rounds",
+      xTicks: [1, 4, 5, 6, 8, 12],
+      naive: {
+        time: [
+          { r: 1, y: 0,  ram: "O(1)",    tm: 0,  status: "naive", name: "Co-column adrs TurboSHAKE128 (violates Rule 6): N=1..4 O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r5_live.cpp" },
+          { r: 4, y: 10, ram: "<1 MiB",  tm: 10, status: "naive", name: "Co-column CP-kernel TurboSHAKE128: N=4 d=8 cube", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r5_live.cpp" },
+          { r: 5, y: 20, ram: "<1 MiB",  tm: 20, status: "naive", name: "Co-column CP-kernel TurboSHAKE128: LIVE N=5 (9/9 vs 0/119 in 1.15s, d=16 conditional cube!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r5_live.cpp" },
+          { r: 6, y: 36, ram: "<1 MiB",  tm: 36, status: "naive", name: "Co-column CP-kernel TurboSHAKE128: LIVE N=6 (50%!) d=32 conditional cube (256/256 ZERO in 22.7s!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
+          { r: 7, y: 68, ram: "<1 MiB",  tm: 68, status: "naive", name: "Co-column CP-kernel TurboSHAKE128-MAC: N=7 (58.3%!) d=64 conditional cube (80>=63 vars proved!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
+          { r: 8, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Co-column TurboSHAKE128 stops at N=8", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ],
+        tm: [
+          { r: 1, y: 0,  ram: "O(1)",    tm: 0,  status: "naive", name: "Co-column TurboSHAKE128: O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r5_live.cpp" },
+          { r: 5, y: 20, ram: "<1 MiB",  tm: 20, status: "naive", name: "Co-column N=5 (2^20 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r5_live.cpp" },
+          { r: 6, y: 36, ram: "<1 MiB",  tm: 36, status: "naive", name: "Co-column N=6 (2^36 T*M', LIVE!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
+          { r: 7, y: 68, ram: "<1 MiB",  tm: 68, status: "naive", name: "Co-column N=7 (2^68 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
+          { r: 8, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Co-column TurboSHAKE128 stops at N=8", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ]
+      },
+      slincs: {
+        time: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "broken", name: "TurboSHAKE128 (RFC 9861, r0=12): N=1 GF(2) linear D_msg", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 2, y: 13, ram: "<1 MiB", tm: 13, status: "broken", name: "TurboSHAKE128 N=2: 2-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 3, y: 18, ram: "<1 MiB", tm: 18, status: "broken", name: "TurboSHAKE128 N=3: 5-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 4, y: 29, ram: "16 MiB", tm: 33, status: "broken", name: "TurboSHAKE128 N=4/12 (33.3%): LIVE 256/256 sk_seed recovery in 4.18s (7,318 eqs, 0 mismatches!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 5, y: 128, ram: "N/A",   tm: 128, status: "stopped", name: "STOPPED at N=5/12 (non-co-column HRS16 ker(theta) barrier)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ],
+        tm: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "broken", name: "TurboSHAKE128 N=1: O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 4, y: 33, ram: "16 MiB", tm: 33, status: "broken", name: "TurboSHAKE128 N=4/12: 2^33 T*M' (LIVE 4.18s!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 5, y: 128, ram: "N/A",   tm: 128, status: "stopped", name: "STOPPED at N=5/12", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 3, y: 1,     ram: "<1 MiB",  tm: 1,     status: "cr", name: "LIVE 1-block 3r RFC 9861 TurboSHAKE128 collision (trial 2, 0.0002s!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/solve_turbo_r3_r4_live.py" },
+          { r: 4, y: 17.01, ram: "<1 MiB",  tm: 17.01, status: "cr", name: "LIVE 1-block 4r RFC 9861 TurboSHAKE128 320-bit collision (0.009s, 2^17.01!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_turbo_r4_live.cpp" },
+          { r: 5, y: 46,    ram: "<1 MiB",  tm: 46,    status: "cr", name: "5-round Keccak[1344,256] collision benchmark (QSLG EUROCRYPT 2017)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 6, y: 128,   ram: "Unbroken", tm: 128,  status: "cr-wall", name: "6-round TurboSHAKE128 (Keccak-p[1600,12] indexing) collision wall", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ],
+        tm: [
+          { r: 3, y: 1,     ram: "<1 MiB",  tm: 1,     status: "cr", name: "LIVE 3r TurboSHAKE128 collision (0.0002s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/solve_turbo_r3_r4_live.py" },
+          { r: 4, y: 17.01, ram: "<1 MiB",  tm: 17.01, status: "cr", name: "LIVE 4r TurboSHAKE128 collision (0.009s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_turbo_r4_live.cpp" },
+          { r: 5, y: 46,    ram: "<1 MiB",  tm: 46,    status: "cr", name: "5-round Keccak[1344,256] collision benchmark", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 6, y: 128,   ram: "Unbroken", tm: 128,  status: "cr-wall", name: "6-round TurboSHAKE128 collision wall", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ]
+      }
+    },
+    minishake: {
+      full: 12,
+      unit: "rounds",
+      xTicks: [1, 2, 3, 4, 5, 8, 12],
+      slincs: {
+        time: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "broken", name: "MiniSHAKE128 (Keccak-p[800,12], r0=10): N=1 direct inversion", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 2, y: 13, ram: "<1 MiB", tm: 13, status: "broken", name: "MiniSHAKE128 N=2: 2-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 3, y: 18, ram: "<1 MiB", tm: 18, status: "broken", name: "MiniSHAKE128 N=3: 5-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 4, y: 29, ram: "16 MiB", tm: 33, status: "broken", name: "WORLD'S FIRST MiniSHAKE128 N=4/12 (33.3%): LIVE 256/256 sk_seed recovery in 3.52s (29,862 eqs, 0 errors, rem=2^1!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 5, y: 128, ram: "N/A",   tm: 128, status: "stopped", name: "STOPPED at N=5/12 (non-co-column HRS16 ker(theta) barrier)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ],
+        tm: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "broken", name: "MiniSHAKE128 N=1: O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 4, y: 33, ram: "16 MiB", tm: 33, status: "broken", name: "MiniSHAKE128 N=4/12: 2^33 T*M' (LIVE 3.52s!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+          { r: 5, y: 128, ram: "N/A",   tm: 128, status: "stopped", name: "STOPPED at N=5/12", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 2, y: 0,     ram: "<1 MiB",  tm: 0,     status: "cr", name: "WORLD'S FIRST LIVE 1-block 2r MiniSHAKE128 320-bit collision (0.057s, O(1) 320x320 GF(2)!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 3, y: 5.4,   ram: "<1 MiB",  tm: 5.4,   status: "cr", name: "WORLD'S FIRST LIVE 1-block 3r MiniSHAKE128 256-bit collision (trial 41, 0.003s!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/minishake_r3_exact_sat.py" },
+          { r: 4, y: 19.81, ram: "<1 MiB",  tm: 19.81, status: "cr", name: "WORLD'S FIRST LIVE 1-block 4r MiniSHAKE128 256-bit collision (0.007s, 2^19.81 work!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_minishake_r4_live.cpp" },
+          { r: 5, y: 128,   ram: "Unbroken", tm: 128,  status: "cr-wall", name: "5-round MiniSHAKE128 (Keccak-p[800,12]) collision wall (r=544 caps R0 lin subspace at 160b)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ],
+        tm: [
+          { r: 2, y: 0,     ram: "<1 MiB",  tm: 0,     status: "cr", name: "LIVE 2r MiniSHAKE128 collision (0.057s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 3, y: 5.4,   ram: "<1 MiB",  tm: 5.4,   status: "cr", name: "LIVE 3r MiniSHAKE128 collision (0.003s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/minishake_r3_exact_sat.py" },
+          { r: 4, y: 19.81, ram: "<1 MiB",  tm: 19.81, status: "cr", name: "LIVE 4r MiniSHAKE128 collision (0.007s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_minishake_r4_live.cpp" },
+          { r: 5, y: 128,   ram: "Unbroken", tm: 128,  status: "cr-wall", name: "5-round MiniSHAKE128 collision wall", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ]
+      }
+    },
+    sha1dc: {
+      full: 80,
+      unit: "steps",
+      xTicks: [1, 16, 33, 58, 75, 80],
+      naive: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)",     tm: 0,    status: "naive", name: "Naive SHA1DC: H1..17 O(1) bridge5 (0% UBC detection!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
+          { r: 17, y: 0,   ram: "O(1)",     tm: 0,    status: "naive", name: "Naive SHA1DC: H17 O(1) bridge5 (0% UBC detection!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
+          { r: 21, y: 80,  ram: "2^80 tbl", tm: 115.3,status: "naive", name: "Naive SHA1DC: H21..29 State-MITM (2^80; SHA1DC gives ZERO extra SLINCS protection!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
+          { r: 33, y: 118, ram: "2^43 tbl", tm: 128,  status: "naive", name: "Naive SHA1DC: H33 Fractional-Word MITM (2^118; +12/32 DV UBC-bomb gives 7.47x p99 DoS!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_audit.py" },
+          { r: 34, y: 128, ram: "N/A",      tm: 128,  status: "naive-stop", name: "Naive SHA1DC stops at N=34 (identical to SHA-1)", href: "slincs-sha1-stop.html" }
+        ],
+        tm: [
+          { r: 1,  y: 0,    ram: "O(1)",  tm: 0,     status: "naive", name: "Naive SHA1DC: H1..17 O(1)", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 17, y: 0,    ram: "O(1)",  tm: 0,     status: "naive", name: "Naive SHA1DC: H17 O(1)", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 21, y: 115.3,ram: "1 MiB", tm: 115.3, status: "naive", name: "Naive SHA1DC: H21 + 1 MiB vOW (2^115.3 T*M')", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 22, y: 128,  ram: "N/A",   tm: 128,   status: "naive-stop", name: "Naive SHA1DC stops at N=22 under T*M'", href: "slincs-sha1-stop.html" }
+        ]
+      },
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=1..15 O(1) unread W[15] (+12-DV UBC-bomb 7.47x p99 caveat!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
+          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=15 O(1) unread W[15]", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
+          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA1DC STOPS at N=16/80 (18.8%)", href: "#compliant-modes" }
+        ],
+        tm: [
+          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=15 O(1)", href: "#compliant-modes" },
+          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA1DC STOPS at N=16/80", href: "#compliant-modes" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 58, y: 33,  ram: "<1 MiB", tm: 33,  status: "cr", name: "58-step SHA1DC collision (below testt=58/65 UBC detector!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 75, y: 57,  ram: "<1 MiB", tm: 57,  status: "cr", name: "75-step SHA1DC collision (undetected below 80-step DV table!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 80, y: 74,  ram: "<1 MiB", tm: 74,  status: "cr", name: "FULL 80-step SHA1DC unmonitored-DV gap (~2^71-2^76 via I(42,0)/I(53,0)/b=1; SHAttered 2^63.1 blocked!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        ],
+        tm: [
+          { r: 58, y: 33,  ram: "<1 MiB", tm: 33,  status: "cr", name: "58-step SHA1DC collision", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 75, y: 57,  ram: "<1 MiB", tm: 57,  status: "cr", name: "75-step SHA1DC collision", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 80, y: 74,  ram: "<1 MiB", tm: 74,  status: "cr", name: "FULL 80-step SHA1DC unmonitored-DV gap (~2^71-2^76)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
         ]
       }
     },
@@ -659,7 +800,8 @@
     }
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
-      svg.appendChild(el("text", { x: xOf(3), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
+      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive r=2 (32)"));
+      svg.appendChild(el("text", { x: xOf(3), y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (111.9)"));
       svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
@@ -682,6 +824,14 @@
       svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 80/80 CR (63.1)"));
     } else if (key === "md5") {
       svg.appendChild(el("text", { x: xOf(64) - 14, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 64/64 CR (18)"));
+    } else if (key === "turboshake") {
+      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(46) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=5 (46)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=6 (36)"));
+    } else if (key === "minishake") {
+      svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(19.81) + 4, class: "chart-ann", fill: "#c2410c" }, "LIVE CR r=4 (19.8)"));
+      svg.appendChild(el("text", { x: xOf(5) + 12, y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=5"));
+    } else if (key === "sha1dc") {
+      svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(74) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "Unmonitored-DV CR (~74)"));
     } else if (key === "md4") {
       svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Naive FULL 48/48 (102)"));
       svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 48/48 CR (2)"));
@@ -693,18 +843,21 @@
     if (!svg) return;
     svg.innerHTML = "";
     const items = [
-      { key: "chacha", label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,                          hard: 2 },
-      { key: "blake3", label: "BLAKE3 (7 r)",         full: 7,  cr: 2,  naive: null,                       hard: 1 },
-      { key: "sha3",   label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: null,                       hard: 4 },
-      { key: "ascon",  label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,                          hard: 2 },
-      { key: "sha1",   label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: 15 },
-      { key: "aes256", label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,                          hard: 3 },
-      { key: "aes",    label: "AES-128 (10 r)",       full: 10, cr: 6,  naive: 6,                          hard: 3 },
-      { key: "md5",    label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46,                         hard: 22 },
-      { key: "sha256", label: "SHA-256 (64 s)",       full: 64, cr: 39, naive: null,                       hard: mode === "time" ? 23 : 21 },
-      { key: "md4",    label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48,                         hard: 19 }
+      { key: "blake3",     label: "BLAKE3 (7 r)",         full: 7,  cr: 2,  naive: 2,                          hard: 1 },
+      { key: "chacha",     label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,                          hard: 3 },
+      { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: null,                       hard: 4 },
+      { key: "ascon",      label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,                          hard: 2 },
+      { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: 15 },
+      { key: "sha1dc",     label: "SHA1DC (80 s)",        full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: 15 },
+      { key: "aes256",     label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,                          hard: 3 },
+      { key: "aes",        label: "AES-128 (10 r)",       full: 10, cr: 6,  naive: 6,                          hard: 3 },
+      { key: "turboshake", label: "TurboSHAKE128 (12 r)", full: 12, cr: 5,  naive: 7,                          hard: 4 },
+      { key: "minishake",  label: "MiniSHAKE128 (12 r)",  full: 12, cr: 4,  naive: null,                       hard: 4 },
+      { key: "md5",        label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46,                         hard: 22 },
+      { key: "sha256",     label: "SHA-256 (64 s)",       full: 64, cr: 39, naive: null,                       hard: mode === "time" ? 23 : 21 },
+      { key: "md4",        label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48,                         hard: 19 }
     ];
-    const W = 1120, H = 460;
+    const W = 1120, H = 560;
     const pad = { l: 138, r: 96, t: 38, b: 36 };
     const pw = W - pad.l - pad.r;
     const ph = H - pad.t - pad.b;
@@ -789,9 +942,16 @@
       ["SHA-3", "Collision (CR)", "5 / 24", "20.8%", "46", "< 1 MiB", "46", "cr", "Qiao-Song-Liu-Guo (EUROCRYPT 2017)", "https://www.yukon.org/hashsmash"],
       ["SHA-3", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "HashSmash sha3-256-r6 (8fdd5183, 4cp_A4 + H_2=145.85b)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["SHA-3", "Collision (CR)", "7 / 24", "29.2%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (blincs-paper#123 companion audit)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
-      ["ChaCha (32 B folded)", "SLINCS-short", "1 / 20", "5.0%", "0", "O(1)", "0", "broken", "C1: independent column-round O(1) inversion", "slincs-chacha-attacks.html"],
-      ["ChaCha (32 B folded)", "SLINCS-short", "2 / 20", "10.0%", "65", "2^64 tbl", "112 (32 GiB)", "broken", "C2: 1-double-round 32 B folded key recovery (2^97 in 32 GiB; unfolded r1: 6/20)", "slincs-chacha-attacks.html"],
-      ["ChaCha (32 B folded)", "SLINCS-short", "3 / 20", "15.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=3 (32 B fold kills PNB; 26.7σ dist at N=3, noise at N=4)", "slincs-chacha-stop.html"],
+      ["TurboSHAKE128 (RFC 9861)", "6-req SLINCS", "1–4 / 12", "33.3%", "0–29", "16 MiB", "0–33", "broken", "LIVE 4/12 256/256b sk_seed recovery in 4.18s (7,318 eqs, 0 errors); co-col Rule 6 breaks 6/12 LIVE (7/12 theoretical!)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp"],
+      ["TurboSHAKE128 (RFC 9861)", "6-req SLINCS", "5 / 12", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Stopped at N=5/12 under Rule-6 non-co-column HRS16", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md"],
+      ["TurboSHAKE128 (RFC 9861)", "Collision (CR)", "4–5 / 12", "41.7%", "17.01 / 46", "< 1 MiB", "17.01 / 46", "cr", "LIVE 1-block 4r 320b collision (0.009s, r0=12!) + QSLG 5r benchmark", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_turbo_r4_live.cpp"],
+      ["MiniSHAKE128 (2026)", "6-req SLINCS", "1–4 / 12", "33.3%", "0–29", "16 MiB", "0–33", "broken", "World's 1st LIVE 4/12 256/256b recovery in 3.52s (29,862 eqs, 0 errors, rem=2^1)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp"],
+      ["MiniSHAKE128 (2026)", "6-req SLINCS", "5 / 12", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Stopped at N=5/12 (non-co-column HRS16 ker(theta) barrier)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md"],
+      ["MiniSHAKE128 (2026)", "Collision (CR)", "2–4 / 12", "33.3%", "0 / 5.4 / 19.81", "< 1 MiB", "19.81", "cr", "World's 1st LIVE 1-block 2r (0.057s), 3r (0.003s), & 4r (0.007s, 2^19.81!) collisions", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_minishake_r4_live.cpp"],
+      ["ChaCha (32 B folded)", "6-req SLINCS", "1–2 / 20", "10.0%", "0–36", "< 16 KiB", "0–36", "broken", "C1–C2: O(1) col-round inv & Forward R1-PNB N=2 (~2^36, <16 KiB RAM)", "slincs-chacha-attacks.html"],
+      ["ChaCha (32 B folded)", "6-req SLINCS", "3 / 20", "15.0%", "47.4", "16 MiB", "51.4", "broken", "C3 (NEW!): Forward R1-Column PNB (m_PNB=32, 20/20 live -> 2^47.4, 16 MiB RAM!)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/test_chacha_r3_fwd_pnb.cpp"],
+      ["ChaCha (32 B folded)", "6-req SLINCS", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Stopped at N=4 (max_z=2.45σ noise at N=2^24 even with exact R1 peeling)", "slincs-chacha-stop.html"],
+      ["SHA1DC (sha1-checked)", "6-req Dual-Pipe", "1–15 / 80", "18.8%", "0", "O(1)", "0", "broken", "Dual-Pipe SHA1DC identical to SHA-1 (naive 33/80, 0% UBC catch) + LIVE 12/32-DV UBC-bomb 7.47x p99 DoS!", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "Reduced-round ChaCha rebound collision baseline", "slincs-chacha-stop.html"],
       ["MMO-AES-256", "SLINCS-short", "1–5 / 14", "35.7%", "0–42", "O(1)", "0–42", "broken", "A256_1–5: 4r live 256/256b (233 ms) + 5r Square (2^42 O(1))", "slincs-aes256-attacks.html"],
       ["MMO-AES-256", "SLINCS-short", "6 / 14", "42.9%", "120", "< 1 KiB", "120", "broken", "A256_6 (Pass-2 Advance!): D_msg ShiftRows^2 MITM (100/100 live)", "slincs-aes256-attacks.html"],
@@ -862,10 +1022,13 @@
       mode === "time" ? "5-req stop 16/80 · Naive 34/80 · CR 80/80" : "5-req stop 16/80 · Naive 22/80 (T×M′) · CR 80/80";
     renderChart("svg-blake3", "blake3", mode);
     renderChart("svg-sha3", "sha3", mode);
+    renderChart("svg-turboshake", "turboshake", mode);
+    renderChart("svg-minishake", "minishake", mode);
     renderChart("svg-chacha", "chacha", mode);
     renderChart("svg-aes256", "aes256", mode);
     renderChart("svg-sha256", "sha256", mode);
     renderChart("svg-sha1", "sha1", mode);
+    renderChart("svg-sha1dc", "sha1dc", mode);
     renderChart("svg-ascon", "ascon", mode);
     renderChart("svg-aes", "aes", mode);
     renderChart("svg-md5", "md5", mode);
