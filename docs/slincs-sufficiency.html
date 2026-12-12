@@ -21,8 +21,9 @@
       <a href="slincs-aes-attacks.html">AES-128</a>
       <a href="slincs-md5-attacks.html">MD5</a>
       <a href="slincs-md4-attacks.html">MD4</a>
-      <a href="#kdf-eval">2-Level KDF</a>
-      <a href="https://github.com/devonjonte/bench-hashes/tree/dc21049fd/2026-12-11-slincs-sufficiency-ladder">Archive</a>
+      <a href="#kdf-eval">5 Requirements</a>
+      <a href="#compliant-modes">5-Req Modes</a>
+      <a href="https://github.com/devonjonte/bench-hashes/tree/d75db3589/2026-12-11-slincs-sufficiency-ladder">Archive</a>
     </nav>
   </div>
 
@@ -56,54 +57,54 @@
 
   <div class="kpi-grid">
     <div class="kpi slincs">
-      <div class="kpi-label">1. ChaCha (20 r, folded)</div>
+      <div class="kpi-label">1. ChaCha (20 r)</div>
       <div class="kpi-val">2/20 (10.0%)</div>
-      <div class="kpi-sub">Stop N=3 (unfolded r1: 6/20) · CR 6/20</div>
+      <div class="kpi-sub">5-req folded (Naive: 6/20) · CR 6/20</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">2. BLAKE3 (7 r, folded)</div>
+      <div class="kpi-label">2. BLAKE3 (7 r)</div>
       <div class="kpi-val">1/7 (14.3%)</div>
       <div class="kpi-sub">Stop N=2 · CR 2/7 (28.6%)</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">3. SHA-3 (24 r)</div>
       <div class="kpi-val">4/24 (16.7%)</div>
-      <div class="kpi-sub">Stop N=5 (KDF: 2/24!) · CR 6/24</div>
+      <div class="kpi-sub">Stop N=5 · CR 6/24 (25.0%)</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">4. Ascon-Hash256 (12 r)</div>
+      <div class="kpi-label">4. Ascon (12 r)</div>
       <div class="kpi-val">2/12 (16.7%)</div>
-      <div class="kpi-sub">Stop N=3 (128b: 5/12!) · CR 4/12</div>
+      <div class="kpi-sub">5-req 256b (Naive 128b: 5/12) · CR 4/12</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">5. SHA-256 (64 s)</div>
+      <div class="kpi-label">5. SHA-1 (80 s)</div>
+      <div class="kpi-val">15/80 (18.8%)</div>
+      <div class="kpi-sub">5-req Dual-Pipe (Naive: 33/80) · CR 80/80</div>
+    </div>
+    <div class="kpi slincs">
+      <div class="kpi-label">6. AES-256 (14 r)</div>
+      <div class="kpi-val">3/14 (21.4%)</div>
+      <div class="kpi-sub">5-req Sum-PRP (Naive MMO: 6/14) · CR 6/14</div>
+    </div>
+    <div class="kpi slincs">
+      <div class="kpi-label">7. AES-128 (10 r)</div>
+      <div class="kpi-val">3/10 (30.0%)</div>
+      <div class="kpi-sub">5-req DualKey (Naive MMO: 6/10) · CR 6/10</div>
+    </div>
+    <div class="kpi slincs">
+      <div class="kpi-label">8. MD5 (64 s)</div>
+      <div class="kpi-val">22/64 (34.4%)</div>
+      <div class="kpi-sub">5-req Dual-Pipe (Naive: 46/64) · CR 64/64</div>
+    </div>
+    <div class="kpi slincs">
+      <div class="kpi-label">9. SHA-256 (64 s)</div>
       <div class="kpi-val">23/64 (35.9%)</div>
-      <div class="kpi-sub">Stop N=24 · CR 39/64 (60.9%)</div>
+      <div class="kpi-sub">Stop N=24 (2-pipe: 15/64) · CR 39/64</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">6. SHA-1 (80 s)</div>
-      <div class="kpi-val">33/80 (41.3%)</div>
-      <div class="kpi-sub">Stop N=34 · CR 80/80 (100%)</div>
-    </div>
-    <div class="kpi slincs">
-      <div class="kpi-label">7. MMO-AES-256 (14 r)</div>
-      <div class="kpi-val">6/14 (42.9%)</div>
-      <div class="kpi-sub">+1r Pass 2! Stop N=7 · CR 6/14</div>
-    </div>
-    <div class="kpi slincs">
-      <div class="kpi-label">8. MMO-AES-128 (10 r)</div>
-      <div class="kpi-val">6/10 (60.0%)</div>
-      <div class="kpi-sub">+1r Pass 2! Stop N=7 · CR 6/10</div>
-    </div>
-    <div class="kpi slincs">
-      <div class="kpi-label">9. MD5 (64 s)</div>
-      <div class="kpi-val">46/64 (71.9%)</div>
-      <div class="kpi-sub">+3s Pass 2! Stop N=47* · CR 64/64</div>
-    </div>
-    <div class="kpi failed">
-      <div class="kpi-label">10. MD4 (48 s) · FAILS</div>
-      <div class="kpi-val">48/48 (100.0%)</div>
-      <div class="kpi-sub">NO STOP (2<sup>102</sup>) · CR 48/48</div>
+      <div class="kpi-label">10. MD4 (48 s) · RESCUED</div>
+      <div class="kpi-val">19/48 (39.6%)</div>
+      <div class="kpi-sub">5-req Dual-Pipe (Naive: 48/48!) · CR 48/48</div>
     </div>
   </div>
 
@@ -113,9 +114,10 @@
       <button id="btn-tm" class="pill" type="button" aria-pressed="false">HashSmash scalar: log<sub>2</sub>(T &times; M&prime;)</button>
     </div>
     <div class="legend">
-      <span class="legend-item"><span class="swatch swatch-slincs"></span> SLINCS-short deterministic forgery</span>
-      <span class="legend-item"><span class="swatch swatch-stop"></span><span>First round where forgery stopped (&ge;2<sup>128</sup>)</span></span>
-      <span class="legend-item"><span class="swatch swatch-cr"></span><span>Collision resistance frontier</span></span>
+      <span class="legend-item"><span class="swatch swatch-slincs"></span> 5-req hardened SLINCS</span>
+      <span class="legend-item"><span class="swatch swatch-naive"></span> Naive SLINCS (when different)</span>
+      <span class="legend-item"><span class="swatch swatch-stop"></span><span>First round stopped (&ge;2<sup>128</sup>)</span></span>
+      <span class="legend-item"><span class="swatch swatch-cr"></span><span>Collision resistance (CR)</span></span>
       <span class="legend-item"><svg width="16" height="16" viewBox="-12 -12 24 24" style="display:inline-block;vertical-align:middle;" aria-hidden="true"><polygon points="0,-10.5 1.8,-4.4 7.4,-7.4 4.4,-1.8 10.5,0 4.4,1.8 7.4,7.4 1.8,4.4 0,10.5 -1.8,4.4 -7.4,7.4 -4.4,1.8 -10.5,0 -4.4,-1.8 -7.4,-7.4 -1.8,-4.4" fill="#ef4444" stroke="#991b1b" stroke-width="1"/><polygon points="0,-6 1,-2.5 4.2,-4.2 2.5,-1 6,0 2.5,1 4.2,4.2 1,2.5 0,6 -1,2.5 -4.2,4.2 -2.5,1 -6,0 -2.5,-1 -4.2,-4.2 -1,-2.5" fill="#fde047"/></svg><span>Full-round break</span></span>
     </div>
   </div>
@@ -147,24 +149,25 @@
 
     <section class="chart-card" aria-labelledby="ch-cc-title">
       <div class="chart-head">
-        <h2 id="ch-cc-title" class="chart-title" style="border:0;margin:0;padding:0;">ChaCha (20 r, 32 B folded)</h2>
-        <span class="chart-meta">SLINCS stop 3/20 · CR 6/20</span>
+        <h2 id="ch-cc-title" class="chart-title" style="border:0;margin:0;padding:0;">ChaCha (20 rounds)</h2>
+        <span class="chart-meta">5-req stop 3/20 · Naive 7/20 · CR 6/20</span>
       </div>
-      <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha 32-byte folded SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha naive vs 5-requirement hardened SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-chacha-attacks.html">N=1–2 folded (+unfolded r1: 6/20)</a> ·
+        <a href="slincs-chacha-attacks.html">Hardened 32 B folded (2/20) vs. naive 64 B unfolded (6/20)</a> ·
         <a href="slincs-chacha-stop.html">Why I stopped at N=3 (folded)</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-aes256-title">
       <div class="chart-head">
-        <h2 id="ch-aes256-title" class="chart-title" style="border:0;margin:0;padding:0;">MMO-AES-256 (14 rounds)</h2>
-        <span class="chart-meta">SLINCS stop 7/14 · CR 6/14</span>
+        <h2 id="ch-aes256-title" class="chart-title" style="border:0;margin:0;padding:0;">AES-256 (14 rounds)</h2>
+        <span class="chart-meta">5-req stop 4/14 · Naive 7/14 · CR 6/14</span>
       </div>
-      <svg id="svg-aes256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MMO-AES-256 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-aes256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="AES-256 naive MMO vs 5-requirement Sum-of-PRPs SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-aes256-attacks.html">N=1–6 attacks (+1r Pass 2: 2<sup>120</sup>!)</a> ·
+        <a href="#compliant-modes">5-req Sum-of-PRPs (3/14, stop N=4)</a> ·
+        <a href="slincs-aes256-attacks.html">Naive MMO (6/14, Pass-2 2<sup>120</sup>)</a> ·
         <a href="slincs-aes256-stop.html">Why I stopped at N=7</a>
       </p>
     </section>
@@ -176,7 +179,7 @@
       </div>
       <svg id="svg-sha256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-256 SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-sha256-attacks.html">N=1–23 attacks (S<sub>1</sub>–S<sub>23</sub>)</a> ·
+        <a href="slincs-sha256-attacks.html">N=1–23 attacks (minimal Req 2 unchanged; 2-pipe D<sub>msg</sub>: 15/64)</a> ·
         <a href="slincs-sha256-stop.html">Why I stopped at N=24</a>
       </p>
     </section>
@@ -184,35 +187,37 @@
     <section class="chart-card" aria-labelledby="ch-s1-title">
       <div class="chart-head">
         <h2 id="ch-s1-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-1 (80 steps)</h2>
-        <span id="s1-meta" class="chart-meta">SLINCS stop 34/80 · CR 80/80</span>
+        <span id="s1-meta" class="chart-meta">5-req stop 16/80 · Naive 34/80 · CR 80/80</span>
       </div>
-      <svg id="svg-sha1" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-1 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-sha1" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-1 naive vs 5-requirement Dual-Pipe SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-sha1-attacks.html">N=1–33 attacks (H<sub>1</sub>–H<sub>33</sub>)</a> ·
+        <a href="#compliant-modes">5-req Dual-Pipe (15/80, stop N=16)</a> ·
+        <a href="slincs-sha1-attacks.html">Naive SHA-1 (33/80)</a> ·
         <a href="slincs-sha1-stop.html">Why I stopped at N=34</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-ascon-title">
       <div class="chart-head">
-        <h2 id="ch-ascon-title" class="chart-title" style="border:0;margin:0;padding:0;">Ascon-Hash256 (12 rounds)</h2>
-        <span class="chart-meta">SLINCS stop 3/12 · CR 4/12</span>
+        <h2 id="ch-ascon-title" class="chart-title" style="border:0;margin:0;padding:0;">Ascon (12 rounds)</h2>
+        <span class="chart-meta">5-req stop 3/12 · Naive 128b 6/12 · CR 4/12</span>
       </div>
-      <svg id="svg-ascon" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="Ascon-Hash256 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-ascon" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="Ascon naive 128-bit vs 5-requirement 256-bit SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-ascon-attacks.html">N=1–2 attacks (+128b Ascon-128 caveat)</a> ·
+        <a href="slincs-ascon-attacks.html">Hardened Ascon-Hash256 (2/12) vs. naive 128b Ascon-128 (5/12)</a> ·
         <a href="slincs-ascon-stop.html">Why I stopped at N=3</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-aes-title">
       <div class="chart-head">
-        <h2 id="ch-aes-title" class="chart-title" style="border:0;margin:0;padding:0;">MMO-AES-128 (10 rounds)</h2>
-        <span class="chart-meta">SLINCS stop 7/10 · CR 6/10</span>
+        <h2 id="ch-aes-title" class="chart-title" style="border:0;margin:0;padding:0;">AES-128 (10 rounds)</h2>
+        <span class="chart-meta">5-req stop 4/10 · Naive 7/10 · CR 6/10</span>
       </div>
-      <svg id="svg-aes" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MMO-AES-128 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-aes" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="AES-128 naive MMO vs 5-requirement DualKey-XOR SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-aes-attacks.html">N=1–6 attacks (+1r Pass 2: 2<sup>120</sup>!)</a> ·
+        <a href="#compliant-modes">5-req DualKey-XOR (3/10, stop N=4)</a> ·
+        <a href="slincs-aes-attacks.html">Naive MMO (6/10, Pass-2 2<sup>120</sup>)</a> ·
         <a href="slincs-aes-stop.html">Why I stopped at N=7</a>
       </p>
     </section>
@@ -220,23 +225,25 @@
     <section class="chart-card" aria-labelledby="ch-md5-title">
       <div class="chart-head">
         <h2 id="ch-md5-title" class="chart-title" style="border:0;margin:0;padding:0;">MD5 (64 steps)</h2>
-        <span class="chart-meta">SLINCS stop 47/64* · CR 64/64</span>
+        <span class="chart-meta">5-req stop 23/64 · Naive 47/64* · CR 64/64</span>
       </div>
-      <svg id="svg-md5" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD5 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-md5" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD5 naive vs 5-requirement Dual-Pipe SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-md5-attacks.html">N=1–46 attacks (+3s Pass 2!)</a> ·
-        <a href="slincs-md5-stop.html">Why I stopped at N=47 (*2-block caveat)</a>
+        <a href="#compliant-modes">5-req Dual-Pipe (22/64, stop N=23)</a> ·
+        <a href="slincs-md5-attacks.html">Naive MD5 (46/64)</a> ·
+        <a href="slincs-md5-stop.html">Why I stopped at N=47*</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-md4-title">
       <div class="chart-head">
         <h2 id="ch-md4-title" class="chart-title" style="border:0;margin:0;padding:0;">MD4 (48 steps)</h2>
-        <span class="chart-meta" style="color:#b91c1c;font-weight:700;">FULL 48/48 BROKEN · CR 48/48</span>
+        <span class="chart-meta" style="color:#0f766e;font-weight:700;">5-req stop 20/48 · Naive 48/48 · CR 48/48</span>
       </div>
-      <svg id="svg-md4" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD4 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-md4" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD4 naive full break vs 5-requirement Dual-Pipe rescue vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-md4-attacks.html">N=1–48 FULL attacks (D<sub>1</sub>–D<sub>48</sub>, 2<sup>102</sup> Leurent — NO STOP!)</a>
+        <a href="#compliant-modes">5-req Dual-Pipe RESCUES MD4 (19/48, stop N=20!)</a> ·
+        <a href="slincs-md4-attacks.html">Naive MD4 (48/48 FULL BREAK, 2<sup>102</sup>)</a>
       </p>
     </section>
   </div>
@@ -332,6 +339,14 @@
     <strong>even rescuing full <code>MD4</code> from 100% failure down to 19/48 (39.6%)</strong>, while Joux multicollisions still break
     full-round <em>collision resistance</em> of <code>Dual-Pipe MD4</code> (2<sup>64</sup>), <code>Dual-Pipe MD5</code> (2<sup>64</sup>), and <code>Dual-Pipe SHA-1</code> (2<sup>80</sup>)!
   </p>
+
+  <div class="overview-card">
+    <div class="chart-head">
+      <h3 class="chart-title" style="font-size:17px;margin:0;">All Ten Families at a Glance: % of Full Rounds Broken (&lt; 2<sup>128</sup>)</h3>
+      <span class="chart-meta">Collision Resistance vs. Naive SLINCS vs. 5-Req Hardened SLINCS (lower = wider safety margin)</span>
+    </div>
+    <svg id="svg-overview" class="frontier-svg" viewBox="0 0 1120 460" role="img" aria-label="Side-by-side comparison of collision resistance, naive SLINCS, and 5-requirement hardened SLINCS across all ten primitives"></svg>
+  </div>
   <table>
     <thead>
       <tr>

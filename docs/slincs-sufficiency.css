@@ -7,6 +7,8 @@
   --rule: #e5e7eb;
   --slincs: #0f766e;
   --slincs-soft: #ecfdf5;
+  --naive: #7c3aed;
+  --naive-soft: #f5f3ff;
   --cr: #c2410c;
   --cr-soft: #fff7ed;
   --stop: #1e3a8a;
@@ -75,8 +77,13 @@ a { color: var(--slincs); }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
 .swatch-slincs { background: var(--slincs); }
+.swatch-naive { width: 10px; height: 10px; border-radius: 1px; background: var(--naive); transform: rotate(45deg); }
 .swatch-cr { border: 2px solid var(--cr); background: #fff; }
 .swatch-stop { width: 11px; height: 11px; border-radius: 2px; background: var(--stop); }
+.overview-card {
+  background: #fff; border: 1px solid var(--rule); border-radius: 10px;
+  padding: 16px 18px 14px; margin: 14px 0 20px;
+}
 .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
 .chart-card {

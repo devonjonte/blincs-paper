@@ -67,7 +67,25 @@
     chacha: {
       full: 20,
       unit: "rounds",
-      xTicks: [1, 2, 3, 6, 10, 15, 20],
+      xTicks: [1, 2, 3, 6, 7, 10, 15, 20],
+      naive: {
+        time: [
+          { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "naive", name: "Naive 64 B unfolded ChaCha (r1, violates Req 2): O(1) R1-3 inversion", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 0,    ram: "O(1)",    tm: 0,    status: "naive", name: "Naive 64 B unfolded ChaCha: N=3 O(1) key recovery", href: "slincs-chacha-attacks.html" },
+          { r: 4, y: 16,   ram: "<1 MiB",  tm: 16,   status: "naive", name: "Naive 64 B unfolded ChaCha: N=4 differential-linear (~2^16)", href: "slincs-chacha-attacks.html" },
+          { r: 5, y: 48,   ram: "<1 MiB",  tm: 48,   status: "naive", name: "Naive 64 B unfolded ChaCha: N=5 PNB key recovery (~2^48)", href: "slincs-chacha-attacks.html" },
+          { r: 6, y: 77.4, ram: "<1 MiB",  tm: 77.4, status: "naive", name: "Naive 64 B unfolded ChaCha: N=6 PNB key recovery (2^77.4, <1 MiB RAM)", href: "slincs-chacha-attacks.html" },
+          { r: 7, y: 128,  ram: "N/A",     tm: 128,  status: "naive-stop", name: "Naive 64 B unfolded ChaCha stops at N=7", href: "slincs-chacha-stop.html" }
+        ],
+        tm: [
+          { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "naive", name: "Naive 64 B unfolded ChaCha: O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 0,    ram: "O(1)",    tm: 0,    status: "naive", name: "Naive 64 B unfolded ChaCha: N=3 O(1)", href: "slincs-chacha-attacks.html" },
+          { r: 4, y: 16,   ram: "<1 MiB",  tm: 16,   status: "naive", name: "Naive 64 B unfolded ChaCha: N=4 (~2^16)", href: "slincs-chacha-attacks.html" },
+          { r: 5, y: 48,   ram: "<1 MiB",  tm: 48,   status: "naive", name: "Naive 64 B unfolded ChaCha: N=5 (~2^48)", href: "slincs-chacha-attacks.html" },
+          { r: 6, y: 77.4, ram: "<1 MiB",  tm: 77.4, status: "naive", name: "Naive 64 B unfolded ChaCha: N=6 PNB (2^77.4 T*M')", href: "slincs-chacha-attacks.html" },
+          { r: 7, y: 128,  ram: "N/A",     tm: 128,  status: "naive-stop", name: "Naive 64 B unfolded ChaCha stops at N=7", href: "slincs-chacha-stop.html" }
+        ]
+      },
       slincs: {
         time: [
           { r: 1, y: 0,  ram: "O(1)",    tm: 0,   status: "broken", name: "C1: O(1) independent column-round inversion", href: "slincs-chacha-attacks.html" },
@@ -98,21 +116,35 @@
     aes256: {
       full: 14,
       unit: "rounds",
-      xTicks: [1, 4, 6, 7, 10, 14],
-      slincs: {
+      xTicks: [1, 3, 4, 6, 7, 10, 14],
+      naive: {
         time: [
-          { r: 1, y: 0,   ram: "O(1)",    tm: 0,   status: "broken", name: "A256_1..3: O(1) direct inversion / 1-byte integral", href: "slincs-aes256-attacks.html" },
-          { r: 4, y: 13,  ram: "O(1)",    tm: 13,  status: "broken", name: "A256_4: 4r Square + 3r MDS-subspace DDT -> ALL 256/256 bits live in 233 ms!", href: "slincs-aes256-attacks.html" },
-          { r: 5, y: 42,  ram: "O(1)",    tm: 42,  status: "broken", name: "A256_5: 5r Square (K_5) + 4r peel (K_4) -> 2^42 O(1) RAM", href: "slincs-aes256-attacks.html" },
-          { r: 6, y: 120, ram: "<1 KiB",  tm: 120, status: "broken", name: "A256_6 (Pass-2 Advance!): D_msg ShiftRows^2 Splice-and-Cut MITM (512-op BLUE enum, 100/100 live -> 2^120, <1 KiB RAM!)", href: "slincs-aes256-attacks.html" },
-          { r: 7, y: 128, ram: "N/A",     tm: 128, status: "stopped", name: "STOPPED at N=7: 6th MixColumns breaks ShiftRows^2 separation; MDS branch-5 + no related keys", href: "slincs-aes256-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)",    tm: 0,   status: "naive", name: "Naive MMO-AES-256 (violates Req 2): A256_1..3 O(1)", href: "slincs-aes256-attacks.html" },
+          { r: 4, y: 13,  ram: "O(1)",    tm: 13,  status: "naive", name: "Naive MMO-AES-256: A256_4 4r Square + MDS DDT -> 256/256b live in 233 ms", href: "slincs-aes256-attacks.html" },
+          { r: 5, y: 42,  ram: "O(1)",    tm: 42,  status: "naive", name: "Naive MMO-AES-256: A256_5 5r Square (2^42 O(1) RAM)", href: "slincs-aes256-attacks.html" },
+          { r: 6, y: 120, ram: "<1 KiB",  tm: 120, status: "naive", name: "Naive MMO-AES-256 (Pass-2 Advance): A256_6 ShiftRows^2 MITM (2^120, <1 KiB RAM, 100/100 live)", href: "slincs-aes256-attacks.html" },
+          { r: 7, y: 128, ram: "N/A",     tm: 128, status: "naive-stop", name: "Naive MMO-AES-256 stops at N=7", href: "slincs-aes256-stop.html" }
         ],
         tm: [
-          { r: 1, y: 0,   ram: "O(1)",    tm: 0,   status: "broken", name: "A256_1..3: O(1) RAM", href: "slincs-aes256-attacks.html" },
-          { r: 4, y: 13,  ram: "O(1)",    tm: 13,  status: "broken", name: "A256_4: 2^13 O(1) RAM", href: "slincs-aes256-attacks.html" },
-          { r: 5, y: 42,  ram: "O(1)",    tm: 42,  status: "broken", name: "A256_5: 2^42 O(1) RAM", href: "slincs-aes256-attacks.html" },
-          { r: 6, y: 120, ram: "<1 KiB",  tm: 120, status: "broken", name: "A256_6 (Pass-2 Advance!): 2^120 in <1 KiB RAM (T*M'=2^120!)", href: "slincs-aes256-attacks.html" },
-          { r: 7, y: 128, ram: "N/A",     tm: 128, status: "stopped", name: "STOPPED at N=7", href: "slincs-aes256-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)",    tm: 0,   status: "naive", name: "Naive MMO-AES-256: O(1) RAM", href: "slincs-aes256-attacks.html" },
+          { r: 4, y: 13,  ram: "O(1)",    tm: 13,  status: "naive", name: "Naive MMO-AES-256: 2^13 O(1) RAM", href: "slincs-aes256-attacks.html" },
+          { r: 5, y: 42,  ram: "O(1)",    tm: 42,  status: "naive", name: "Naive MMO-AES-256: 2^42 O(1) RAM", href: "slincs-aes256-attacks.html" },
+          { r: 6, y: 120, ram: "<1 KiB",  tm: 120, status: "naive", name: "Naive MMO-AES-256: 2^120 in <1 KiB RAM (T*M'=2^120)", href: "slincs-aes256-attacks.html" },
+          { r: 7, y: 128, ram: "N/A",     tm: 128, status: "naive-stop", name: "Naive MMO-AES-256 stops at N=7", href: "slincs-aes256-stop.html" }
+        ]
+      },
+      slincs: {
+        time: [
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=1 byte-independent inversion", href: "#compliant-modes" },
+          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=2 4 independent diagonal eqs (4 * 2^32 = 2^34, O(1) RAM)", href: "#compliant-modes" },
+          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=3 D_msg MITM (BLUE D_1 fixes S_1^A[5],S_1^B[5]; 25/25 live -> 2^112, ~1 MiB RAM)", href: "#compliant-modes" },
+          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Sum-of-PRPs-AES-256 STOPS at N=4 (hiding 50% state kills N=4,5 Square & N=6 A256_6!)", href: "#compliant-modes" }
+        ],
+        tm: [
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=1 O(1)", href: "#compliant-modes" },
+          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=2 (2^34 O(1) RAM)", href: "#compliant-modes" },
+          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=3 (2^112 T*M', ~1 MiB RAM, 25/25 live)", href: "#compliant-modes" },
+          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Sum-of-PRPs-AES-256 STOPS at N=4", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -133,7 +165,23 @@
     ascon: {
       full: 12,
       unit: "rounds",
-      xTicks: [1, 2, 3, 4, 8, 12],
+      xTicks: [1, 2, 3, 4, 5, 6, 8, 12],
+      naive: {
+        time: [
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive 128-bit Ascon-128 (violates Req 1): O(1) R1-2", href: "slincs-ascon-attacks.html" },
+          { r: 3, y: 14,  ram: "<1 MiB", tm: 14,  status: "naive", name: "Naive 128-bit Ascon-128: N=3 live 128/128b cube recovery (0.08 s)", href: "slincs-ascon-attacks.html" },
+          { r: 4, y: 22,  ram: "<1 MiB", tm: 22,  status: "naive", name: "Naive 128-bit Ascon-128: N=4 live 128/128b cube recovery (4.6 s)", href: "slincs-ascon-attacks.html" },
+          { r: 5, y: 109, ram: "<1 MiB", tm: 109, status: "naive", name: "Naive 128-bit Ascon-128: N=5 19/128b sparse cube -> 2^109 (20/20 live)", href: "slincs-ascon-attacks.html" },
+          { r: 6, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Naive 128-bit Ascon-128 stops at N=6 (exceeded CR 4/12!)", href: "slincs-ascon-stop.html" }
+        ],
+        tm: [
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive 128-bit Ascon-128: O(1)", href: "slincs-ascon-attacks.html" },
+          { r: 3, y: 14,  ram: "<1 MiB", tm: 14,  status: "naive", name: "Naive 128-bit Ascon-128: N=3 (2^14)", href: "slincs-ascon-attacks.html" },
+          { r: 4, y: 22,  ram: "<1 MiB", tm: 22,  status: "naive", name: "Naive 128-bit Ascon-128: N=4 (2^22)", href: "slincs-ascon-attacks.html" },
+          { r: 5, y: 109, ram: "<1 MiB", tm: 109, status: "naive", name: "Naive 128-bit Ascon-128: N=5 (2^109 T*M')", href: "slincs-ascon-attacks.html" },
+          { r: 6, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Naive 128-bit Ascon-128 stops at N=6", href: "slincs-ascon-stop.html" }
+        ]
+      },
       slincs: {
         time: [
           { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "As1: direct 1-round Ascon-p inversion on D_msg", href: "slincs-ascon-attacks.html" },
@@ -164,21 +212,35 @@
     aes: {
       full: 10,
       unit: "rounds",
-      xTicks: [1, 4, 6, 7, 8, 10],
-      slincs: {
+      xTicks: [1, 3, 4, 6, 7, 8, 10],
+      naive: {
         time: [
-          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "E1..3: O(1) direct inversion / 1-byte integral", href: "slincs-aes-attacks.html" },
-          { r: 4, y: 12,  ram: "O(1)",   tm: 12,  status: "broken", name: "E4: 4r Square Integral -> 128/128 sk_seed live in 67 ms!", href: "slincs-aes-attacks.html" },
-          { r: 5, y: 40,  ram: "O(1)",   tm: 40,  status: "broken", name: "E5: 5r Square Integral (4B K_5 + 1B InvMC(K_4) -> 2^40 O(1) RAM)", href: "slincs-aes-attacks.html" },
-          { r: 6, y: 120, ram: "<1 KiB", tm: 120, status: "broken", name: "E6 (Pass-2 Advance!): D_msg ShiftRows^2 Splice-and-Cut MITM (512-op BLUE enum, 100/100 live -> 2^120, <1 KiB RAM!)", href: "slincs-aes-attacks.html" },
-          { r: 7, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=7: 6th MixColumns breaks ShiftRows^2 separation; MDS branch-5 blocks 0x4/0x8", href: "slincs-aes-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive MMO-AES-128 (violates Reqs 1 & 2): E1..3 O(1)", href: "slincs-aes-attacks.html" },
+          { r: 4, y: 12,  ram: "O(1)",   tm: 12,  status: "naive", name: "Naive MMO-AES-128: E4 4r Square -> 128/128b live in 67 ms", href: "slincs-aes-attacks.html" },
+          { r: 5, y: 40,  ram: "O(1)",   tm: 40,  status: "naive", name: "Naive MMO-AES-128: E5 5r Square (2^40 O(1) RAM)", href: "slincs-aes-attacks.html" },
+          { r: 6, y: 120, ram: "<1 KiB", tm: 120, status: "naive", name: "Naive MMO-AES-128 (Pass-2 Advance): E6 ShiftRows^2 MITM (2^120, <1 KiB RAM, 100/100 live)", href: "slincs-aes-attacks.html" },
+          { r: 7, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Naive MMO-AES-128 stops at N=7", href: "slincs-aes-stop.html" }
         ],
         tm: [
-          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "E1..3: O(1) RAM", href: "slincs-aes-attacks.html" },
-          { r: 4, y: 12,  ram: "O(1)",   tm: 12,  status: "broken", name: "E4: 2^12 O(1) RAM", href: "slincs-aes-attacks.html" },
-          { r: 5, y: 40,  ram: "O(1)",   tm: 40,  status: "broken", name: "E5: 2^40 O(1) RAM", href: "slincs-aes-attacks.html" },
-          { r: 6, y: 120, ram: "<1 KiB", tm: 120, status: "broken", name: "E6 (Pass-2 Advance!): 2^120 in <1 KiB RAM (T*M'=2^120!)", href: "slincs-aes-attacks.html" },
-          { r: 7, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=7", href: "slincs-aes-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive MMO-AES-128: O(1) RAM", href: "slincs-aes-attacks.html" },
+          { r: 4, y: 12,  ram: "O(1)",   tm: 12,  status: "naive", name: "Naive MMO-AES-128: 2^12 O(1) RAM", href: "slincs-aes-attacks.html" },
+          { r: 5, y: 40,  ram: "O(1)",   tm: 40,  status: "naive", name: "Naive MMO-AES-128: 2^40 O(1) RAM", href: "slincs-aes-attacks.html" },
+          { r: 6, y: 120, ram: "<1 KiB", tm: 120, status: "naive", name: "Naive MMO-AES-128: 2^120 in <1 KiB RAM (T*M'=2^120)", href: "slincs-aes-attacks.html" },
+          { r: 7, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Naive MMO-AES-128 stops at N=7", href: "slincs-aes-stop.html" }
+        ]
+      },
+      slincs: {
+        time: [
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req DualKey-XOR-AES-128 (256b key): N=1 byte-independent inversion", href: "#compliant-modes" },
+          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req DualKey-XOR-AES-128: N=2 4 independent diagonal eqs (2^34, O(1) RAM)", href: "#compliant-modes" },
+          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req DualKey-XOR-AES-128: N=3 D_msg MITM (25/25 live -> 2^112, ~1 MiB RAM)", href: "#compliant-modes" },
+          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req DualKey-XOR-AES-128 STOPS at N=4 (cuts broken rounds in half!)", href: "#compliant-modes" }
+        ],
+        tm: [
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req DualKey-XOR-AES-128: N=1 O(1)", href: "#compliant-modes" },
+          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req DualKey-XOR-AES-128: N=2 (2^34 O(1) RAM)", href: "#compliant-modes" },
+          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req DualKey-XOR-AES-128: N=3 (2^112 T*M', 25/25 live)", href: "#compliant-modes" },
+          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req DualKey-XOR-AES-128 STOPS at N=4", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -199,23 +261,39 @@
     md4: {
       full: 48,
       unit: "steps",
-      xTicks: [1, 19, 34, 48],
-      slincs: {
+      xTicks: [1, 15, 20, 34, 48],
+      naive: {
         time: [
-          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "D1..19: exact O(1) disjoint bridge4 (<10 us live)", href: "slincs-md4-attacks.html" },
-          { r: 19, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "D19: exact O(1) disjoint bridge4 at m=9", href: "slincs-md4-attacks.html" },
-          { r: 23, y: 32,  ram: "O(1)",   tm: 32,  status: "broken", name: "D20..23: 1-word overlap bridge4 (2^32 O(1) RAM)", href: "slincs-md4-attacks.html" },
-          { r: 27, y: 64,  ram: "O(1)",   tm: 64,  status: "broken", name: "D24..27: 2-word overlap bridge4 (2^64 O(1) RAM)", href: "slincs-md4-attacks.html" },
-          { r: 34, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "D28..34: 32-bit direct State-MITM (2^96)", href: "slincs-md4-attacks.html" },
-          { r: 48, y: 102, ram: "O(1)",   tm: 102, status: "broken", name: "FULL 48/48 MD4 BROKEN! Leurent (FSE 2008): 2^102 O(1) RAM (Guo et al.: 2^99.7)", href: "slincs-md4-attacks.html" }
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive MD4 (violates Reqs 1 & 2): D1..19 O(1) disjoint bridge4", href: "slincs-md4-attacks.html" },
+          { r: 19, y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive MD4: D19 O(1) disjoint bridge4 at m=9", href: "slincs-md4-attacks.html" },
+          { r: 23, y: 32,  ram: "O(1)",   tm: 32,  status: "naive", name: "Naive MD4: D20..23 1-word overlap bridge4 (2^32)", href: "slincs-md4-attacks.html" },
+          { r: 27, y: 64,  ram: "O(1)",   tm: 64,  status: "naive", name: "Naive MD4: D24..27 2-word overlap bridge4 (2^64)", href: "slincs-md4-attacks.html" },
+          { r: 34, y: 96,  ram: "32 GiB", tm: 111, status: "naive", name: "Naive MD4: D28..34 State-MITM (2^96)", href: "slincs-md4-attacks.html" },
+          { r: 48, y: 102, ram: "O(1)",   tm: 102, status: "naive", name: "Naive FULL 48/48 MD4 BROKEN! Leurent (FSE 2008): 2^102 O(1) RAM", href: "slincs-md4-attacks.html" }
         ],
         tm: [
-          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "D1..19: O(1) RAM", href: "slincs-md4-attacks.html" },
-          { r: 19, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "D19: O(1) RAM", href: "slincs-md4-attacks.html" },
-          { r: 23, y: 32,  ram: "O(1)", tm: 32,  status: "broken", name: "D20..23: 2^32 O(1) RAM", href: "slincs-md4-attacks.html" },
-          { r: 27, y: 64,  ram: "O(1)", tm: 64,  status: "broken", name: "D24..27: 2^64 O(1) RAM", href: "slincs-md4-attacks.html" },
-          { r: 31, y: 96,  ram: "O(1)", tm: 96,  status: "broken", name: "D28..31: 2^96 O(1) RAM", href: "slincs-md4-attacks.html" },
-          { r: 48, y: 102, ram: "O(1)", tm: 102, status: "broken", name: "FULL 48/48 MD4 BROKEN! Leurent (FSE 2008): 2^102 O(1) RAM", href: "slincs-md4-attacks.html" }
+          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "naive", name: "Naive MD4: D1..19 O(1) RAM", href: "slincs-md4-attacks.html" },
+          { r: 19, y: 0,   ram: "O(1)", tm: 0,   status: "naive", name: "Naive MD4: D19 O(1) RAM", href: "slincs-md4-attacks.html" },
+          { r: 23, y: 32,  ram: "O(1)", tm: 32,  status: "naive", name: "Naive MD4: D20..23 (2^32 O(1))", href: "slincs-md4-attacks.html" },
+          { r: 27, y: 64,  ram: "O(1)", tm: 64,  status: "naive", name: "Naive MD4: D24..27 (2^64 O(1))", href: "slincs-md4-attacks.html" },
+          { r: 31, y: 96,  ram: "O(1)", tm: 96,  status: "naive", name: "Naive MD4: D28..31 (2^96 O(1))", href: "slincs-md4-attacks.html" },
+          { r: 48, y: 102, ram: "O(1)", tm: 102, status: "naive", name: "Naive FULL 48/48 MD4 BROKEN! Leurent (FSE 2008): 2^102 O(1) RAM", href: "slincs-md4-attacks.html" }
+        ]
+      },
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4 (256b key): N=1..15 O(1) unread M[15]", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4: N=15 O(1) unread M[15]", href: "#compliant-modes" },
+          { r: 16, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=16..19 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
+          { r: 19, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=19 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
+          { r: 20, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD4 RESCUES MD4 — STOPS at N=20/48 (kills Leurent 48/48!)", href: "#compliant-modes" }
+        ],
+        tm: [
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4: N=15 O(1)", href: "#compliant-modes" },
+          { r: 16, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=16..19 (2^96 * 32 GiB = 2^111 T*M')", href: "#compliant-modes" },
+          { r: 19, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=19 (2^111 T*M', 100/100 live)", href: "#compliant-modes" },
+          { r: 20, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD4 STOPS at N=20/48", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -280,30 +358,42 @@
     sha1: {
       full: 80,
       unit: "steps",
-      xTicks: [1, 17, 33, 48, 64, 80],
-      slincs: {
+      xTicks: [1, 16, 33, 48, 64, 80],
+      naive: {
         time: [
-          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,    status: "broken", name: "H1..17: unread W[15] & exact O(1) bridge5 (<10 us)", href: "slincs-sha1-attacks.html#h1-17" },
-          { r: 17, y: 0,   ram: "O(1)",      tm: 0,    status: "broken", name: "H17: bridge5 [3..7] never touches W[16] (<10 us live)", href: "slincs-sha1-attacks.html#h1-17" },
-          { r: 18, y: 32,  ram: "O(1)",      tm: 32,   status: "broken", name: "H18: Double-Bridge / 1-eq check (2^32)", href: "slincs-sha1-attacks.html#h18-20" },
-          { r: 19, y: 49,  ram: "2^48 tbl",  tm: 64,   status: "broken", name: "H19: Double-Bridge MITM (2^49; 2^64 O(1) RAM)", href: "slincs-sha1-attacks.html#h18-20" },
-          { r: 20, y: 65,  ram: "2^64 tbl",  tm: 91.3, status: "broken", name: "H20: Double-Bridge MITM (2^65; 2^91.3 1 MiB vOW)", href: "slincs-sha1-attacks.html#h18-20" },
-          { r: 21, y: 80,  ram: "2^80 tbl",  tm: 115.3,status: "broken", name: "H21..29: 160-bit State-MITM hits sqrt(2^160)=2^80", href: "slincs-sha1-attacks.html#h21-33" },
-          { r: 29, y: 80,  ram: "2^80 tbl",  tm: 128,  status: "broken", name: "H29: 160-bit State-MITM (2^80)", href: "slincs-sha1-attacks.html#h21-33" },
-          { r: 30, y: 86,  ram: "2^74 tbl",  tm: 128,  status: "broken", name: "H30: Fractional-Word MITM (74b match -> 2^86)", href: "slincs-sha1-attacks.html#h21-33" },
-          { r: 31, y: 96,  ram: "2^64 tbl",  tm: 128,  status: "broken", name: "H31: Direct State-MITM (64b match -> 2^96)", href: "slincs-sha1-attacks.html#h21-33" },
-          { r: 32, y: 108, ram: "2^52 tbl",  tm: 128,  status: "broken", name: "H32: Fractional-Word MITM (52b match -> 2^108)", href: "slincs-sha1-attacks.html#h21-33" },
-          { r: 33, y: 118, ram: "2^43 tbl",  tm: 128,  status: "broken", name: "H33: Fractional-Word MITM (42b zero-carry -> 2^118)", href: "slincs-sha1-attacks.html#h21-33" },
-          { r: 34, y: 128, ram: "N/A",       tm: 128,  status: "stopped", name: "STOPPED at N=34: linear-schedule MITM dimension bound", href: "slincs-sha1-stop.html" }
+          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,    status: "naive", name: "Naive SHA-1 (violates Reqs 1 & 2): H1..17 O(1) bridge5", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 17, y: 0,   ram: "O(1)",      tm: 0,    status: "naive", name: "Naive SHA-1: H17 bridge5 [3..7] (<10 us live)", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 18, y: 32,  ram: "O(1)",      tm: 32,   status: "naive", name: "Naive SHA-1: H18 Double-Bridge (2^32)", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 19, y: 49,  ram: "2^48 tbl",  tm: 64,   status: "naive", name: "Naive SHA-1: H19 Double-Bridge MITM (2^49)", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 20, y: 65,  ram: "2^64 tbl",  tm: 91.3, status: "naive", name: "Naive SHA-1: H20 Double-Bridge MITM (2^65)", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 21, y: 80,  ram: "2^80 tbl",  tm: 115.3,status: "naive", name: "Naive SHA-1: H21..29 160-bit State-MITM (2^80)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 29, y: 80,  ram: "2^80 tbl",  tm: 128,  status: "naive", name: "Naive SHA-1: H29 160-bit State-MITM (2^80)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 30, y: 86,  ram: "2^74 tbl",  tm: 128,  status: "naive", name: "Naive SHA-1: H30 Fractional-Word MITM (2^86)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 31, y: 96,  ram: "2^64 tbl",  tm: 128,  status: "naive", name: "Naive SHA-1: H31 Direct State-MITM (2^96)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 32, y: 108, ram: "2^52 tbl",  tm: 128,  status: "naive", name: "Naive SHA-1: H32 Fractional-Word MITM (2^108)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 33, y: 118, ram: "2^43 tbl",  tm: 128,  status: "naive", name: "Naive SHA-1: H33 Fractional-Word MITM (2^118)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 34, y: 128, ram: "N/A",       tm: 128,  status: "naive-stop", name: "Naive SHA-1 stops at N=34", href: "slincs-sha1-stop.html" }
         ],
         tm: [
-          { r: 1,  y: 0,    ram: "O(1)",  tm: 0,     status: "broken", name: "H1..17: O(1) RAM (<10 us)", href: "slincs-sha1-attacks.html#h1-17" },
-          { r: 17, y: 0,    ram: "O(1)",  tm: 0,     status: "broken", name: "H17: O(1) RAM (<10 us)", href: "slincs-sha1-attacks.html#h1-17" },
-          { r: 18, y: 32,   ram: "O(1)",  tm: 32,    status: "broken", name: "H18: 2^32 in O(1) RAM", href: "slincs-sha1-attacks.html#h18-20" },
-          { r: 19, y: 64,   ram: "O(1)",  tm: 64,    status: "broken", name: "H19: 2^64 in O(1) RAM", href: "slincs-sha1-attacks.html#h18-20" },
-          { r: 20, y: 91.3, ram: "1 MiB", tm: 91.3,  status: "broken", name: "H20 + 1 MiB vOW (2^91.3 T*M')", href: "slincs-sha1-attacks.html#h18-20" },
-          { r: 21, y: 115.3,ram: "1 MiB", tm: 115.3, status: "broken", name: "H21 + 1 MiB vOW (2^115.3 T*M')", href: "slincs-sha1-attacks.html#h18-20" },
-          { r: 22, y: 128,  ram: "N/A",   tm: 128,   status: "stopped", name: "STOPPED at N=22 under HashSmash T*M' scalar", href: "slincs-sha1-stop.html" }
+          { r: 1,  y: 0,    ram: "O(1)",  tm: 0,     status: "naive", name: "Naive SHA-1: H1..17 O(1) RAM", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 17, y: 0,    ram: "O(1)",  tm: 0,     status: "naive", name: "Naive SHA-1: H17 O(1) RAM", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 18, y: 32,   ram: "O(1)",  tm: 32,    status: "naive", name: "Naive SHA-1: H18 (2^32 O(1))", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 19, y: 64,   ram: "O(1)",  tm: 64,    status: "naive", name: "Naive SHA-1: H19 (2^64 O(1))", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 20, y: 91.3, ram: "1 MiB", tm: 91.3,  status: "naive", name: "Naive SHA-1: H20 + 1 MiB vOW (2^91.3 T*M')", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 21, y: 115.3,ram: "1 MiB", tm: 115.3, status: "naive", name: "Naive SHA-1: H21 + 1 MiB vOW (2^115.3 T*M')", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 22, y: 128,  ram: "N/A",   tm: 128,   status: "naive-stop", name: "Naive SHA-1 stops at N=22 under T*M'", href: "slincs-sha1-stop.html" }
+        ]
+      },
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1 (256b sk -> trunc128(A)||trunc128(B)): N=1..15 O(1) unread W[15]", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1: N=15 O(1) unread W[15]", href: "#compliant-modes" },
+          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA-1 STOPS at N=16/80 (hiding E_N kills H16..33; asym 160||96 stops at N=18)", href: "#compliant-modes" }
+        ],
+        tm: [
+          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1: N=15 O(1)", href: "#compliant-modes" },
+          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA-1 STOPS at N=16/80", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -322,26 +412,42 @@
     md5: {
       full: 64,
       unit: "steps",
-      xTicks: [1, 22, 30, 46, 56, 64],
-      slincs: {
+      xTicks: [1, 15, 23, 32, 46, 64],
+      naive: {
         time: [
-          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,   status: "broken", name: "M1..22: exact O(1) disjoint bridge4 (<10 us live)", href: "slincs-md5-attacks.html#m1-22" },
-          { r: 22, y: 0,   ram: "O(1)",      tm: 0,   status: "broken", name: "M22: exact O(1) disjoint bridge4 at m=12 (<10 us live)", href: "slincs-md5-attacks.html#m1-22" },
-          { r: 25, y: 32,  ram: "O(1)",      tm: 32,  status: "broken", name: "M23..25: 1-word overlap bridge4 (2^32, O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
-          { r: 28, y: 64,  ram: "O(1)",      tm: 64,  status: "broken", name: "M26..28: 2-word overlap bridge4 (2^64, O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
-          { r: 30, y: 64,  ram: "2^64 tbl",  tm: 96,  status: "broken", name: "M29..30: 128-bit State-MITM (2^64; 2^96 O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
-          { r: 31, y: 96,  ram: "32 GiB",    tm: 111, status: "broken", name: "M31..43: direct Q_15 State-MITM (2^96 time, 32 GiB RAM)", href: "slincs-md5-attacks.html#m31-43" },
-          { r: 46, y: 96,  ram: "32 GiB",    tm: 111, status: "broken", name: "M44..46 (Pass-2 Advance!): R1 3-Word IF-Absorption (b=3) + Indirect MITM (r=15, m=19, g=4) -> 2^96 (T*M'=2^111, 100/100 live!)", href: "slincs-md5-attacks.html#m44-46" },
-          { r: 47, y: 128, ram: "N/A",       tm: 128, status: "stopped", name: "STOPPED at N=47 (-short 1-block); *2-block full 64/64 falls at 2^123.4!", href: "slincs-md5-stop.html" }
+          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,   status: "naive", name: "Naive MD5 (violates Reqs 1 & 2): M1..22 O(1) bridge4", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 22, y: 0,   ram: "O(1)",      tm: 0,   status: "naive", name: "Naive MD5: M22 O(1) disjoint bridge4", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 25, y: 32,  ram: "O(1)",      tm: 32,  status: "naive", name: "Naive MD5: M23..25 1-word overlap bridge4 (2^32)", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 28, y: 64,  ram: "O(1)",      tm: 64,  status: "naive", name: "Naive MD5: M26..28 2-word overlap bridge4 (2^64)", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 30, y: 64,  ram: "2^64 tbl",  tm: 96,  status: "naive", name: "Naive MD5: M29..30 128-bit State-MITM (2^64)", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 31, y: 96,  ram: "32 GiB",    tm: 111, status: "naive", name: "Naive MD5: M31..43 Q_15 State-MITM (2^96, 32 GiB)", href: "slincs-md5-attacks.html#m31-43" },
+          { r: 46, y: 96,  ram: "32 GiB",    tm: 111, status: "naive", name: "Naive MD5 (Pass-2 Advance): M44..46 R1 IF-Abs + MITM (2^96, 100/100 live)", href: "slincs-md5-attacks.html#m44-46" },
+          { r: 47, y: 128, ram: "N/A",       tm: 128, status: "naive-stop", name: "Naive MD5 stops at N=47 (-short 1-block; *2-block 64/64 falls at 2^123.4)", href: "slincs-md5-stop.html" }
         ],
         tm: [
-          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "M1..22: O(1) RAM", href: "slincs-md5-attacks.html#m1-22" },
-          { r: 22, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "M22: O(1) RAM", href: "slincs-md5-attacks.html#m1-22" },
-          { r: 25, y: 32,  ram: "O(1)",   tm: 32,  status: "broken", name: "M23..25: 2^32 in O(1) RAM", href: "slincs-md5-attacks.html#m23-30" },
-          { r: 28, y: 64,  ram: "O(1)",   tm: 64,  status: "broken", name: "M26..28: 2^64 in O(1) RAM", href: "slincs-md5-attacks.html#m23-30" },
-          { r: 31, y: 96,  ram: "O(1)",   tm: 96,  status: "broken", name: "M29..31: 3-word bridge4 (2^96 in O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
-          { r: 46, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "M32..46 (Pass-2 Advance!): 2^96 * 2^15 MiB = 2^111 T*M'", href: "slincs-md5-attacks.html#m44-46" },
-          { r: 47, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=47 (-short 1-block)", href: "slincs-md5-stop.html" }
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive MD5: M1..22 O(1) RAM", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 22, y: 0,   ram: "O(1)",   tm: 0,   status: "naive", name: "Naive MD5: M22 O(1) RAM", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 25, y: 32,  ram: "O(1)",   tm: 32,  status: "naive", name: "Naive MD5: M23..25 (2^32 O(1))", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 28, y: 64,  ram: "O(1)",   tm: 64,  status: "naive", name: "Naive MD5: M26..28 (2^64 O(1))", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 31, y: 96,  ram: "O(1)",   tm: 96,  status: "naive", name: "Naive MD5: M29..31 (2^96 O(1))", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 46, y: 111, ram: "32 GiB", tm: 111, status: "naive", name: "Naive MD5: M32..46 (2^111 T*M', 100/100 live)", href: "slincs-md5-attacks.html#m44-46" },
+          { r: 47, y: 128, ram: "N/A",    tm: 128, status: "naive-stop", name: "Naive MD5 stops at N=47 (-short)", href: "slincs-md5-stop.html" }
+        ]
+      },
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5 (256b key): N=1..15 O(1) unread M[15]", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5: N=15 O(1) unread M[15]", href: "#compliant-modes" },
+          { r: 16, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=16..22 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
+          { r: 22, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=22 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
+          { r: 23, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD5 STOPS at N=23/64 (also kills 2-block full 64/64!)", href: "#compliant-modes" }
+        ],
+        tm: [
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5: N=15 O(1)", href: "#compliant-modes" },
+          { r: 16, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=16..22 (2^111 T*M')", href: "#compliant-modes" },
+          { r: 22, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=22 (2^111 T*M', 100/100 live)", href: "#compliant-modes" },
+          { r: 23, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD5 STOPS at N=23/64", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -477,6 +583,12 @@
     const crPath = crPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
     svg.appendChild(el("path", { d: crPath, fill: "none", stroke: "#c2410c", "stroke-width": 2.2, "stroke-dasharray": "6 4" }));
 
+    const nvPts = cfg.naive ? cfg.naive[mode] : null;
+    if (nvPts) {
+      const nvPath = nvPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
+      svg.appendChild(el("path", { d: nvPath, fill: "none", stroke: "#7c3aed", "stroke-width": 2.2, "stroke-dasharray": "3 3" }));
+    }
+
     const slPath = slPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
     svg.appendChild(el("path", { d: slPath, fill: "none", stroke: "#0f766e", "stroke-width": 2.8 }));
 
@@ -493,6 +605,34 @@
       node.addEventListener("mouseleave", hideTip);
       node.addEventListener("click", () => { window.location.href = p.href; });
       svg.appendChild(node);
+    }
+
+    if (nvPts) {
+      for (const p of nvPts) {
+        const cx = xOf(p.r), cy = yOf(p.y);
+        const isFullBreak = p.r === cfg.full && p.y < 128;
+        const node = isFullBreak
+          ? makeBoom(cx, cy, 1.12)
+          : (p.status === "naive-stop"
+            ? el("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 1.5, fill: "#f5f3ff", stroke: "#7c3aed", "stroke-width": 2.2, class: "pt-click" })
+            : el("polygon", {
+                points: `${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`,
+                fill: "#7c3aed", stroke: "#fff", "stroke-width": 1.2, class: "pt-click"
+              }));
+        node.addEventListener("mouseenter", (e) => showTip(e, p, cfg, mode));
+        node.addEventListener("mousemove", moveTip);
+        node.addEventListener("mouseleave", hideTip);
+        node.addEventListener("click", () => { window.location.href = p.href; });
+        svg.appendChild(node);
+      }
+      const nvStop = nvPts[nvPts.length - 1];
+      if (nvStop.status === "naive-stop") {
+        const dx = (key === "chacha" || key === "aes256" || key === "aes") ? 14 : 0;
+        const dy = -12;
+        svg.appendChild(el("text", {
+          x: xOf(nvStop.r) + dx, y: yOf(128) + dy, "text-anchor": "middle", class: "chart-ann", fill: "#7c3aed"
+        }, `Naive N=${nvStop.r}`));
+      }
     }
 
     for (const p of slPts) {
@@ -512,9 +652,10 @@
 
     const stopPt = slPts[slPts.length - 1];
     if (stopPt.status === "stopped") {
+      const lbl = nvPts ? `5-req N=${stopPt.r}` : `STOP N=${stopPt.r}`;
       svg.appendChild(el("text", {
         x: xOf(stopPt.r), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#1e3a8a"
-      }, `STOP N=${stopPt.r}`));
+      }, lbl));
     }
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
@@ -524,16 +665,16 @@
       svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
     } else if (key === "chacha") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (~104)"));
-      svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (77.4)"));
     } else if (key === "aes256") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(56) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (56)"));
-      svg.appendChild(el("text", { x: xOf(6) - 8, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#0f766e" }, "r=6 (120)"));
+      svg.appendChild(el("text", { x: xOf(6) - 9, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (120)"));
     } else if (key === "ascon") {
-      svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(103) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=4 (103)"));
-      svg.appendChild(el("text", { x: xOf(5) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=5"));
+      svg.appendChild(el("text", { x: xOf(4) - 9, y: yOf(103) + 4, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "CR r=4 (103)"));
+      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(109) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive 128b r=5 (109)"));
     } else if (key === "aes") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(56) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (56)"));
-      svg.appendChild(el("text", { x: xOf(6) - 8, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#0f766e" }, "r=6 (120)"));
+      svg.appendChild(el("text", { x: xOf(6) - 9, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (120)"));
     } else if (key === "sha256") {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
       svg.appendChild(el("text", { x: xOf(40), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
@@ -542,9 +683,96 @@
     } else if (key === "md5") {
       svg.appendChild(el("text", { x: xOf(64) - 14, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 64/64 CR (18)"));
     } else if (key === "md4") {
-      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#b91c1c" }, "FULL 48/48 SLINCS (102)"));
+      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Naive FULL 48/48 (102)"));
       svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 48/48 CR (2)"));
     }
+  }
+
+  function renderOverview(mode) {
+    const svg = document.getElementById("svg-overview");
+    if (!svg) return;
+    svg.innerHTML = "";
+    const items = [
+      { key: "chacha", label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,                          hard: 2 },
+      { key: "blake3", label: "BLAKE3 (7 r)",         full: 7,  cr: 2,  naive: null,                       hard: 1 },
+      { key: "sha3",   label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: null,                       hard: 4 },
+      { key: "ascon",  label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,                          hard: 2 },
+      { key: "sha1",   label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: 15 },
+      { key: "aes256", label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,                          hard: 3 },
+      { key: "aes",    label: "AES-128 (10 r)",       full: 10, cr: 6,  naive: 6,                          hard: 3 },
+      { key: "md5",    label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46,                         hard: 22 },
+      { key: "sha256", label: "SHA-256 (64 s)",       full: 64, cr: 39, naive: null,                       hard: mode === "time" ? 23 : 21 },
+      { key: "md4",    label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48,                         hard: 19 }
+    ];
+    const W = 1120, H = 460;
+    const pad = { l: 138, r: 96, t: 38, b: 36 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+    const rowH = ph / items.length;
+    const xOf = (pct) => pad.l + (pct / 100) * pw;
+
+    // Legend across top of overview chart
+    const leg = [
+      ["#c2410c", "Collision Resistance (CR)"],
+      ["#7c3aed", "Naive SLINCS (shown when different)"],
+      ["#0f766e", "5-Requirement Hardened SLINCS"]
+    ];
+    let lx = pad.l;
+    for (const [col, txt] of leg) {
+      svg.appendChild(el("rect", { x: lx, y: 10, width: 13, height: 10, rx: 2, fill: col }));
+      svg.appendChild(el("text", { x: lx + 18, y: 19, class: "chart-ann", fill: "#374151" }, txt));
+      lx += txt.length * 6.5 + 40;
+    }
+
+    // Vertical grid lines (0%, 20%, 40%, 60%, 80%, 100%)
+    for (const pct of [0, 20, 40, 60, 80, 100]) {
+      const xx = xOf(pct);
+      svg.appendChild(el("line", {
+        x1: xx, x2: xx, y1: pad.t, y2: H - pad.b,
+        stroke: pct === 100 ? "#b91c1c" : "#d1d5db",
+        "stroke-dasharray": pct === 100 ? "4 3" : "none",
+        "stroke-opacity": pct === 100 ? 0.55 : 0.7
+      }));
+      svg.appendChild(el("text", { x: xx, y: H - pad.b + 16, "text-anchor": "middle", class: "chart-tick" }, `${pct}%`));
+    }
+    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 5, "text-anchor": "middle", class: "chart-label" }, "% of full rounds broken (< 2¹²⁸)  —  lower is safer"));
+
+    // Shaded 40% ceiling band for all 5-req hardened primitives!
+    svg.appendChild(el("rect", { x: pad.l, y: pad.t, width: xOf(40) - pad.l, height: ph, fill: "#0f766e", opacity: 0.05 }));
+
+    items.forEach((it, idx) => {
+      const cy = pad.t + idx * rowH;
+      if (idx % 2 === 1) {
+        svg.appendChild(el("rect", { x: pad.l, y: cy, width: pw, height: rowH, fill: "#f9fafb" }));
+      }
+      svg.appendChild(el("text", {
+        x: pad.l - 10, y: cy + rowH / 2 + 4, "text-anchor": "end", class: "chart-label", fill: "#111827"
+      }, it.label));
+
+      const bars = [];
+      bars.push({ val: it.cr, col: "#c2410c", tag: "CR" });
+      if (it.naive !== null) bars.push({ val: it.naive, col: "#7c3aed", tag: "Naive" });
+      bars.push({ val: it.hard, col: "#0f766e", tag: "5-req" });
+
+      const bh = bars.length === 3 ? 9 : 11;
+      const gap = 2.5;
+      const totH = bars.length * bh + (bars.length - 1) * gap;
+      let by = cy + (rowH - totH) / 2;
+
+      for (const b of bars) {
+        const pct = (b.val / it.full) * 100;
+        const bw = Math.max(2, xOf(pct) - pad.l);
+        svg.appendChild(el("rect", { x: pad.l, y: by, width: bw, height: bh, rx: 2, fill: b.col, opacity: b.tag === "CR" ? 0.85 : 0.92 }));
+        const endX = pad.l + bw;
+        if (b.val === it.full) {
+          svg.appendChild(makeBoom(endX, by + bh / 2, 0.72));
+          svg.appendChild(el("text", { x: endX + 12, y: by + bh - 1, class: "chart-ann", fill: b.col, "font-size": 10 }, `${b.val}/${it.full} (100%)`));
+        } else {
+          svg.appendChild(el("text", { x: endX + 5, y: by + bh - 1, class: "chart-ann", fill: b.col, "font-size": 10 }, `${b.val}/${it.full} (${pct.toFixed(1)}%)`));
+        }
+        by += bh + gap;
+      }
+    });
   }
 
   function renderTable() {
@@ -631,7 +859,7 @@
     document.getElementById("s256-meta").textContent =
       mode === "time" ? "SLINCS stop 24/64 · CR 39/64" : "SLINCS stop 22/64 (T×M′) · CR 39/64";
     document.getElementById("s1-meta").textContent =
-      mode === "time" ? "SLINCS stop 34/80 · CR 80/80" : "SLINCS stop 22/80 (T×M′) · CR 80/80";
+      mode === "time" ? "5-req stop 16/80 · Naive 34/80 · CR 80/80" : "5-req stop 16/80 · Naive 22/80 (T×M′) · CR 80/80";
     renderChart("svg-blake3", "blake3", mode);
     renderChart("svg-sha3", "sha3", mode);
     renderChart("svg-chacha", "chacha", mode);
@@ -642,6 +870,7 @@
     renderChart("svg-aes", "aes", mode);
     renderChart("svg-md5", "md5", mode);
     renderChart("svg-md4", "md4", mode);
+    renderOverview(mode);
   }
 
   document.getElementById("btn-time").addEventListener("click", () => updateAll("time"));
