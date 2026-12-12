@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deterministic Attack Algorithms C1–C6 — SLINCS[ChaChaf-rN]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-chacha-stop.html">Why I Stopped at N=7 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_chacha_clean.cpp">C++ PNB Verifier</a>
+    </nav>
+  </div>
+
+  <h1>Deterministic Attack Algorithms C<sub>1</sub>–C<sub>6</sub>: SLINCS[ChaChaf-rN]-short</h1>
+  <p class="dek">
+    <strong>Result:</strong> Instantiating <code>SLINCS</code> with standard unfolded RFC&nbsp;8439 <code>ChaCha-rN</code>
+    (20 full single rounds = 10 double-rounds, 512-bit block output <code>Z = x<sub>N</sub> + x<sub>0</sub></code>)
+    exposes <code>0x8 WOTS_PRF</code> directly to differential-linear + Probabilistic Neutral Bit (PNB) key recovery through
+    <strong>N = 6 / 20 single rounds (30.0%)</strong> in O(1) RAM:
+    live verified at <code>z = 101.9&sigma;</code> (N=3), <code>z = 139.7&sigma;</code> (N=4, 2<sup>23.7</sup>),
+    <code>z = 16.0&sigma;–62.6&sigma;</code> (N=5, 2<sup>49.0</sup>), and 2<sup>77.4</sup> at N=6 (Beierle–Leander–Todo CRYPTO&nbsp;2020).
+  </p>
+
+  <div class="callout">
+    <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~24k generated tokens (reasoning + C++ + tool calls) and ~6&nbsp;minutes wall-clock time (00:50–00:56&nbsp;UTC,
+    including live <code>x86-workhorse</code> C++ differential-linear &amp; PNB scans across N=3..7).
+  </div>
+
+  <div class="callout stop">
+    <strong>Architectural Contrast — Hardening with 32-Byte Folding (like <code>BLINCS 2026-12-10-r2</code>):</strong>
+    Folding <code>ChaCha</code>'s 512-bit output down to 32&nbsp;bytes (<code>y[i] = Z[i] &oplus; Z[i+8]</code>) destroys PNB backward peeling
+    and reduces even <code>N = 3</code> single-bit differential-linear bias from <strong>101.93&sigma;</strong> down to <strong>3.78&sigma; (noise)</strong> —
+    collapsing <code>ChaCha</code>'s SLINCS break from <strong>6 / 20 (30.0%)</strong> all the way down to <strong>2 / 20 (10.0%)</strong>, matching <code>BLAKE3</code>!
+  </div>
+
+  <h2>Step-by-Step Deterministic Algorithms (Unfolded RFC 8439 <code>ChaCha-rN</code>)</h2>
+  <ol>
+    <li><strong>N = 1..2 (C<sub>1..2</sub> — O(1), &lt;20 &mu;s):</strong> Exact closed-form quarter-round inversion on <code>D_msg</code> / <code>0x8</code> (1 double-round).</li>
+    <li><strong>N = 3 (C<sub>3</sub> — O(1), live <code>z = 101.93&sigma;</code>):</strong> Single-bit differential-linear trail
+      <code>&Delta;v<sub>12</sub>[21] &rarr; Z[2][0]</code> has correlation <code>+0.1991</code>, recovering <code>sk_seed</code> directly.</li>
+    <li><strong>N = 4 (C<sub>4</sub> — 2<sup>23.7</sup> time, O(1) RAM, live <code>z = 139.7&sigma;</code>):</strong>
+      Peel Round&nbsp;3 backwards (4 &rarr; 3) onto <code>x<sub>3</sub>[2][0]</code>.
+      Live PNB measurement finds <strong>244 / 256 PNBs</strong> (<code>&gamma; &ge; 0.80</code>), leaving only <strong>12 significant key bits</strong>
+      with live joint bias <code>|&epsilon;<sub>tot</sub>| = 0.1364</code> (<code>z = 139.7&sigma;</code>):
+      <code>2<sup>11.7</sup></code> pairs (Layer-2 <code>0x8</code>) and <code>2<sup>23.7</sup></code> work.</li>
+    <li><strong>N = 5 (C<sub>5</sub> — 2<sup>49.0</sup> time, O(1) RAM, live <code>z = 16.0&sigma;–62.6&sigma;</code>):</strong>
+      Peel 2 rounds backwards (5 &rarr; 3) onto <code>x<sub>3</sub>[2][0]</code>.
+      At <code>&gamma; &ge; 0.75</code>: <strong>225 / 256 PNBs</strong> (31 significant key bits), live <code>|&epsilon;<sub>tot</sub>| = 0.01561</code>
+      (<code>z = 16.0&sigma;</code>; or <code>z = 62.6&sigma;</code> with 41 sig bits at <code>&gamma; &ge; 0.85</code>), requiring
+      <code>2<sup>18.0</sup></code> pairs (fits inside Layer-2 <code>0x8</code>!) and <code>2<sup>49.0</sup></code> work.</li>
+    <li><strong>N = 6 (C<sub>6</sub> — 2<sup>77.4</sup> time, O(1) RAM):</strong>
+      Multi-bit 3.5-round differential-linear distinguisher + 2.5-round PNB peel (Choudhuri–Maitra FSE&nbsp;2017: 2<sup>116</sup>, 2<sup>28</sup> pairs;
+      Beierle–Leander–Todo CRYPTO&nbsp;2020: <strong>2<sup>77.4</sup> time, 2<sup>28.4</sup> pairs</strong>).
+      Across <code>q<sub>s</sub> = 10<sup>9</sup></code> signatures, Layer-1 <code>0x8 WOTS_PRF</code> exposes
+      <code>2<sup>32</sup> &times; 0.212<sup>2</sup> = 2<sup>27.5</sup></code> exact pairs per single-bit offset (&ge;2<sup>28.5</sup> across 2 offsets).</li>
+  </ol>
+
+  <h2>Live Verification Output (<code>x86-workhorse</code>)</h2>
+  <pre><code>[ChaCha-3] UNFOLDED max|z|=101.93 (v12[21]-&gt;Z[2][0] cor=0.19907) | FOLDED max|z|=3.78 (noise!)
+[ChaCha-4 (r_mid=3, thr=0.80)] PNB=244/256 (sig=12) | LIVE eps_tot=0.13641 (z=139.7 sigma) =&gt; data=2^11.7, time=2^23.7
+[ChaCha-5 (r_mid=3, thr=0.85)] PNB=215/256 (sig=41) | LIVE eps_tot=0.06116 (z= 62.6 sigma) =&gt; data=2^14.1, time=2^55.1
+[ChaCha-5 (r_mid=3, thr=0.75)] PNB=225/256 (sig=31) | LIVE eps_tot=0.01561 (z= 16.0 sigma) =&gt; data=2^18.0, time=2^49.0</code></pre>
+
+  <div class="foot">
+    Archived C++ sources &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_chacha_clean.cpp">verify_chacha_clean.cpp</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/CHACHA_LADDER_NOTES.md">CHACHA_LADDER_NOTES.md</a> ·
+    <a href="slincs-chacha-stop.html">Next: Why I stopped at N=7 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

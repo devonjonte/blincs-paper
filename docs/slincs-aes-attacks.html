@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deterministic Attack Algorithms E1–E5 — SLINCS[MMO-AES128-rN]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-aes-stop.html">Why I Stopped at N=6 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_aes_ladder.py">Python Verifier</a>
+    </nav>
+  </div>
+
+  <h1>Deterministic Attack Algorithms E<sub>1</sub>–E<sub>5</sub>: SLINCS[MMO-AES128-rN]-short</h1>
+  <p class="dek">
+    <strong>Result:</strong> Instantiating <code>SLINCS</code> with textbook <strong>Matyas–Meyer–Oseas AES-128</strong>
+    (<code>H(cv, M) = AES-128-rN(key = cv, pt = M) &oplus; M</code>, 10 full rounds, FIPS&nbsp;197 final round omits <code>MixColumns</code>),
+    we break <strong>N = 1 through N = 5 / 10 rounds (50.0%)</strong> in O(1) RAM via <strong>Square Integral</strong> key recovery on Layer-2
+    <code>0x8 WOTS_PRF</code> outputs — recovering all 128/128 bits of <code>sk_seed</code> live at N=4 in 67–665&nbsp;ms and breaking N=5 in <strong>2<sup>40</sup></strong>.
+  </p>
+
+  <div class="callout">
+    <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~16k generated tokens (reasoning + Python + tool calls) and ~4&nbsp;minutes wall-clock time (00:56–01:00&nbsp;UTC),
+    including live N=4 full 128-bit <code>sk_seed</code> recovery and live N=5 Square identity verification.
+  </div>
+
+  <h2>Why Layer-2 <code>0x8 WOTS_PRF</code> Exposes Raw AES-128 &Delta;-Sets</h2>
+  <p>
+    In <code>0x8 WOTS_PRF</code>, <code>cv = sk_seed</code> is the 128-bit AES key and <code>M = tweak</code> is the public plaintext.
+    XORing public <code>tweak</code> off the MMO output directly recovers raw <code>AES-128-rN(sk_seed, tweak)</code> ciphertexts.
+    Because Layer&nbsp;2 exposes all 2<sup>19</sup> contiguous tweaks across <code>q<sub>s</sub> &le; 10<sup>9</sup></code> signatures,
+    the attacker obtains <strong>2<sup>11</sup> = 2,048 complete 1-byte &Delta;-sets</strong> (256 texts each) deterministically.
+  </p>
+
+  <h2>Step-by-Step Deterministic Algorithms (E<sub>1</sub>–E<sub>5</sub>)</h2>
+  <ol>
+    <li><strong>N = 1..3 (E<sub>1..3</sub> — O(1), &lt;1 ms):</strong> Direct inversion / 1-byte integral on <code>0x8</code> and <code>D_msg</code>.</li>
+    <li><strong>N = 4 (E<sub>4</sub> — 2<sup>12</sup> ops, O(1) RAM, LIVE 128/128-bit <code>sk_seed</code> recovery):</strong>
+      Take 4 complete 1-byte &Delta;-sets (1,024 Layer-2 outputs). After 3 full rounds of AES, every byte is balanced
+      (<code>&bigoplus; x<sub>3</sub>[i] = 0</code>). For each of the 16 byte positions independently, test all 256 guesses <code>g</code> of <code>K<sub>4</sub>[p]</code>
+      until <code>&bigoplus; InvSBox(C[p] &oplus; g) = 0</code> on all 4 sets (4,096 S-box lookups total).
+      Invert the AES-128 key schedule to recover <strong>all 128/128 bits of <code>sk_seed</code> verbatim</strong>.</li>
+    <li><strong>N = 5 (E<sub>5</sub> — 2<sup>40</sup> time, O(1) RAM, <code>T &times; M&prime; = 2<sup>40</sup></code>, LIVE identity verified):</strong>
+      Using 4 &Delta;-sets (2<sup>10</sup> Layer-2 outputs), peel Round&nbsp;5 (no <code>MixColumns</code>: 4 bytes of <code>K<sub>5</sub></code>
+      at positions <code>(0, 13, 10, 7)</code>) plus 1 byte of <code>InvMC(K<sub>4</sub>)</code> (5 bytes = 40&nbsp;bits per diagonal)
+      and check <code>&bigoplus; InvSBox(InvMC(u)[0] &oplus; InvMC(K<sub>4</sub>)[0]) = 0</code>.
+      Recovers all 4 diagonals of <code>K<sub>5</sub></code> (hence <code>sk_seed</code>) in <strong>2<sup>40</sup> time and O(1) RAM</strong>.
+      <em>(Known-key <code>D_msg</code> MITM by Sasaki ASIACRYPT&nbsp;2011 also breaks N=5 in 2<sup>120</sup>.)</em></li>
+  </ol>
+
+  <h2>Live Verification Output (<code>verify_aes_ladder.py</code>)</h2>
+  <pre><code>[VERIFIED LIVE N=4 MMO-AES-128] 4-round Square recovered ALL 128/128 bits of sk_seed in 66.95 ms (1024 Layer-2 texts)!
+[VERIFIED LIVE N=5 MMO-AES-128] 5-round Square holds with 4B K_5 + 1B InvMC(K_4) = 40 bits (2^40 time, O(1) RAM)!</code></pre>
+
+  <div class="foot">
+    Archived verifier &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_aes_ladder.py">verify_aes_ladder.py</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/AES_LADDER_NOTES.md">AES_LADDER_NOTES.md</a> ·
+    <a href="slincs-aes-stop.html">Next: Why I stopped at N=6 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

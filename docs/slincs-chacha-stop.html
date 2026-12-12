@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I Stopped at N = 7 — SLINCS[ChaChaf-r7]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-chacha-attacks.html">&larr; N=1–6 Attack Algorithms</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/CHACHA_LADDER_NOTES.md">Raw Notes</a>
+    </nav>
+  </div>
+
+  <h1>Why I Stopped at N = 7: SLINCS[ChaChaf-r7]-short</h1>
+  <p class="dek">
+    At <strong>N = 7 / 20 single rounds (35.0%)</strong>, standard unfolded <code>ChaCha-r7</code> key recovery shoots far past 2<sup>128</sup>
+    — and with 32-byte folded output (hardened <code>BLINCS</code>), the wall already arrives at <strong>N = 3 / 20 (15.0%)</strong>.
+  </p>
+
+  <div class="callout">
+    <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~10k generated tokens and ~2&nbsp;minutes wall-clock time (00:54–00:56&nbsp;UTC, including live ChaCha-7 PNB collapse measurement on <code>x86-workhorse</code>).
+  </div>
+
+  <h2>Surface 1: PNB Collapse at N = 7 (<code>2<sup>207</sup>–2<sup>255</sup> &gg; 2<sup>128</sup></code>)</h2>
+  <ul>
+    <li>In our live <code>x86-workhorse</code> measurement peeling <code>7 &rarr; 3</code>, the number of neutral key bits collapses from 160/256 (at N=6)
+      to only <strong>22 / 256 PNBs</strong> (leaving 234 significant key bits &rArr; 2<sup>255.2</sup> time).</li>
+    <li>Even using the strongest known multi-bit 4-round differential-linear approximations after 18&nbsp;years of cryptanalysis
+      (Coutinho–Souza&nbsp;Neto EUROCRYPT&nbsp;2021; Miyashita–Ito–Miyanishi 2022), world-record 256-bit <code>ChaCha-7</code> key recovery
+      remains at <strong>2<sup>207</sup>–2<sup>221</sup></strong> — roughly 80&nbsp;bits above our 2<sup>128</sup> target.</li>
+    <li>Furthermore, <code>ChaCha-7</code> PNB attacks require &gt;2<sup>45</sup>–2<sup>100</sup> chosen-IV pairs, vastly exceeding <code>q<sub>s</sub> &le; 10<sup>9</sup></code>.</li>
+  </ul>
+
+  <h2>Surface 2: <code>D_msg</code> Preimage &amp; Collision Rebound Baseline</h2>
+  <ul>
+    <li>With no in-round message injection, <code>ChaCha-r7</code> behaves as a full-diffusion 512-bit ARX permutation by round 4 (algebraic degree saturated in 2 rounds), leaving zero sub-2<sup>128</sup> preimage attacks on <code>D_msg</code> or <code>0xB_top</code>.</li>
+    <li>Published rebound collision attacks on reduced-round <code>ChaCha</code> reach 5–6 single rounds (25–30%); 7 rounds is unbroken, and randomized <code>R &rarr; K_msg</code> neutralizes collisions regardless.</li>
+  </ul>
+
+  <div class="foot">
+    Archived notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/CHACHA_LADDER_NOTES.md">CHACHA_LADDER_NOTES.md</a> ·
+    <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a>
+  </div>
+</div>
+</body>
+</html>

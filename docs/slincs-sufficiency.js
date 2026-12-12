@@ -64,6 +64,105 @@
         ]
       }
     },
+    chacha: {
+      full: 20,
+      unit: "rounds",
+      xTicks: [1, 4, 6, 10, 15, 20],
+      slincs: {
+        time: [
+          { r: 1, y: 0,    ram: "O(1)", tm: 0,    status: "broken", name: "C1..2: O(1) QR inversion (1 double-round)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 8,    ram: "O(1)", tm: 8,    status: "broken", name: "C3: live 101.9-sigma DL (folded collapses to 3.78-sigma noise!)", href: "slincs-chacha-attacks.html" },
+          { r: 4, y: 23.7, ram: "O(1)", tm: 23.7, status: "broken", name: "C4: live 139.7-sigma PNB (244/256 PNBs -> 2^23.7)", href: "slincs-chacha-attacks.html" },
+          { r: 5, y: 49.0, ram: "O(1)", tm: 49.0, status: "broken", name: "C5: live 16-62 sigma PNB (225/256 PNBs -> 2^49.0)", href: "slincs-chacha-attacks.html" },
+          { r: 6, y: 77.4, ram: "O(1)", tm: 77.4, status: "broken", name: "C6: 3.5r multi-bit DL + PNB (Beierle-Leander-Todo CRYPTO 2020: 2^77.4)", href: "slincs-chacha-attacks.html" },
+          { r: 7, y: 128,  ram: "N/A",  tm: 128,  status: "stopped", name: "STOPPED at N=7: PNB collapse (world record 2^207-2^221 >> 2^128)", href: "slincs-chacha-stop.html" }
+        ],
+        tm: [
+          { r: 1, y: 0,    ram: "O(1)", tm: 0,    status: "broken", name: "C1..2: O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 8,    ram: "O(1)", tm: 8,    status: "broken", name: "C3: O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 4, y: 23.7, ram: "O(1)", tm: 23.7, status: "broken", name: "C4: 2^23.7 O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 5, y: 49.0, ram: "O(1)", tm: 49.0, status: "broken", name: "C5: 2^49.0 O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 6, y: 77.4, ram: "O(1)", tm: 77.4, status: "broken", name: "C6: 2^77.4 O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 7, y: 128,  ram: "N/A",  tm: 128,  status: "stopped", name: "STOPPED at N=7", href: "slincs-chacha-stop.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 4, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "4-round ChaCha rebound / differential collision", href: "slincs-chacha-stop.html" },
+          { r: 6, y: 104, ram: "<1 MiB",  tm: 104, status: "cr", name: "6-round ChaCha rebound collision baseline (~2^88-2^104)", href: "slincs-chacha-stop.html" },
+          { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round ChaCha collision wall", href: "slincs-chacha-stop.html" }
+        ],
+        tm: [
+          { r: 4, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "4-round ChaCha collision", href: "slincs-chacha-stop.html" },
+          { r: 6, y: 104, ram: "<1 MiB",  tm: 104, status: "cr", name: "6-round ChaCha rebound collision", href: "slincs-chacha-stop.html" },
+          { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round ChaCha collision wall", href: "slincs-chacha-stop.html" }
+        ]
+      }
+    },
+    aes: {
+      full: 10,
+      unit: "rounds",
+      xTicks: [1, 4, 5, 6, 8, 10],
+      slincs: {
+        time: [
+          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "E1..3: O(1) direct inversion / 1-byte integral", href: "slincs-aes-attacks.html" },
+          { r: 4, y: 12,  ram: "O(1)", tm: 12,  status: "broken", name: "E4: 4r Square Integral -> 128/128 sk_seed live in 67 ms!", href: "slincs-aes-attacks.html" },
+          { r: 5, y: 40,  ram: "O(1)", tm: 40,  status: "broken", name: "E5: 5r Square Integral (4B K_5 + 1B InvMC(K_4) -> 2^40 O(1) RAM)", href: "slincs-aes-attacks.html" },
+          { r: 6, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=6: MDS branch-5 blocks Layer-2 + 5 MCs block fixed-key MITM", href: "slincs-aes-stop.html" }
+        ],
+        tm: [
+          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "E1..3: O(1) RAM", href: "slincs-aes-attacks.html" },
+          { r: 4, y: 12,  ram: "O(1)", tm: 12,  status: "broken", name: "E4: 2^12 O(1) RAM", href: "slincs-aes-attacks.html" },
+          { r: 5, y: 40,  ram: "O(1)", tm: 40,  status: "broken", name: "E5: 2^40 O(1) RAM", href: "slincs-aes-attacks.html" },
+          { r: 6, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=6", href: "slincs-aes-stop.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 5, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "5-round MMO-AES-128 Rebound collision (Mendel et al. FSE 2009)", href: "slincs-aes-stop.html" },
+          { r: 6, y: 56,  ram: "32 MiB",  tm: 61,  status: "cr", name: "6-round MMO-AES-128 real-IV Rebound collision (Gilbert-Peyrin FSE 2010: 2^56)", href: "slincs-aes-stop.html" },
+          { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round real-IV MMO-AES-128 collision wall (semi-free-start at r=7)", href: "slincs-aes-stop.html" }
+        ],
+        tm: [
+          { r: 5, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "5-round MMO-AES-128 collision", href: "slincs-aes-stop.html" },
+          { r: 6, y: 61,  ram: "32 MiB",  tm: 61,  status: "cr", name: "6-round MMO-AES-128 Rebound collision (2^56 * 32 MiB = 2^61)", href: "slincs-aes-stop.html" },
+          { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round real-IV collision wall", href: "slincs-aes-stop.html" }
+        ]
+      }
+    },
+    md4: {
+      full: 48,
+      unit: "steps",
+      xTicks: [1, 19, 34, 48],
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "D1..19: exact O(1) disjoint bridge4 (<10 us live)", href: "slincs-md4-attacks.html" },
+          { r: 19, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "D19: exact O(1) disjoint bridge4 at m=9", href: "slincs-md4-attacks.html" },
+          { r: 23, y: 32,  ram: "O(1)",   tm: 32,  status: "broken", name: "D20..23: 1-word overlap bridge4 (2^32 O(1) RAM)", href: "slincs-md4-attacks.html" },
+          { r: 27, y: 64,  ram: "O(1)",   tm: 64,  status: "broken", name: "D24..27: 2-word overlap bridge4 (2^64 O(1) RAM)", href: "slincs-md4-attacks.html" },
+          { r: 34, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "D28..34: 32-bit direct State-MITM (2^96)", href: "slincs-md4-attacks.html" },
+          { r: 48, y: 102, ram: "O(1)",   tm: 102, status: "broken", name: "FULL 48/48 MD4 BROKEN! Leurent (FSE 2008): 2^102 O(1) RAM (Guo et al.: 2^99.7)", href: "slincs-md4-attacks.html" }
+        ],
+        tm: [
+          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "D1..19: O(1) RAM", href: "slincs-md4-attacks.html" },
+          { r: 19, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "D19: O(1) RAM", href: "slincs-md4-attacks.html" },
+          { r: 23, y: 32,  ram: "O(1)", tm: 32,  status: "broken", name: "D20..23: 2^32 O(1) RAM", href: "slincs-md4-attacks.html" },
+          { r: 27, y: 64,  ram: "O(1)", tm: 64,  status: "broken", name: "D24..27: 2^64 O(1) RAM", href: "slincs-md4-attacks.html" },
+          { r: 31, y: 96,  ram: "O(1)", tm: 96,  status: "broken", name: "D28..31: 2^96 O(1) RAM", href: "slincs-md4-attacks.html" },
+          { r: 48, y: 102, ram: "O(1)", tm: 102, status: "broken", name: "FULL 48/48 MD4 BROKEN! Leurent (FSE 2008): 2^102 O(1) RAM", href: "slincs-md4-attacks.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 32, y: 0, ram: "<1 MiB", tm: 0, status: "cr", name: "32-step MD4 collision (instant)", href: "slincs-md4-attacks.html" },
+          { r: 48, y: 2, ram: "<1 MiB", tm: 2, status: "cr", name: "FULL 48-step MD4 collision (Wang et al. 2005: ~2^2 compressions, microseconds!)", href: "slincs-md4-attacks.html" }
+        ],
+        tm: [
+          { r: 32, y: 0, ram: "<1 MiB", tm: 0, status: "cr", name: "32-step MD4 collision", href: "slincs-md4-attacks.html" },
+          { r: 48, y: 2, ram: "<1 MiB", tm: 2, status: "cr", name: "FULL 48-step MD4 collision (~2^2)", href: "slincs-md4-attacks.html" }
+        ]
+      }
+    },
     sha256: {
       full: 64,
       unit: "steps",
@@ -325,14 +424,22 @@
     }
 
     const stopPt = slPts[slPts.length - 1];
-    svg.appendChild(el("text", {
-      x: xOf(stopPt.r), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#1e3a8a"
-    }, `STOP N=${stopPt.r}`));
+    if (stopPt.status === "stopped") {
+      svg.appendChild(el("text", {
+        x: xOf(stopPt.r), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#1e3a8a"
+      }, `STOP N=${stopPt.r}`));
+    }
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
       svg.appendChild(el("text", { x: xOf(3), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (111.9)"));
+      svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
+    } else if (key === "chacha") {
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (~104)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#0f766e" }, "PNB r=6 (77.4)"));
+    } else if (key === "aes") {
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(56) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (56)"));
       svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
     } else if (key === "sha256") {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
@@ -341,6 +448,9 @@
       svg.appendChild(el("text", { x: xOf(80) - 6, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 80/80 CR (63.1)"));
     } else if (key === "md5") {
       svg.appendChild(el("text", { x: xOf(64) - 6, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 64/64 CR (18)"));
+    } else if (key === "md4") {
+      svg.appendChild(el("text", { x: xOf(48) - 6, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#b91c1c" }, "FULL 48/48 SLINCS (102)"));
+      svg.appendChild(el("text", { x: xOf(48) - 6, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 48/48 CR (2)"));
     }
   }
 
@@ -358,6 +468,10 @@
       ["SHA-3", "Collision (CR)", "5 / 24", "20.8%", "46", "< 1 MiB", "46", "cr", "Qiao-Song-Liu-Guo (EUROCRYPT 2017)", "https://www.yukon.org/hashsmash"],
       ["SHA-3", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "HashSmash sha3-256-r6 (8fdd5183, 4cp_A4 + H_2=145.85b)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["SHA-3", "Collision (CR)", "7 / 24", "29.2%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (blincs-paper#123 companion audit)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["ChaCha", "SLINCS-short", "1–5 / 20", "25.0%", "0–49.0", "O(1)", "0–49.0", "broken", "C1–C5: QR inv + live PNB (N=4: 139.7σ, N=5: 62.6σ; folded stops N=3!)", "slincs-chacha-attacks.html"],
+      ["ChaCha", "SLINCS-short", "6 / 20", "30.0%", "77.4", "O(1)", "77.4", "broken", "C6: 3.5r multi-bit DL + PNB (Beierle-Leander-Todo CRYPTO 2020)", "slincs-chacha-attacks.html"],
+      ["ChaCha", "SLINCS-short", "7 / 20", "35.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=7 (PNB collapse; world record 2^207-2^221)", "slincs-chacha-stop.html"],
+      ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "Reduced-round ChaCha rebound collision baseline", "slincs-chacha-stop.html"],
       ["SHA-256", "SLINCS-short", "1–16 / 64", "25.0%", "0", "O(1)", "0", "broken", "S1–S16: unread W[15] & exact 8-step bridge (<20 us)", "slincs-sha256-attacks.html#s1-16"],
       ["SHA-256", "SLINCS-short", "17 / 64", "26.6%", "10", "O(1)", "10", "broken", "S17: bridge [2..9] + W[1]-s0(W[1])=K (13.5 ms live)", "slincs-sha256-attacks.html#s17"],
       ["SHA-256", "SLINCS-short", "18 / 64", "28.1%", "32", "O(1)", "32", "broken", "S18: bridge [3..10] + O(1) W[17] solver", "slincs-sha256-attacks.html#s18"],
@@ -377,11 +491,19 @@
       ["SHA-1", "SLINCS-short", "33 / 80", "41.3%", "118", "2^43 entries", "≥ 128", "broken", "H33: Fractional-Word Zero-Carry MITM (42b match)", "slincs-sha1-attacks.html#h21-33"],
       ["SHA-1", "SLINCS-short", "34 / 80", "42.5%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=34 (linear-schedule dimension wall)", "slincs-sha1-stop.html"],
       ["SHA-1", "Collision (CR)", "80 / 80", "100.0%", "63.1", "< 1 MiB", "63.1", "cr", "FULL SHA-1 broken (SHAttered 2017; Shambles 2020: 2^63.4)", "slincs-sha1-stop.html"],
+      ["MMO-AES-128", "SLINCS-short", "1–4 / 10", "40.0%", "0–12", "O(1)", "0–12", "broken", "E1–E4: 4r Square Integral -> 128/128 sk_seed live in 67 ms", "slincs-aes-attacks.html"],
+      ["MMO-AES-128", "SLINCS-short", "5 / 10", "50.0%", "40", "O(1)", "40", "broken", "E5: 5r Square Integral (4B K_5 + 1B InvMC(K_4), live verified)", "slincs-aes-attacks.html"],
+      ["MMO-AES-128", "SLINCS-short", "6 / 10", "60.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=6 (MDS branch-5 + 5-MC fixed-key MITM wall)", "slincs-aes-stop.html"],
+      ["MMO-AES-128", "Collision (CR)", "6 / 10", "60.0%", "56", "32 MiB", "61", "cr", "6r real-IV Rebound collision (Gilbert-Peyrin FSE 2010)", "slincs-aes-stop.html"],
       ["MD5", "SLINCS-short", "1–22 / 64", "34.4%", "0", "O(1)", "0", "broken", "M1–M22: exact O(1) disjoint bridge4 (<10 us live)", "slincs-md5-attacks.html#m1-22"],
       ["MD5", "SLINCS-short", "23–30 / 64", "46.9%", "32–64", "O(1)–2^64", "32–96", "broken", "M23–M30: 1/2-word bridge4 & 128-bit State-MITM", "slincs-md5-attacks.html#m23-30"],
       ["MD5", "SLINCS-short", "31–43 / 64", "67.2%", "96", "32 GiB", "111", "broken", "M31–M43: direct Q_15 State-MITM (W_R=[6], W_B=[15])", "slincs-md5-attacks.html#m31-43"],
       ["MD5", "SLINCS-short", "44 / 64", "68.8%", "≥ 128*", "—", "≥ 128*", "stopped", "Why I stopped at N=44 (-short 1-block; *2-block 64/64 falls at 2^123.4)", "slincs-md5-stop.html"],
-      ["MD5", "Collision (CR)", "64 / 64", "100.0%", "18", "< 1 MiB", "18", "cr", "FULL MD5 broken in milliseconds (Wang-Yu / Xie-Feng / Stevens)", "slincs-md5-stop.html"]
+      ["MD5", "Collision (CR)", "64 / 64", "100.0%", "18", "< 1 MiB", "18", "cr", "FULL MD5 broken in milliseconds (Wang-Yu / Xie-Feng / Stevens)", "slincs-md5-stop.html"],
+      ["MD4", "SLINCS-short", "1–19 / 48", "39.6%", "0", "O(1)", "0", "broken", "D1–D19: exact O(1) disjoint bridge4 (<10 us live)", "slincs-md4-attacks.html"],
+      ["MD4", "SLINCS-short", "20–34 / 48", "70.8%", "32–96", "O(1)–32 GiB", "32–111", "broken", "D20–D34: overlap bridge4 & direct State-MITM", "slincs-md4-attacks.html"],
+      ["MD4", "SLINCS-short", "48 / 48", "100.0%", "102", "O(1)", "102", "broken", "FULL 48/48 MD4 BROKEN! Leurent FSE 2008 (Guo et al.: 2^99.7) — NO STOP!", "slincs-md4-attacks.html"],
+      ["MD4", "Collision (CR)", "48 / 48", "100.0%", "2", "< 1 MiB", "2", "cr", "FULL MD4 broken in microseconds (Wang et al. 2005)", "slincs-md4-attacks.html"]
     ];
     const tb = document.querySelector("#ledger-table tbody");
     for (const r of rows) {
@@ -412,9 +534,12 @@
       mode === "time" ? "SLINCS stop 34/80 · CR 80/80" : "SLINCS stop 22/80 (T×M′) · CR 80/80";
     renderChart("svg-blake3", "blake3", mode);
     renderChart("svg-sha3", "sha3", mode);
+    renderChart("svg-chacha", "chacha", mode);
     renderChart("svg-sha256", "sha256", mode);
     renderChart("svg-sha1", "sha1", mode);
+    renderChart("svg-aes", "aes", mode);
     renderChart("svg-md5", "md5", mode);
+    renderChart("svg-md4", "md4", mode);
   }
 
   document.getElementById("btn-time").addEventListener("click", () => updateAll("time"));
