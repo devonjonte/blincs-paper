@@ -117,15 +117,15 @@
       slincs: {
         time: [
           { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "broken", name: "C1: O(1) independent column-round inversion", href: "slincs-chacha-attacks.html" },
-          { r: 2, y: 36,   ram: "<16 KiB", tm: 36,   status: "broken", name: "C2 (Forward R1-PNB): 2-round 32 B folded key recovery (~2^36, <16 KiB RAM; previously 2^65/2^64 RAM)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 47.4, ram: "16 MiB",  tm: 51.4, status: "broken", name: "C3 (NEW Overnight Breakthrough!): Forward R1-Column PNB (m_PNB=32, dt[c][14]->y[(c+2)&3][1], 20/20 live -> 2^47.4, 16 MiB RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/test_chacha_r3_fwd_pnb.cpp" },
-          { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (32 B folded ChaCha: max_z=2.45σ noise at N=2^24 even with exact R1 peeling)", href: "slincs-chacha-stop.html" }
+          { r: 2, y: 34,   ram: "<16 KiB", tm: 34,   status: "broken", name: "C2 (Forward R1-PNB): 2-round 32 B folded key recovery (~2^34, <16 KiB RAM; previously 2^65/2^64 RAM)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 36,   ram: "6 MiB",   tm: 39,   status: "broken", name: "C3 (WAVE-9 SLASH 2^47.4 -> ~2^36!!): Exact R0 da1[11] 14-bit blind key recovery (RANK #1/16,384 in 2.2s, 6 MiB RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_chacha3_exact_da11_break.cpp" },
+          { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (Even-Round Diagonal-Fold Barrier: diag0_only UNSAT, coupled W_min=4 12-bit mask noise <=4.62σ!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_sat_fold_dl_chacha4_b3r2.py" }
         ],
         tm: [
           { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "broken", name: "C1: O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 2, y: 36,   ram: "<16 KiB", tm: 36,   status: "broken", name: "C2 (Forward R1-PNB): ~2^36 in <16 KiB RAM (T*M'=2^36)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 51.4, ram: "16 MiB",  tm: 51.4, status: "broken", name: "C3 (Forward R1-Column PNB): 2^47.4 * 16 MiB = 2^51.4 T*M' (20/20 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/test_chacha_r3_fwd_pnb.cpp" },
-          { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (normative 32 B folded ChaCha)", href: "slincs-chacha-stop.html" }
+          { r: 2, y: 34,   ram: "<16 KiB", tm: 34,   status: "broken", name: "C2 (Forward R1-PNB): ~2^34 in <16 KiB RAM (T*M'=2^34)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 39,   ram: "6 MiB",   tm: 39,   status: "broken", name: "C3 (WAVE-9 SLASH): ~2^36 * 6 MiB = ~2^39 T*M' (RANK #1/16,384 blind live!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_chacha3_exact_da11_break.cpp" },
+          { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (Even-Round Diagonal-Fold Barrier!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_sat_fold_dl_chacha4_b3r2.py" }
         ]
       },
       cr: {
