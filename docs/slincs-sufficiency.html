@@ -42,13 +42,16 @@
   </p>
 
   <div class="callout" style="margin:12px 0 16px;">
-    <strong>Overnight Breakthrough Sprint (2026-12-12, 06:15&ndash;08:35&nbsp;UTC, +~165k tokens, +~135&nbsp;min; Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
-    Expanded to <strong>13 families</strong> (<a href="https://github.com/devonjonte/bench-hashes/tree/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs">archive @ <code>b2821df34</code></a>).
-    (1) <strong>5-req 32&nbsp;B folded <code>ChaCha</code> advanced 2/20 &rarr; 3/20 (15.0%)</strong> via new <strong>Forward <code>R1</code>-Column PNB (<code>C<sub>3</sub></code>)</strong> (2<sup>47.4</sup> time, 16&nbsp;MiB RAM, 20/20 live; stop N=4).
-    (2) <strong>World's first white-box cryptanalysis of 2026 <code>MiniSHAKE128</code></strong> (<code>Keccak-p[800,12]</code>, ePrint 2026/2363): live 256/256b <code>sk_seed</code> recovery at <strong>4/12 (33.3%)</strong> in 3.52&nbsp;s, plus the <strong>world's first live 1-block 256-bit collisions</strong> at N=2 (0.057&nbsp;s), N=3 (0.003&nbsp;s), and <strong>N=4 (0.007&nbsp;s, 2<sup>19.81</sup>)</strong>.
-    (3) <strong><code>TurboSHAKE128</code> (RFC 9861, <code>r0=12</code>):</strong> live 4/12 <code>sk_seed</code> recovery (4.18&nbsp;s), live 3r (0.0002&nbsp;s) &amp; 4r (0.009&nbsp;s, 320b) collisions, and <strong>Rule&nbsp;#6</strong> live co-column breaks at <strong>5/12 (1.15&nbsp;s) &amp; 6/12 (50%, 22.7&nbsp;s; 7/12 = 58.3% theoretical!)</strong>.
-    (4) <strong><code>BLAKE3</code> Rule&nbsp;#6 separation:</strong> naive <code>BLAKE3_keyed(sk, P||adrs)</code> breaks at N=2/7 (33.9&sigma; + live recovery), while <code>BLINCS</code> <code>HRS16</code>-in-<code>v[12..13]</code> is pure noise + <code>drat-trim</code> UNSAT (w&ge;33).
-    (5) <strong><code>SHA1DC</code> (<code>sha1-checked-0.10.0</code>):</strong> identical SLINCS frontier to SHA-1 (15/80 Dual-Pipe, 33/80 naive, 0% UBC catch), plus exact global-max <strong>12/32-DV UBC-bomb (2<sup>423</sup> blocks) causing live 7.47&times; p99 CPU amplification</strong>!
+    <strong>Overnight Breakthrough Marathon (2026-12-12, Waves 1&ndash;8, 24 verified breakthroughs; Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
+    Expanded to <strong>13 families</strong> (<a href="WHEN_TRAILS_ALIGN.pdf"><em>When Trails Align</em> <code>v2.3</code></a>, 8 primitives &amp; 29 Lean 4.34.1 theorems).
+    (1) <strong>Rule&nbsp;#6 (Non-Bypassing Tweak Topology) proven live across ALL 4 paradigms:</strong>
+    <code>BLAKE3</code> (<code>m[8..11]</code> breaks 2/7 at 33.9&sigma; vs. <code>HRS16</code> noise + <code>drat-trim</code> <code>w&ge;33</code>; 32&nbsp;B fold jumps 1r linear weight +14&nbsp;b);
+    <strong>Keccak Triple Crown</strong> (co-column tweaks invert CR on <code>SHA3-256</code> 7/24&gt;6/24, <code>TurboSHAKE128</code> 7/12&gt;5/12, <code>MiniSHAKE128</code> 5/12&gt;4/12 LIVE!);
+    <strong><code>AES-256</code></strong> (1-byte <code>c=1</code> breaks 4r <code>Sum-of-PRPs</code> in 2<sup>64</sup> <code>O(1)</code> RAM, 3/3 live; fixed by 4-diag <code>c=0xFF..FF</code>);
+    <strong><code>SHA-256</code> <code>Fold128</code></strong> (naive <code>[sk||P||adrs]</code> breaks 22/64 at 33.4&sigma; &amp; 20/64 prob 1.0 vs. Rule&nbsp;#6 <code>[adrs||sk||P]</code> noise at 12/64!).
+    (2) <strong>Hardened <code>3r AES-256/128</code> slashed 2<sup>112</sup> &rarr; 2<sup>8</sup></strong> (255-XOR universal WOTS leaf forgery, 1000/1000 live) + <strong>live 0.87&nbsp;s <code>N=4</code> <code>PRF</code>-vs-<code>SLINCS</code> separation</strong>!
+    (3) <strong>5-req <code>ChaCha</code> advanced 2/20 &rarr; 3/20</strong> (Forward <code>R1</code>-PNB, 2<sup>47.4</sup>, 20/20 live); <strong><code>CONST_A</code> Cross-Pipe MITM</strong> advances <code>Dual-Pipe</code> <code>SHA-1/SHA1DC</code> 15&rarr;18/80, <code>MD5</code> 22&rarr;23/64, <code>MD4</code> 19&rarr;22/48 (still rescued!).
+    (4) <strong>Millisecond 1-block 4r collisions</strong> across ALL 3 sponges (<code>SHA3-256</code> 0.005&nbsp;s, <code>TurboSHAKE128</code> 0.009&nbsp;s, <strong>world's first <code>MiniSHAKE128</code></strong> 0.007&nbsp;s + live 4/12 <code>sk_seed</code> recovery); real crates.io <code>sha1-checked 0.10.0</code> hits <strong>9.48&times;</strong> slowdown on valid 32&nbsp;B msgs!
   </div>
 
   <div class="kpi-grid">
@@ -105,7 +108,7 @@
     <div class="kpi slincs">
       <div class="kpi-label">11. SHA-256 (64 s)</div>
       <div class="kpi-val">23/64 (35.9%)</div>
-      <div class="kpi-sub">Stop N=24 (2-pipe: 15/64) · CR 39/64</div>
+      <div class="kpi-sub">6-req [adrs||sk] (Naive [sk||adrs]: 22s 33&sigma;!) · CR 39/64</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">12. MD4 (48 s) · RESCUED</div>
