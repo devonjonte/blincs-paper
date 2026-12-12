@@ -73,19 +73,19 @@
       <div class="kpi-sub">5-req 256b (Naive 128b: 5/12) · CR 4/12</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">5. SHA-1 / SHA1DC (80 s)</div>
-      <div class="kpi-val">15/80 (18.8%)</div>
-      <div class="kpi-sub">Dual-Pipe (Naive: 33/80; SHA1DC 7.47&times; p99)</div>
+      <div class="kpi-label">5. AES-256 (14 r)</div>
+      <div class="kpi-val">3/14 (21.4%)</div>
+      <div class="kpi-sub">6-req 4-diag Sum-PRP (c=1: 4/14 in 2<sup>64</sup>!)</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">6. AES-256 (14 r)</div>
-      <div class="kpi-val">3/14 (21.4%)</div>
-      <div class="kpi-sub">5-req Sum-PRP (Naive MMO: 6/14) · CR 6/14</div>
+      <div class="kpi-label">6. SHA-1 / SHA1DC (80 s)</div>
+      <div class="kpi-val">18/80 (22.5%)</div>
+      <div class="kpi-sub">Dual-Pipe (+3s! Naive: 33/80; 7.47&times; p99)</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">7. AES-128 (10 r)</div>
       <div class="kpi-val">3/10 (30.0%)</div>
-      <div class="kpi-sub">5-req DualKey (Naive MMO: 6/10) · CR 6/10</div>
+      <div class="kpi-sub">6-req DualKey (Naive MMO: 6/10) · CR 6/10</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">8. TurboSHAKE128 (12 r)</div>
@@ -95,12 +95,12 @@
     <div class="kpi slincs">
       <div class="kpi-label">9. MiniSHAKE128 (12 r)</div>
       <div class="kpi-val">4/12 (33.3%)</div>
-      <div class="kpi-sub">LIVE 4r key rec &amp; 4r CR (0.007s!)</div>
+      <div class="kpi-sub">6-req (Co-col: 5/12 LIVE!) · CR 4/12 LIVE</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">10. MD5 (64 s)</div>
-      <div class="kpi-val">22/64 (34.4%)</div>
-      <div class="kpi-sub">5-req Dual-Pipe (Naive: 46/64) · CR 64/64</div>
+      <div class="kpi-val">23/64 (35.9%)</div>
+      <div class="kpi-sub">Dual-Pipe (+1s! Naive: 46/64) · CR 64/64</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">11. SHA-256 (64 s)</div>
@@ -109,8 +109,8 @@
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">12. MD4 (48 s) · RESCUED</div>
-      <div class="kpi-val">19/48 (39.6%)</div>
-      <div class="kpi-sub">5-req Dual-Pipe (Naive: 48/48!) · CR 48/48</div>
+      <div class="kpi-val">22/48 (45.8%)</div>
+      <div class="kpi-sub">Dual-Pipe (+3s! Naive: 48/48!) · CR 48/48</div>
     </div>
   </div>
 
@@ -223,7 +223,7 @@
       </div>
       <svg id="svg-sha1" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-1 naive vs 5-requirement Dual-Pipe SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="#compliant-modes">5-req Dual-Pipe (15/80, stop N=16)</a> ·
+        <a href="#compliant-modes">6-req Dual-Pipe (18/80, stop N=19)</a> ·
         <a href="slincs-sha1-attacks.html">Naive SHA-1 (33/80)</a> ·
         <a href="slincs-sha1-stop.html">Why I stopped at N=34</a>
       </p>
@@ -232,7 +232,7 @@
     <section class="chart-card" aria-labelledby="ch-s1dc-title">
       <div class="chart-head">
         <h2 id="ch-s1dc-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA1DC (80 steps, sha1-checked)</h2>
-        <span class="chart-meta">5-req stop 16/80 · Naive 34/80 · 7.47&times; p99 bomb</span>
+        <span class="chart-meta">6-req stop 19/80 (+3s!) · Naive 34/80 · 7.47&times; p99</span>
       </div>
       <svg id="svg-sha1dc" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA1DC sha1-checked-0.10.0 SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
@@ -269,11 +269,11 @@
     <section class="chart-card" aria-labelledby="ch-md5-title">
       <div class="chart-head">
         <h2 id="ch-md5-title" class="chart-title" style="border:0;margin:0;padding:0;">MD5 (64 steps)</h2>
-        <span class="chart-meta">5-req stop 23/64 · Naive 47/64* · CR 64/64</span>
+        <span class="chart-meta">6-req stop 24/64 (+1s!) · Naive 47/64* · CR 64/64</span>
       </div>
       <svg id="svg-md5" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD5 naive vs 5-requirement Dual-Pipe SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="#compliant-modes">5-req Dual-Pipe (22/64, stop N=23)</a> ·
+        <a href="#compliant-modes">6-req Dual-Pipe (23/64, stop N=24)</a> ·
         <a href="slincs-md5-attacks.html">Naive MD5 (46/64)</a> ·
         <a href="slincs-md5-stop.html">Why I stopped at N=47*</a>
       </p>
@@ -282,11 +282,11 @@
     <section class="chart-card" aria-labelledby="ch-md4-title">
       <div class="chart-head">
         <h2 id="ch-md4-title" class="chart-title" style="border:0;margin:0;padding:0;">MD4 (48 steps)</h2>
-        <span class="chart-meta" style="color:#0f766e;font-weight:700;">5-req stop 20/48 · Naive 48/48 · CR 48/48</span>
+        <span class="chart-meta" style="color:#0f766e;font-weight:700;">6-req stop 23/48 (+3s!) · Naive 48/48 · CR 48/48</span>
       </div>
       <svg id="svg-md4" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD4 naive full break vs 5-requirement Dual-Pipe rescue vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="#compliant-modes">5-req Dual-Pipe RESCUES MD4 (19/48, stop N=20!)</a> ·
+        <a href="#compliant-modes">6-req Dual-Pipe RESCUES MD4 (22/48, stop N=23!)</a> ·
         <a href="slincs-md4-attacks.html">Naive MD4 (48/48 FULL BREAK, 2<sup>102</sup>)</a>
       </p>
     </section>
@@ -369,15 +369,16 @@
       <li><strong>Injective per-target domain &amp; address tweaks (<code>HRS16</code>):</strong> Every domain, layer, tree, leaf, chain, and step must map injectively into the tweak under per-user key <code>P</code>, preventing multi-target preimage sharing across the ~10<sup>9</sup> exposed tree nodes.</li>
       <li><strong>Non-bypassing tweak-injection topology (NEW Rule&nbsp;#6, overnight proof!):</strong> Public tweak bits (<code>adrs</code>) must enter the permutation from step&nbsp;0 with <em>zero</em> low-degree diffusion-bypass kernel:
         (a) in ARX compression functions with message permutations (<code>BLAKE3</code>), inject <code>HRS16</code> into the initial state (<code>v[12..13]</code>, <code>m=0</code>) rather than <code>m[8..11]</code> — avoiding a 1-round bypass (<code>BLAKE3_keyed(sk, P||adrs)</code> breaks at <strong>2/7</strong> with 33.9&sigma; + live recovery, while <code>BLINCS</code> <code>HRS16</code> is <code>drat-trim</code> UNSAT <code>w&ge;33</code>);
-        (b) in Keccak/SHAKE sponges (<code>SHA-3</code>, <code>TurboSHAKE128</code>, <code>MiniSHAKE128</code>), never place public tweak lanes in the same &theta;-column (<code>CP</code>-kernel) — avoiding live <strong>5/12</strong> (1.15&nbsp;s), <strong>6/12</strong> (50%, 22.7&nbsp;s), and theoretical <strong>7/12</strong> (58.3%) conditional-cube breaks!</li>
+        (b) in Keccak/SHAKE sponges (<code>SHA-3</code>, <code>TurboSHAKE128</code>, <code>MiniSHAKE128</code>), never place public tweak lanes in the same &theta;-column (<code>CP</code>-kernel) — avoiding live <strong>5/12</strong> (1.15&nbsp;s) &amp; <strong>6/12</strong> (50%, 22.7&nbsp;s) on <code>TurboSHAKE128</code> and live <strong>5/12</strong> (41.7% &gt; 4/12 CR!, 0.50&nbsp;s) on <code>MiniSHAKE128</code>;
+        (c) in <code>Sum-of-PRPs</code> block-cipher modes (<code>E<sub>K</sub>(X) &oplus; E<sub>K</sub>(X&oplus;c)</code>), the domain offset <code>c</code> must activate <em>all</em> diffusion columns in round&nbsp;1 (e.g., 4-diagonal <code>c=0xFF..FF</code> or <code>DualKey-XOR</code>) — avoiding our new Wave-4 <strong>2<sup>64</sup> time, O(1) RAM Linear-Difference Collapse</strong> breaking standard 1-byte <code>c=1</code> 4-round <code>Sum-of-PRPs-AES-256</code> (3/3 live 0.53&nbsp;s full 2<sup>34</sup> sweeps)!</li>
     </ol>
   </div>
 
   <h2 id="compliant-modes">Putting All Thirteen Primitives Into 6-Requirement Hardened Modes</h2>
   <p class="dek" style="margin-bottom:12px;">
-    Wrapping every primitive into its 6-requirement compliant mode compresses <strong>all thirteen families into a 14%&ndash;40% band</strong>
-    with <strong>zero CR inversions</strong> — rescuing full <code>MD4</code> (48/48 &rarr; 19/48), protecting <code>TurboSHAKE128</code> from 7/12 co-column cubes (7/12 &rarr; 4/12),
-    and keeping <code>BLAKE3</code> at 1/7 via <code>HRS16</code>-in-<code>v[12..13]</code>, while full-round CR of <code>Dual-Pipe MD4/MD5/SHA-1</code> remains broken by Joux multicollisions.
+    Wrapping every primitive into its 6-requirement compliant mode compresses <strong>all thirteen families into a 14%&ndash;46% band</strong>
+    with <strong>zero CR inversions</strong> — rescuing full <code>MD4</code> (48/48 &rarr; 22/48), protecting <code>TurboSHAKE128</code> (7/12 &rarr; 4/12) &amp; <code>MiniSHAKE128</code> (5/12 &rarr; 4/12),
+    closing our Wave-4 2<sup>64</sup> <code>c=1</code> 4-round <code>Sum-of-PRPs</code> break via 4-diagonal <code>c</code> (3/14), and keeping <code>BLAKE3</code> at 1/7 via <code>HRS16</code>-in-<code>v[12..13]</code>, while full-round CR of <code>Dual-Pipe MD4/MD5/SHA-1</code> remains broken by Joux multicollisions.
   </p>
 
   <div class="overview-card">
@@ -403,15 +404,15 @@
       <tr><td><strong>ChaCha (20 r)</strong></td><td><code>Fold32-ChaCha</code> (6/6)</td><td class="num">6/20 (30.0%)</td><td class="num"><strong>3/20 (15.0%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>NEW Forward R1-PNB advances folded ChaCha 2&rarr;3/20 (2<sup>47.4</sup>, 16&nbsp;MiB); stop N=4</td></tr>
       <tr><td><strong>SHA-3 (24 r)</strong></td><td><code>SHA3-256</code> non-co-col (6/6)</td><td class="num">4/24 (16.7%)</td><td class="num"><strong>4/24 (16.7%)</strong></td><td class="num">&mdash;</td><td>Already compliant (stop N=5)</td></tr>
       <tr><td><strong>Ascon-Hash256 (12 r)</strong></td><td><code>Ascon-Hash256</code> (6/6)</td><td class="num">5/12 (41.7%)</td><td class="num"><strong>2/12 (16.7%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>256b <code>sk_seed</code> kills 128b cube bootstrap (stop N=3)</td></tr>
-      <tr><td><strong>SHA-1 (80 s)</strong></td><td><code>Dual-Pipe SHA-1</code> (256b &rarr; <code>A&oplus;B</code> / <code>trunc128(A)||trunc128(B)</code>)</td><td class="num">33/80 (41.3%)</td><td class="num"><strong>15/80 (18.8%)</strong></td><td class="num"><strong>&minus;18 s</strong></td><td>Hiding <code>E<sub>N</sub></code> kills <code>H<sub>16..33</sub></code> (asym 160||96: 17/80); CR still 80/80 via Joux 2<sup>80</sup></td></tr>
-      <tr><td><strong>SHA1DC (80 s)</strong></td><td><code>Dual-Pipe SHA1DC</code> (<code>sha1-checked-0.10.0</code>)</td><td class="num">33/80 (41.3%)</td><td class="num"><strong>15/80 (18.8%)</strong></td><td class="num"><strong>&minus;18 s</strong></td><td>Identical SLINCS frontier (0% UBC catch), <strong>plus 12/32-DV UBC-bomb 7.47&times; p99 DoS!</strong></td></tr>
-      <tr><td><strong>AES-256 (14 r)</strong></td><td><code>Sum-of-PRPs-AES-256</code> (<code>E<sub>K</sub>(X) &oplus; E<sub>K</sub>(X&oplus;c)</code>)</td><td class="num">6/14 (42.9%)</td><td class="num"><strong>3/14 (21.4%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Kills N=4,5 Square &amp; N=6 <code>A256<sub>6</sub></code>; 25/25 live N=3 (2<sup>112</sup>); 2-call 256b <code>D_msg</code>: 2/14</td></tr>
-      <tr><td><strong>AES-128 (10 r)</strong></td><td><code>DualKey-XOR-AES-128</code> (<code>E<sub>K<sub>A</sub></sub>(X) &oplus; E<sub>K<sub>B</sub></sub>(X)</code>)</td><td class="num">6/10 (60.0%)</td><td class="num"><strong>3/10 (30.0%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Same! Kills N=4,5 Square &amp; N=6 <code>E<sub>6</sub></code>; 25/25 live N=3 (2<sup>112</sup>); 2-call 256b <code>D_msg</code>: 2/10</td></tr>
+      <tr><td><strong>AES-256 (14 r)</strong></td><td><code>Sum-of-PRPs-AES-256</code> (4-diag <code>c</code> / <code>DualKey-XOR</code>)</td><td class="num">6/14 (42.9%)</td><td class="num"><strong>3/14 (21.4%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Rule 6 kills our new 2<sup>64</sup> O(1)-RAM break on 1-byte <code>c=1</code> 4r Sum-of-PRPs (3/3 live 0.53&nbsp;s)!</td></tr>
+      <tr><td><strong>SHA-1 (80 s)</strong></td><td><code>Dual-Pipe SHA-1</code> (256b &rarr; <code>A&oplus;B</code> / <code>trunc128(A)||trunc128(B)</code>)</td><td class="num">33/80 (41.3%)</td><td class="num"><strong>18/80 (22.5%)</strong></td><td class="num"><strong>&minus;15 s</strong></td><td>Wave-4 <code>CONST_A</code> Double-Bridge advances 15&rarr;18/80 (2<sup>81</sup>..2<sup>113</sup>, 100/100 live; stop N=19); CR 80/80</td></tr>
+      <tr><td><strong>SHA1DC (80 s)</strong></td><td><code>Dual-Pipe SHA1DC</code> (<code>sha1-checked-0.10.0</code>)</td><td class="num">33/80 (41.3%)</td><td class="num"><strong>18/80 (22.5%)</strong></td><td class="num"><strong>&minus;15 s</strong></td><td>Same 18/80 frontier (0% UBC catch), <strong>plus 12/32-DV UBC-bomb 7.47&times; p99 DoS!</strong></td></tr>
+      <tr><td><strong>AES-128 (10 r)</strong></td><td><code>DualKey-XOR-AES-128</code> (<code>E<sub>K<sub>A</sub></sub>(X) &oplus; E<sub>K<sub>B</sub></sub>(X)</code>)</td><td class="num">6/10 (60.0%)</td><td class="num"><strong>3/10 (30.0%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Kills N=4,5 Square &amp; N=6 <code>E<sub>6</sub></code>; 25/25 live N=3 (2<sup>112</sup>); immune to <code>c=1</code> R1 collapse</td></tr>
       <tr><td><strong>TurboSHAKE128 (12 r)</strong></td><td><code>TurboSHAKE128</code> non-co-col <code>adrs</code> (Rule 6)</td><td class="num">7/12 (58.3%)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Rule 6 kills live 5/12 &amp; 6/12 (50%!) &amp; 7/12 co-col cubes; live 4/12 key rec (4.18&nbsp;s) &amp; 4r CR (0.009&nbsp;s)</td></tr>
-      <tr><td><strong>MiniSHAKE128 (12 r)</strong></td><td><code>MiniSHAKE128</code> (<code>Keccak-p[800,12]</code>, 2026)</td><td class="num">4/12 (33.3%)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td class="num">&mdash;</td><td>World's 1st live 4/12 key rec (3.52&nbsp;s) &amp; live 2r/3r/4r CR (0.007&nbsp;s, 2<sup>19.81</sup>); stop N=5</td></tr>
-      <tr><td><strong>MD5 (64 s)</strong></td><td><code>Dual-Pipe MD5</code> (256b <code>K<sub>A</sub>, K<sub>B</sub></code>; <code>A&oplus;B</code> / <code>A||B</code>)</td><td class="num">46/64 (71.9%)</td><td class="num"><strong>22/64 (34.4%)</strong></td><td class="num"><strong>&minus;24 s</strong></td><td>100/100 live Cross-Pipe R1-Abs + <code>bridge4</code> (2<sup>96</sup>, 32&nbsp;GiB); kills 2-blk 64/64 too! CR still 64/64 (Joux 2<sup>64</sup>)</td></tr>
-      <tr><td><strong>SHA-256 (64 s)</strong></td><td><code>Fold128-SHA-256</code> (Req&nbsp;2 on <code>0x4/0x8</code> only)</td><td class="num">23/64 (35.9%)</td><td class="num"><strong>23/64 (35.9%)</strong></td><td class="num">0 s*</td><td>Minimal Req&nbsp;2 leaves <code>D_msg</code> at 23/64 (*2-pipe <code>D_msg</code> cuts to 15/64)</td></tr>
-      <tr style="background:#ecfdf5;"><td><strong>MD4 (48 s)</strong></td><td><code>Dual-Pipe MD4</code> (256b <code>K<sub>A</sub>, K<sub>B</sub></code>; <code>A&oplus;B</code> / <code>A||B</code>)</td><td class="num" style="color:#b91c1c;font-weight:700;">48/48 (100% FAILS)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>19/48 (39.6%)</strong></td><td class="num"><strong>&minus;29 s</strong></td><td><strong>RESCUES FULL MD4!</strong> 100/100 live Cross-Pipe N=19 (2<sup>96</sup>, 32&nbsp;GiB), kills Leurent 48/48; CR still 48/48 (Joux 2<sup>64</sup>)</td></tr>
+      <tr><td><strong>MiniSHAKE128 (12 r)</strong></td><td><code>MiniSHAKE128</code> non-co-col <code>adrs</code> (Rule 6, 2026)</td><td class="num">5/12 (41.7%)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td class="num"><strong>&minus;1 r</strong></td><td>Rule 6 kills LIVE 5/12 (0.50&nbsp;s, 2<sup>36</sup> &gt; 4/12 CR!); world's 1st live 4/12 key rec &amp; 2r/3r/4r CR (0.007&nbsp;s)</td></tr>
+      <tr><td><strong>MD5 (64 s)</strong></td><td><code>Dual-Pipe MD5</code> (256b <code>K<sub>A</sub>, K<sub>B</sub></code>; <code>A&oplus;B</code> / <code>A||B</code>)</td><td class="num">46/64 (71.9%)</td><td class="num"><strong>23/64 (35.9%)</strong></td><td class="num"><strong>&minus;23 s</strong></td><td>Wave-4 <code>CONST_A</code> Double-Bridge advances 22&rarr;23/64 (2<sup>97</sup>, 100/100 live; stop N=24); CR still 64/64</td></tr>
+      <tr><td><strong>SHA-256 (64 s)</strong></td><td><code>Fold128-SHA-256</code> (Req&nbsp;2 on <code>0x4/0x8</code> only)</td><td class="num">23/64 (35.9%)</td><td class="num"><strong>23/64 (35.9%)</strong></td><td class="num">0 s*</td><td>Minimal Req&nbsp;2 leaves <code>D_msg</code> at 23/64 (*2-pipe <code>D_msg</code> stays at 15/64)</td></tr>
+      <tr style="background:#ecfdf5;"><td><strong>MD4 (48 s)</strong></td><td><code>Dual-Pipe MD4</code> (256b <code>K<sub>A</sub>, K<sub>B</sub></code>; <code>A&oplus;B</code> / <code>A||B</code>)</td><td class="num" style="color:#b91c1c;font-weight:700;">48/48 (100% FAILS)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>22/48 (45.8%)</strong></td><td class="num"><strong>&minus;26 s</strong></td><td><strong>RESCUES FULL MD4!</strong> Wave-4 <code>CONST_A</code> Double-Bridge advances 19&rarr;22/48 (2<sup>97</sup>, 100/100 live; stop N=23); CR 48/48</td></tr>
     </tbody>
   </table>
 

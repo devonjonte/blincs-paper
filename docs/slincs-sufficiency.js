@@ -325,7 +325,20 @@
     minishake: {
       full: 12,
       unit: "rounds",
-      xTicks: [1, 2, 3, 4, 5, 8, 12],
+      xTicks: [1, 2, 3, 4, 5, 6, 8, 12],
+      naive: {
+        time: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column MiniSHAKE128 (violates Rule 6): N=1..4", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
+          { r: 4, y: 20, ram: "<1 MiB", tm: 20, status: "naive", name: "Co-column MiniSHAKE128: N=4", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
+          { r: 5, y: 36, ram: "<1 MiB", tm: 36, status: "naive", name: "WORLD'S FIRST LIVE 5/12 (41.7%!) MiniSHAKE128 co-col key recovery (10/10 vs 0/20 in 0.50s, d=16 + 20 eqs => 2^36!!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
+          { r: 6, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column MiniSHAKE128 stops at N=6 (w=32 max-dim 31 < 32 barrier!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/live_minishake_r6_break.cpp" }
+        ],
+        tm: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column MiniSHAKE128: N=1", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
+          { r: 5, y: 36, ram: "<1 MiB", tm: 36, status: "naive", name: "LIVE 5/12 MiniSHAKE128 co-col key recovery (2^36 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
+          { r: 6, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column MiniSHAKE128 stops at N=6", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/live_minishake_r6_break.cpp" }
+        ]
+      },
       slincs: {
         time: [
           { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "broken", name: "MiniSHAKE128 (Keccak-p[800,12], r0=10): N=1 direct inversion", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
@@ -376,14 +389,18 @@
       },
       slincs: {
         time: [
-          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=1..15 O(1) unread W[15] (+12-DV UBC-bomb 7.47x p99 caveat!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
-          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=15 O(1) unread W[15]", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
-          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA1DC STOPS at N=16/80 (18.8%)", href: "#compliant-modes" }
+          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,     status: "broken", name: "6-req Dual-Pipe SHA1DC: N=1..15 O(1) unread W[15] (+12-DV UBC-bomb 7.47x p99 caveat!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
+          { r: 15, y: 0,   ram: "O(1)",      tm: 0,     status: "broken", name: "6-req Dual-Pipe SHA1DC: N=15 O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs" },
+          { r: 16, y: 81,  ram: "2^80 tbl",  tm: 112.5, status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=16/80 (2^81; 2^112.5 in 1 MiB vOW, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 17, y: 97,  ram: "2^96 tbl",  tm: 128,   status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=17/80 (2^97, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 18, y: 113, ram: "2^112 tbl", tm: 128,   status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=18/80 (22.5%, 2^113, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 19, y: 128, ram: "N/A",       tm: 128,   status: "stopped", name: "Dual-Pipe SHA1DC STOPS at N=19/80 (exact sqrt(2^256)=2^128 wall!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" }
         ],
         tm: [
-          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=1..15 O(1)", href: "#compliant-modes" },
-          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA1DC: N=15 O(1)", href: "#compliant-modes" },
-          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA1DC STOPS at N=16/80", href: "#compliant-modes" }
+          { r: 1,  y: 0,     ram: "O(1)",  tm: 0,     status: "broken", name: "Dual-Pipe SHA1DC: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,     ram: "O(1)",  tm: 0,     status: "broken", name: "Dual-Pipe SHA1DC: N=15 O(1)", href: "#compliant-modes" },
+          { r: 16, y: 112.5, ram: "1 MiB", tm: 112.5, status: "broken", name: "Dual-Pipe SHA1DC N=16 + 1 MiB vOW (2^112.5 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 17, y: 128,   ram: "N/A",   tm: 128,   status: "stopped", name: "Dual-Pipe SHA1DC STOPS at N=17/80 under T*M'", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -423,18 +440,18 @@
       },
       slincs: {
         time: [
-          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4 (256b key): N=1..15 O(1) unread M[15]", href: "#compliant-modes" },
-          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4: N=15 O(1) unread M[15]", href: "#compliant-modes" },
-          { r: 16, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=16..19 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
-          { r: 19, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=19 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
-          { r: 20, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD4 RESCUES MD4 — STOPS at N=20/48 (kills Leurent 48/48!)", href: "#compliant-modes" }
+          { r: 1,  y: 0,   ram: "O(1)",     tm: 0,   status: "broken", name: "6-req Dual-Pipe MD4 (256b key): N=1..15 O(1) unread M[15]", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",     tm: 0,   status: "broken", name: "6-req Dual-Pipe MD4: N=15 O(1)", href: "#compliant-modes" },
+          { r: 18, y: 64,  ram: "2^64 tbl", tm: 96,  status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=16..18 (2^64!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_md5_n23_md4_n22.py" },
+          { r: 19, y: 80,  ram: "2^80 tbl", tm: 111, status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=19 (2^80!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_md5_n23_md4_n22.py" },
+          { r: 22, y: 97,  ram: "2^64 tbl", tm: 128, status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=20..22/48 (45.8%, 2^97, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_md5_n23_md4_n22.py" },
+          { r: 23, y: 128, ram: "N/A",      tm: 128, status: "stopped", name: "Dual-Pipe MD4 RESCUES MD4 — STOPS at N=23/48 (still kills Leurent 48/48!)", href: "#compliant-modes" }
         ],
         tm: [
-          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4: N=1..15 O(1)", href: "#compliant-modes" },
-          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD4: N=15 O(1)", href: "#compliant-modes" },
-          { r: 16, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=16..19 (2^96 * 32 GiB = 2^111 T*M')", href: "#compliant-modes" },
-          { r: 19, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD4: N=19 (2^111 T*M', 100/100 live)", href: "#compliant-modes" },
-          { r: 20, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD4 STOPS at N=20/48", href: "#compliant-modes" }
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "Dual-Pipe MD4: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "Dual-Pipe MD4: N=15 O(1)", href: "#compliant-modes" },
+          { r: 19, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "Dual-Pipe MD4: N=16..19 (2^111 T*M', 100/100 live)", href: "#compliant-modes" },
+          { r: 20, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "Dual-Pipe MD4 STOPS at N=20/48 under T*M'", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -527,14 +544,18 @@
       },
       slincs: {
         time: [
-          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1 (256b sk -> trunc128(A)||trunc128(B)): N=1..15 O(1) unread W[15]", href: "#compliant-modes" },
-          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1: N=15 O(1) unread W[15]", href: "#compliant-modes" },
-          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA-1 STOPS at N=16/80 (hiding E_N kills H16..33; asym 160||96 stops at N=18)", href: "#compliant-modes" }
+          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,     status: "broken", name: "6-req Dual-Pipe SHA-1: N=1..15 O(1) unread W[15]", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",      tm: 0,     status: "broken", name: "6-req Dual-Pipe SHA-1: N=15 O(1)", href: "#compliant-modes" },
+          { r: 16, y: 81,  ram: "2^80 tbl",  tm: 112.5, status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=16/80 (2^81; 2^112.5 in 1 MiB vOW, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 17, y: 97,  ram: "2^96 tbl",  tm: 128,   status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=17/80 (2^97, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 18, y: 113, ram: "2^112 tbl", tm: 128,   status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=18/80 (22.5%, 2^113, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 19, y: 128, ram: "N/A",       tm: 128,   status: "stopped", name: "Dual-Pipe SHA-1 STOPS at N=19/80 (exact sqrt(2^256)=2^128 wall!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" }
         ],
         tm: [
-          { r: 1,  y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1: N=1..15 O(1)", href: "#compliant-modes" },
-          { r: 15, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "5-req Dual-Pipe SHA-1: N=15 O(1)", href: "#compliant-modes" },
-          { r: 16, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "5-req Dual-Pipe SHA-1 STOPS at N=16/80", href: "#compliant-modes" }
+          { r: 1,  y: 0,     ram: "O(1)",  tm: 0,     status: "broken", name: "Dual-Pipe SHA-1: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,     ram: "O(1)",  tm: 0,     status: "broken", name: "Dual-Pipe SHA-1: N=15 O(1)", href: "#compliant-modes" },
+          { r: 16, y: 112.5, ram: "1 MiB", tm: 112.5, status: "broken", name: "Dual-Pipe SHA-1 N=16 + 1 MiB vOW (2^112.5 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+          { r: 17, y: 128,   ram: "N/A",   tm: 128,   status: "stopped", name: "Dual-Pipe SHA-1 STOPS at N=17/80 under T*M'", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -577,18 +598,18 @@
       },
       slincs: {
         time: [
-          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5 (256b key): N=1..15 O(1) unread M[15]", href: "#compliant-modes" },
-          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5: N=15 O(1) unread M[15]", href: "#compliant-modes" },
-          { r: 16, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=16..22 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
-          { r: 22, y: 96,  ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=22 Cross-Pipe R1-Abs + bridge4 MITM (2^96, 32 GiB, 100/100 live)", href: "#compliant-modes" },
-          { r: 23, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD5 STOPS at N=23/64 (also kills 2-block full 64/64!)", href: "#compliant-modes" }
+          { r: 1,  y: 0,   ram: "O(1)",     tm: 0,   status: "broken", name: "6-req Dual-Pipe MD5 (256b key): N=1..15 O(1) unread M[15]", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",     tm: 0,   status: "broken", name: "6-req Dual-Pipe MD5: N=15 O(1)", href: "#compliant-modes" },
+          { r: 20, y: 64,  ram: "2^64 tbl", tm: 96,  status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=16..20 (2^64!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_md5_n23_md4_n22.py" },
+          { r: 22, y: 80,  ram: "2^80 tbl", tm: 111, status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=21..22 (2^80!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_md5_n23_md4_n22.py" },
+          { r: 23, y: 97,  ram: "2^64 tbl", tm: 128, status: "broken", name: "NEW CONST_A Double-Bridge MITM: N=23/64 (35.9%, 2^97, 100/100 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_md5_n23_md4_n22.py" },
+          { r: 24, y: 128, ram: "N/A",      tm: 128, status: "stopped", name: "Dual-Pipe MD5 STOPS at N=24/64 (still kills 2-block full 64/64!)", href: "#compliant-modes" }
         ],
         tm: [
-          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5: N=1..15 O(1)", href: "#compliant-modes" },
-          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Dual-Pipe MD5: N=15 O(1)", href: "#compliant-modes" },
-          { r: 16, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=16..22 (2^111 T*M')", href: "#compliant-modes" },
-          { r: 22, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "5-req Dual-Pipe MD5: N=22 (2^111 T*M', 100/100 live)", href: "#compliant-modes" },
-          { r: 23, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Dual-Pipe MD5 STOPS at N=23/64", href: "#compliant-modes" }
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "Dual-Pipe MD5: N=1..15 O(1)", href: "#compliant-modes" },
+          { r: 15, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "Dual-Pipe MD5: N=15 O(1)", href: "#compliant-modes" },
+          { r: 22, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "Dual-Pipe MD5: N=16..22 (2^111 T*M', 100/100 live)", href: "#compliant-modes" },
+          { r: 23, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "Dual-Pipe MD5 STOPS at N=23/64 under T*M'", href: "#compliant-modes" }
         ]
       },
       cr: {
@@ -768,7 +789,7 @@
       }
       const nvStop = nvPts[nvPts.length - 1];
       if (nvStop.status === "naive-stop") {
-        const dx = (key === "chacha" || key === "aes256" || key === "aes") ? 14 : 0;
+        const dx = (key === "chacha" || key === "aes256" || key === "aes") ? 14 : (key === "minishake" ? 20 : 0);
         const dy = -12;
         svg.appendChild(el("text", {
           x: xOf(nvStop.r) + dx, y: yOf(128) + dy, "text-anchor": "middle", class: "chart-ann", fill: "#7c3aed"
@@ -829,7 +850,8 @@
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=6 (36)"));
     } else if (key === "minishake") {
       svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(19.81) + 4, class: "chart-ann", fill: "#c2410c" }, "LIVE CR r=4 (19.8)"));
-      svg.appendChild(el("text", { x: xOf(5) + 12, y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=5"));
+      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=5 (36)"));
+      svg.appendChild(el("text", { x: xOf(5), y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=5"));
     } else if (key === "sha1dc") {
       svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(74) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "Unmonitored-DV CR (~74)"));
     } else if (key === "md4") {
@@ -847,15 +869,15 @@
       { key: "chacha",     label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,                          hard: 3 },
       { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: null,                       hard: 4 },
       { key: "ascon",      label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,                          hard: 2 },
-      { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: 15 },
-      { key: "sha1dc",     label: "SHA1DC (80 s)",        full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: 15 },
       { key: "aes256",     label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,                          hard: 3 },
+      { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: mode === "time" ? 18 : 16 },
+      { key: "sha1dc",     label: "SHA1DC (80 s)",        full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: mode === "time" ? 18 : 16 },
       { key: "aes",        label: "AES-128 (10 r)",       full: 10, cr: 6,  naive: 6,                          hard: 3 },
       { key: "turboshake", label: "TurboSHAKE128 (12 r)", full: 12, cr: 5,  naive: 7,                          hard: 4 },
-      { key: "minishake",  label: "MiniSHAKE128 (12 r)",  full: 12, cr: 4,  naive: null,                       hard: 4 },
-      { key: "md5",        label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46,                         hard: 22 },
+      { key: "minishake",  label: "MiniSHAKE128 (12 r)",  full: 12, cr: 4,  naive: 5,                          hard: 4 },
+      { key: "md5",        label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46,                         hard: mode === "time" ? 23 : 22 },
       { key: "sha256",     label: "SHA-256 (64 s)",       full: 64, cr: 39, naive: null,                       hard: mode === "time" ? 23 : 21 },
-      { key: "md4",        label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48,                         hard: 19 }
+      { key: "md4",        label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48,                         hard: mode === "time" ? 22 : 19 }
     ];
     const W = 1120, H = 560;
     const pad = { l: 138, r: 96, t: 38, b: 36 };
@@ -1019,7 +1041,7 @@
     document.getElementById("s256-meta").textContent =
       mode === "time" ? "SLINCS stop 24/64 · CR 39/64" : "SLINCS stop 22/64 (T×M′) · CR 39/64";
     document.getElementById("s1-meta").textContent =
-      mode === "time" ? "5-req stop 16/80 · Naive 34/80 · CR 80/80" : "5-req stop 16/80 · Naive 22/80 (T×M′) · CR 80/80";
+      mode === "time" ? "6-req stop 19/80 (+3s!) · Naive 34/80 · CR 80/80" : "6-req stop 17/80 (T×M′) · Naive 22/80 · CR 80/80";
     renderChart("svg-blake3", "blake3", mode);
     renderChart("svg-sha3", "sha3", mode);
     renderChart("svg-turboshake", "turboshake", mode);
