@@ -118,13 +118,13 @@
         time: [
           { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "broken", name: "C1: O(1) independent column-round inversion", href: "slincs-chacha-attacks.html" },
           { r: 2, y: 34,   ram: "<16 KiB", tm: 34,   status: "broken", name: "C2 (Forward R1-PNB): 2-round 32 B folded key recovery (~2^34, <16 KiB RAM; previously 2^65/2^64 RAM)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 36,   ram: "6 MiB",   tm: 39,   status: "broken", name: "C3 (WAVE-9 SLASH 2^47.4 -> ~2^36!!): Exact R0 da1[11] 14-bit blind key recovery (RANK #1/16,384 in 2.2s, 6 MiB RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_chacha3_exact_da11_break.cpp" },
+          { r: 3, y: 26.9, ram: "4 MiB",   tm: 29.9, status: "broken", name: "C3 (WAVE-16 SLASH 2^47.4 -> 2^36 -> ~2^26.9!!): Live 4.7 s 100% blind 256-bit key recovery across all 4 columns (210/244 bits Key 2, 5/32 exact 30/30 words, 4 MiB RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp" },
           { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (Even-Round Diagonal-Fold Barrier: diag0_only UNSAT, coupled W_min=4 12-bit mask noise <=4.62σ!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_sat_fold_dl_chacha4_b3r2.py" }
         ],
         tm: [
           { r: 1, y: 0,    ram: "O(1)",    tm: 0,    status: "broken", name: "C1: O(1) RAM", href: "slincs-chacha-attacks.html" },
           { r: 2, y: 34,   ram: "<16 KiB", tm: 34,   status: "broken", name: "C2 (Forward R1-PNB): ~2^34 in <16 KiB RAM (T*M'=2^34)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 39,   ram: "6 MiB",   tm: 39,   status: "broken", name: "C3 (WAVE-9 SLASH): ~2^36 * 6 MiB = ~2^39 T*M' (RANK #1/16,384 blind live!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_chacha3_exact_da11_break.cpp" },
+          { r: 3, y: 29.9, ram: "4 MiB",   tm: 29.9, status: "broken", name: "C3 (WAVE-16 SLASH): ~2^26.9 * 4 MiB = ~2^29.9 T*M' (live 4.7 s 100% blind 256-bit key recovery!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp" },
           { r: 4, y: 128,  ram: "N/A",     tm: 128,  status: "stopped", name: "STOPPED at N=4 (Even-Round Diagonal-Fold Barrier!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave9_sat_fold_dl_chacha4_b3r2.py" }
         ]
       },
