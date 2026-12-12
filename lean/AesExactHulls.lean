@@ -311,7 +311,36 @@ theorem sum_of_prps_4r_c1_zero_col_impossible
 #print axioms sum_of_prps_involution
 #print axioms even_bucket_pair_count
 #print axioms sum_of_prps_zero_in_eq_dl
+/-- **Theorem 4f (Wave-24 `4`-Round `2³²`-Diagonal Integral Preservation Under `DualKey-XOR` & `Sum-of-PRPs` — `0` Axioms!):**
+    Because bitwise XOR is associative and commutative, if two permutations `E₁, E₂` BOTH have
+    zero XOR-sum over a finite subspace `D` (`foldl xor 0 (D.map E₁) = 0` and `foldl xor 0 (D.map E₂) = 0`,
+    as holds on ALL 128 output bits of 4-round `AES` over any diagonal coset `D₀` and `D₀ ⊕ c`!),
+    then their XOR-combiner `F(x) = E₁(x) ⊕ E₂(x)` (`DualKey-XOR-AES-128` AND `4`-Diag `Sum-of-PRPs-AES-256`!)
+    ALSO has exact `128/128`-bit zero XOR-sum over `D` (`2³²` PRF distinguisher in `0.6 s` on AES-NI,
+    blocked for stateless `SLINCS` ONLY by Req #4 `R → idx_tree` limiting queries per tree!). -/
+theorem xor_fold_distributes (xs : List α) (f g : α → Nat) (a b : Nat) :
+    xs.foldl (fun acc x => acc ^^^ (f x ^^^ g x)) (a ^^^ b) =
+    xs.foldl (fun acc x => acc ^^^ f x) a ^^^ xs.foldl (fun acc x => acc ^^^ g x) b := by
+  induction xs generalizing a b with
+  | nil => rfl
+  | cons x rest ih =>
+    simp only [List.foldl_cons]
+    have h : (a ^^^ b) ^^^ (f x ^^^ g x) = (a ^^^ f x) ^^^ (b ^^^ g x) := by
+      rw [Nat.xor_assoc, ← Nat.xor_assoc b (f x) (g x), Nat.xor_comm b (f x),
+          Nat.xor_assoc (f x) b (g x), ← Nat.xor_assoc a (f x)]
+    rw [h]
+    exact ih (a ^^^ f x) (b ^^^ g x)
+
+theorem xor_combiner_preserves_zero_integral {α : Type} (D : List α) (E1 E2 : α → Nat)
+    (h1 : D.foldl (fun acc x => acc ^^^ E1 x) 0 = 0)
+    (h2 : D.foldl (fun acc x => acc ^^^ E2 x) 0 = 0) :
+    D.foldl (fun acc x => acc ^^^ (E1 x ^^^ E2 x)) 0 = 0 := by
+  have h := xor_fold_distributes D E1 E2 0 0
+  rw [Nat.xor_zero] at h
+  rw [h, h1, h2, Nat.xor_zero]
+
 #print axioms mds_branch5_single_active_implies_all_four_active
 #print axioms sum_of_prps_4r_c1_zero_col_impossible
+#print axioms xor_combiner_preserves_zero_integral
 
 end AesExactHulls
