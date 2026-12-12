@@ -44,7 +44,23 @@
     sha3: {
       full: 24,
       unit: "rounds",
-      xTicks: [1, 4, 6, 12, 18, 24],
+      xTicks: [1, 4, 6, 8, 12, 18, 24],
+      naive: {
+        time: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column SHA3-256 (violates Rule 6): N=1..4", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 5, y: 20, ram: "<1 MiB", tm: 20, status: "naive", name: "Co-column NIST SHA3-256: LIVE N=5/24 (5/5 vs 0/123 in 1.14s, d=16!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 6, y: 36, ram: "<1 MiB", tm: 36, status: "naive", name: "Co-column NIST SHA3-256: LIVE N=6/24 (d=32, 256/256 ZERO in 17.15s!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 7, y: 68, ram: "<1 MiB", tm: 68, status: "naive", name: "Co-column NIST SHA3-256: PROVED N=7/24 (29.2% > 6/24 CR!! 65-dim d=64 cube, 2^68 << 2^128!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 8, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column SHA3-256 stops at N=8/24", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" }
+        ],
+        tm: [
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column SHA3-256: N=1", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 5, y: 20, ram: "<1 MiB", tm: 20, status: "naive", name: "Co-column SHA3-256 LIVE N=5/24 (2^20)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 6, y: 36, ram: "<1 MiB", tm: 36, status: "naive", name: "Co-column SHA3-256 LIVE N=6/24 (2^36)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 7, y: 68, ram: "<1 MiB", tm: 68, status: "naive", name: "Co-column SHA3-256 PROVED N=7/24 (2^68)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+          { r: 8, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column SHA3-256 stops at N=8/24", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" }
+        ]
+      },
       slincs: {
         time: [
           { r: 1, y: 0,  ram: "O(1)",    tm: 0,  status: "broken", name: "K1: exact 320x512 GF(2) linear D_msg (0.12 ms live)", href: "slincs-sha3-attacks.html#k1" },
@@ -789,7 +805,7 @@
       }
       const nvStop = nvPts[nvPts.length - 1];
       if (nvStop.status === "naive-stop") {
-        const dx = (key === "chacha" || key === "aes256" || key === "aes") ? 14 : (key === "minishake" ? 20 : 0);
+        const dx = (key === "chacha" || key === "aes256" || key === "aes") ? 14 : (key === "minishake" || key === "sha3" ? 20 : 0);
         const dy = -12;
         svg.appendChild(el("text", {
           x: xOf(nvStop.r) + dx, y: yOf(128) + dy, "text-anchor": "middle", class: "chart-ann", fill: "#7c3aed"
@@ -825,7 +841,8 @@
       svg.appendChild(el("text", { x: xOf(3), y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (111.9)"));
-      svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
+      svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=7 (68)"));
+      svg.appendChild(el("text", { x: xOf(7) + 4, y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
     } else if (key === "chacha") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (~104)"));
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (77.4)"));
@@ -867,7 +884,7 @@
     const items = [
       { key: "blake3",     label: "BLAKE3 (7 r)",         full: 7,  cr: 2,  naive: 2,                          hard: 1 },
       { key: "chacha",     label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,                          hard: 3 },
-      { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: null,                       hard: 4 },
+      { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: 7,                          hard: 4 },
       { key: "ascon",      label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,                          hard: 2 },
       { key: "aes256",     label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,                          hard: 3 },
       { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: mode === "time" ? 33 : 21,  hard: mode === "time" ? 18 : 16 },
