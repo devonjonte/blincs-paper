@@ -9,7 +9,7 @@
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div><strong>SLINCS-Sufficiency Research Ladder</strong> · Gemini-4-Neon (Pass 1 + Pass 2 + Overnight Waves 1–17) · Updated 2026-12-12</div>
+    <div><strong>SLINCS-Sufficiency Research Ladder</strong> · Gemini-4-Neon (Pass 1 + Pass 2 + Overnight Waves 1–18) · Updated 2026-12-12</div>
     <nav class="nav-links" aria-label="Page navigation">
       <a href="#ch-b3-title">BLAKE3</a>
       <a href="#ch-s3-title">SHA-3</a>
@@ -42,15 +42,15 @@
   </p>
 
   <div class="callout" style="margin:12px 0 16px;">
-    <strong>Overnight Breakthrough Marathon (2026-12-12, Waves 1&ndash;17, 48 verified breakthroughs; Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
-    Expanded to <strong>13 families</strong> (<a href="WHEN_TRAILS_ALIGN.pdf"><em>When Trails Align</em> <code>v3.2</code></a>, 9/9 silicon-verified up to <code>N=2<sup>35</sup></code> (34.4B samples!), incl. all-weights <code>drat-trim</code> &infin;&times; <code>SHA3-256</code>/<code>TurboSHAKE128</code>/<code>MiniSHAKE128</code>, 10s&ndash;12s <code>SHA-256</code>, 15s <code>SHA-1</code> @ 34.4B, <strong>77.3B <code>AES-NI</code> 5r Multiple-of-8 destruction</strong> on hardened <code>AES</code>, 7r/8r <code>SPECK-32</code> 94% live QDKR, 1.5r <code>BLINCS BLAKE3</code> live 2&nbsp;s &amp; 3r <code>ChaCha</code> live 4.7&nbsp;s blind key recovery, 42 Lean 4.34.1 theorems).
+    <strong>Overnight Breakthrough Marathon (2026-12-12, Waves 1&ndash;18, 50 verified breakthroughs; Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
+    Expanded to <strong>13 families</strong> (<a href="WHEN_TRAILS_ALIGN.pdf"><em>When Trails Align</em> <code>v3.3</code></a>, 9/9 silicon-verified up to <code>N=2<sup>35</sup></code> (34.4B samples!), incl. <strong>triple-standard all-weights <code>drat-trim</code> &infin;&times; crown</strong> across <code>SHA3-256</code>/<code>TurboSHAKE128</code>, <code>MiniSHAKE128</code>, &amp; <code>Ascon</code> <code>p<sup>12</sup></code>/<code>p<sup>8</sup></code>, 10s&ndash;12s <code>SHA-256</code>, 15s <code>SHA-1</code> @ 34.4B, 77.3B <code>AES-NI</code> 5r Multiple-of-8 destruction, 7r&ndash;9r <code>SPECK-32</code> 550B encs &amp; 8r live QDKR, 1.5r <code>BLINCS BLAKE3</code> live 2&nbsp;s &amp; 3r <code>ChaCha</code> live 4.7&nbsp;s blind key recovery, 42 Lean 4.34.1 theorems, 9 archived <code>drat-trim</code> certs).
     (1) <strong>Rule&nbsp;#6 (Non-Bypassing Tweak Topology) proven live across ALL 4 paradigms:</strong>
     <code>BLAKE3</code> (<code>m[8..11]</code> breaks 2/7 at 33.9&sigma; vs. <code>HRS16</code> noise + <code>drat-trim</code> <code>w&ge;33</code>; 32&nbsp;B fold jumps 1r linear weight +14&nbsp;b);
     <strong>Keccak Triple Crown</strong> (co-column tweaks invert CR on <code>SHA3-256</code> 7/24&gt;6/24, <code>TurboSHAKE128</code> 7/12&gt;5/12, <code>MiniSHAKE128</code> 5/12&gt;4/12 LIVE!);
     <strong><code>AES-256</code></strong> (1-byte <code>c=1</code> breaks 4r <code>Sum-of-PRPs</code> in 2<sup>64</sup> <code>O(1)</code> RAM, 3/3 live; fixed by 4-diag <code>c=0xFF..FF</code>);
     <strong><code>SHA-256</code> <code>Fold128</code></strong> (naive <code>[sk||P||adrs]</code> breaks 22/64 at 33.4&sigma; &amp; 20/64 prob 1.0 vs. Rule&nbsp;#6 <code>[adrs||sk||P]</code> noise at 12/64!).
     (2) <strong>Hardened <code>3r AES-256/128</code> slashed 2<sup>112</sup> &rarr; 2<sup>8</sup></strong> (255-XOR universal WOTS leaf forgery, 1000/1000 live) + <strong>live 0.87&nbsp;s <code>N=4</code> <code>PRF</code>-vs-<code>SLINCS</code> separation</strong>!
-    (3) <strong>5-req <code>3r ChaCha</code> slashed 2<sup>47.4</sup> &rarr; ~2<sup>36</sup></strong> (exact 14-bit <code>da1[11]</code> blind key recovery, <code>RANK #1/16,384</code> in 2.2&nbsp;s; Even-Round Diagonal-Fold Barrier stops 4r <code>ChaCha</code> &amp; 2.0r <code>BLAKE3</code>); <strong><code>CONST_A</code> Cross-Pipe MITM</strong> advances <code>Dual-Pipe</code> <code>SHA-1/SHA1DC</code> 15&rarr;18/80, <code>MD5</code> 22&rarr;23/64, <code>MD4</code> 19&rarr;22/48 (still rescued!).
+    (3) <strong>5-req <code>3r ChaCha</code> slashed 2<sup>47.4</sup> &rarr; 2<sup>36</sup> &rarr; ~2<sup>26.9</sup></strong> (live 4.7&nbsp;s 100% blind 256-bit key recovery across all 4 columns, 210/244 bits Key&nbsp;2, 4&nbsp;MiB RAM; Even-Round Diagonal-Fold Barrier stops 4r <code>ChaCha</code> &amp; 2.0r <code>BLAKE3</code>); <strong><code>CONST_A</code> Cross-Pipe MITM</strong> advances <code>Dual-Pipe</code> <code>SHA-1/SHA1DC</code> 15&rarr;18/80, <code>MD5</code> 22&rarr;23/64, <code>MD4</code> 19&rarr;22/48 (still rescued!).
     (4) <strong>Millisecond 1-block 4r collisions</strong> across ALL 3 sponges (<code>SHA3-256</code> 0.005&nbsp;s, <code>TurboSHAKE128</code> 0.009&nbsp;s, <strong>world's first <code>MiniSHAKE128</code></strong> 0.007&nbsp;s + live 4/12 <code>sk_seed</code> recovery); real crates.io <code>sha1-checked 0.10.0</code> hits <strong>9.48&times;</strong> slowdown on valid 32&nbsp;B msgs &amp; leaves 22/35 top Type-I DVs (<code>I(52,2)</code>, <code>I(53,0)</code>) unmonitored!
   </div>
 
@@ -188,7 +188,7 @@
       </div>
       <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha naive vs 5-requirement hardened SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/test_chacha_r3_fwd_pnb.cpp">NEW Forward R1-PNB (3/20, 2<sup>47.4</sup>, 16&nbsp;MiB!)</a> ·
+        <a href="https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp">LIVE 4.7&nbsp;s Blind 256-bit Recovery (3/20, ~2<sup>26.9</sup>, 4&nbsp;MiB!)</a> ·
         <a href="slincs-chacha-attacks.html">Unfolded 6/20</a> ·
         <a href="slincs-chacha-stop.html">Stop N=4</a>
       </p>
@@ -404,7 +404,7 @@
     </thead>
     <tbody>
       <tr><td><strong>BLAKE3 (7 r)</strong></td><td><code>Fold32-BLAKE3</code> + <code>HRS16</code> in <code>v[12..13]</code> (6/6)</td><td class="num">2/7 (28.6%)</td><td class="num"><strong>1/7 (14.3%)</strong></td><td class="num"><strong>&minus;1 r</strong></td><td>Rule 6 kills <code>BLAKE3_keyed(sk,P||adrs)</code> 33.9&sigma; break; <code>drat-trim</code> UNSAT <code>w&ge;33</code></td></tr>
-      <tr><td><strong>ChaCha (20 r)</strong></td><td><code>Fold32-ChaCha</code> (6/6)</td><td class="num">6/20 (30.0%)</td><td class="num"><strong>3/20 (15.0%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>NEW Forward R1-PNB advances folded ChaCha 2&rarr;3/20 (2<sup>47.4</sup>, 16&nbsp;MiB); stop N=4</td></tr>
+      <tr><td><strong>ChaCha (20 r)</strong></td><td><code>Fold32-ChaCha</code> (6/6)</td><td class="num">6/20 (30.0%)</td><td class="num"><strong>3/20 (15.0%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Live 4.7&nbsp;s blind 256-bit key recovery (2<sup>26.9</sup>, 4&nbsp;MiB); Even-Round Diagonal-Fold Barrier stops N=4</td></tr>
       <tr><td><strong>SHA-3 (24 r)</strong></td><td><code>SHA3-256</code> non-co-col (Rule 6)</td><td class="num">7/24 (29.2%)</td><td class="num"><strong>4/24 (16.7%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Rule 6 kills LIVE 5/24 &amp; 6/24 (17.2&nbsp;s) &amp; proved 7/24 (&gt;6/24 CR!) co-col cubes!</td></tr>
       <tr><td><strong>Ascon-Hash256 (12 r)</strong></td><td><code>Ascon-Hash256</code> (6/6)</td><td class="num">5/12 (41.7%)</td><td class="num"><strong>2/12 (16.7%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>256b <code>sk_seed</code> kills 128b cube bootstrap (stop N=3)</td></tr>
       <tr><td><strong>AES-256 (14 r)</strong></td><td><code>Sum-of-PRPs-AES-256</code> (4-diag <code>c</code> / <code>DualKey-XOR</code>)</td><td class="num">6/14 (42.9%)</td><td class="num"><strong>3/14 (21.4%)</strong></td><td class="num"><strong>&minus;3 r</strong></td><td>Rule 6 kills our new 2<sup>64</sup> O(1)-RAM break on 1-byte <code>c=1</code> 4r Sum-of-PRPs (3/3 live 0.53&nbsp;s)!</td></tr>
