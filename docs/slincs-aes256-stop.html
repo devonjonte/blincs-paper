@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why I Stopped at MMO-AES-256 N=6 — SLINCS-Sufficiency</title>
+<title>Why I Stopped at MMO-AES-256 N=7 — SLINCS-Sufficiency</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -11,35 +11,36 @@
   <div class="topbar">
     <div><a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Overview</a></div>
     <nav class="nav-links">
-      <a href="slincs-aes256-attacks.html">N=1..5 Attacks (A256_1..5)</a>
-      <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/AES256_LADDER_NOTES.md">Raw Notes</a>
+      <a href="slincs-aes256-attacks.html">N=1..6 Attacks (A256_1..6)</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">Pass-2 Notes</a>
     </nav>
   </div>
 
-  <div class="card-tag stop">Why I Stopped &middot; MMO-AES-256 N = 6 / 14 (42.9%)</div>
-  <h1>Red-Team Stop at SLINCS[MMO-AES256-r6]-short (MDS Branch-5, No Related Keys, &amp; KDF Impact)</h1>
+  <div class="card-tag stop">Why I Stopped &middot; MMO-AES-256 N = 7 / 14 (50.0%)</div>
+  <h1>Red-Team Stop at SLINCS[MMO-AES256-r7]-short (Sixth MixColumns, MDS Branch-5, &amp; No Related Keys)</h1>
   <p class="dek">
-    Even with a 256-bit key and 14 total rounds, <strong>MMO-AES-256</strong> reaches SLINCS-sufficiency at <strong>N = 6 / 14 (42.9%)</strong> —
-    strictly earlier than its <strong>6/14 (42.9%, 2<sup>56</sup>)</strong> real-IV Rebound collision break, and completely immune to
-    Biryukov&ndash;Khovratovich related-key attacks.
+    In Pass&nbsp;2, our fixed-key <code>D_msg</code> Splice-and-Cut MITM (<code>A256<sub>6</sub></code>, 2<sup>120</sup> time, &lt;1&nbsp;KiB RAM, verified 100/100 live)
+    advanced <strong>MMO-AES-256</strong> to <strong>6/14 (42.9%)</strong> — matching its 6/14 Rebound collision frontier.
+    Deterministic forgery stops cleanly at <strong>N = 7 / 14 (50.0%)</strong>, where a sixth <code>MixColumns</code> breaks <code>ShiftRows&sup2;</code> separation and MMO mode remains completely immune to Biryukov&ndash;Khovratovich related-key attacks.
   </p>
 
   <div class="callout">
     <strong>Model &amp; Red-Team Effort Before Stopping:</strong> <strong>Gemini-4-Neon</strong> (<code>reasoning: xhigh</code>) &middot;
-    <strong>~6k generated tokens</strong> &middot; <strong>~2 minutes wall-clock</strong> (2026-12-12 01:18&ndash;01:20&nbsp;UTC).
+    Pass&nbsp;1: ~6k tokens, ~2&nbsp;min. <strong>Pass&nbsp;2 (breaking N=6 &amp; probing N=7): +~10k tokens, +~4&nbsp;min wall-clock</strong>.
   </div>
 
-  <h2>Three Structural Walls at N = 6</h2>
+  <h2>Three Structural Walls at N = 7</h2>
   <ol>
-    <li><strong>AES MDS branch number 5 on Layer-2 <code>0x8 WOTS_PRF</code>:</strong> Because Layer&nbsp;2 varies at most 3 bytes (19 contiguous bits), every input pair has &ge;2 active bytes after Round&nbsp;1, yielding zero single-byte R1 pairs and blocking 6-round Square / Demirci&ndash;Sel&ccedil;uk / Derbez&ndash;Fouque&ndash;Jean (&ge;2<sup>32</sup> chosen plaintexts) under <em>q<sub>s</sub></em> &le; 10<sup>9</sup>.</li>
-    <li><strong>Related-key <code>AES-256</code> attacks do not apply in MMO mode:</strong> Biryukov&ndash;Khovratovich (ASIACRYPT&nbsp;2009) requires attacker-chosen key differences. In <code>MMO-AES-256</code>, <code>sk_seed</code> (in <code>0x4/0x8</code>) and <code>K_msg</code>/<code>P</code> (in <code>D_msg</code>/<code>0xB_top</code>) are fixed single keys with zero related-key queries — a major structural advantage over Davies&ndash;Meyer <code>DM-AES-256</code>.</li>
-    <li><strong>Five <code>MixColumns</code> close fixed-key <code>D_msg</code> MITM while Rebound CR breaks 6/14:</strong> Rounds 1&ndash;5 each apply <code>MixColumns</code>, closing fixed-key single-block MITM at N=6, whereas Gilbert&ndash;Peyrin (FSE&nbsp;2010) breaks real-IV 6-round <code>MMO-AES-256</code> collisions in 2<sup>56</sup> (neutralized in SLINCS by randomized <code>R &rarr; K_msg</code>).</li>
+    <li><strong>Sixth <code>MixColumns</code> breaks <code>ShiftRows&sup2;</code> column separation on <code>D_msg</code>:</strong> At N=6 (5 MCs), <code>R6</code> omits <code>MixColumns</code> so <code>RED</code> (even cols) and <code>BLUE</code> (odd cols) stay disjoint across <code>R5 &rarr; R6 &rarr; &oplus;H &rarr; R1</code>. At N=7 (6 MCs), <code>R6 MixColumns</code> mixes all columns before <code>S<sub>6</sub></code>.</li>
+    <li><strong>AES MDS branch number 5 on Layer-2 <code>0x8</code> &amp; <code>0x4 FORS_PRF</code>:</strong> Bytes 6..15 remain zero across both <code>0x8</code> and <code>0x4</code>, preventing any 1-active-byte state after R1 <code>MixColumns</code> and blocking 6&ndash;7 round Square / DKS / Impossible Differential attacks under <em>q<sub>s</sub></em> &le; 10<sup>9</sup>.</li>
+    <li><strong>Related-key <code>AES-256</code> attacks do not apply in MMO mode:</strong> Biryukov&ndash;Khovratovich (ASIACRYPT&nbsp;2009) requires attacker-chosen key differences, which do not exist when <code>sk_seed</code> and <code>K_msg</code>/<code>P</code> are fixed single keys.</li>
   </ol>
 
-  <h2>Effect of 2-Level 256-Bit Per-Leaf KDF</h2>
+  <h2>Effect of 2-Level 256-Bit Per-Leaf KDF (Updated After Pass&nbsp;2)</h2>
   <p>
-    Restricting every 256-bit subkey <code>sk_leaf</code> to &le;35 outputs kills <strong>both</strong> N=4 and N=5 Square Integral attacks completely (<code>35 &lt; 256</code> texts per &Delta;-set):
-    N=4 jumps from <strong>2<sup>13</sup> to 2<sup>64</sup> (+51 bits harder)</strong>, and N=5 jumps from <strong>2<sup>42</sup> (O(1) RAM) to 2<sup>120</sup> (+78 bits harder, Sasaki ASIACRYPT&nbsp;2011 single-call known-key MITM requiring 2<sup>112</sup> RAM — already above 2<sup>128</sup> under HashSmash <code>T &times; M&prime;</code>!)</strong>.
+    Restricting every 256-bit subkey <code>sk_leaf</code> to &le;35 outputs kills <strong>both</strong> N=4 and N=5 Square Integral attacks completely
+    (pushing N=4 from <strong>2<sup>13</sup> &rarr; 2<sup>64</sup></strong> and N=5 from <strong>2<sup>42</sup> &rarr; 2<sup>120</sup></strong>).
+    Because our Pass-2 <strong>A256<sub>6</sub></strong> attacks single-call <code>D_msg</code> directly (requiring only 1 signature!), <strong>N=6 stays at 2<sup>120</sup> (&lt;1&nbsp;KiB RAM)</strong> even with 2-level KDF enabled.
   </p>
 
   <div class="foot">

@@ -89,6 +89,14 @@
       145.85-bit subspace across 17 rate lanes, both neutralized by <code>SLINCS</code>'s randomized <code>R &rarr; K_msg</code> and 64-byte input cap.</li>
   </ul>
 
+  <div class="callout stop">
+    <strong>Pass-2 Deep Red-Team Check (+~8k tokens, +~3&nbsp;min wall-clock, Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
+    Computed the exact Round-0 <code>&chi;<sub>0</sub></code> quadratic conflict graph across all 19 Layer-2 bits of <code>st[4]</code>
+    (10/171 edges &rarr; exact max independent set <code>I<sub>11</sub> = {0,1,2,3,4,6,7,8,14,18,19}</code> with <code>deg(R0)=1</code> and
+    <code>ZERO=256/256</code> at N=4). Testing minimal-conflict extensions <code>d=16, 17, 18</code> live at N=5
+    (<code>probe_keccak_n5_minconf.cpp</code>) still yields <strong><code>ZERO=0/256, CONST=0/256, TRUE-LIN=0/256</code></strong>. Wall N=5 holds firm.
+  </div>
+
   <div class="foot">
     Archived notes &amp; scripts:
     <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/KECCAK_LADDER_NOTES.md">KECCAK_LADDER_NOTES.md</a> ·

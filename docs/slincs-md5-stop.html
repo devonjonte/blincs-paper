@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why I Stopped at N = 44 — SLINCS[MD5f-r44]-short</title>
+<title>Why I Stopped at N = 47 — SLINCS[MD5f-r47]-short</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -11,22 +11,22 @@
   <div class="topbar">
     <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
     <nav class="nav-links">
-      <a href="slincs-md5-attacks.html">&larr; N=1–43 Attack Algorithms</a>
-      <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/MD5_LADDER_NOTES.md">Raw Notes</a>
+      <a href="slincs-md5-attacks.html">&larr; N=1–46 Attack Algorithms</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">Pass-2 Notes</a>
     </nav>
   </div>
 
-  <h1>Why I Stopped at N = 44: SLINCS[MD5f-r44]-short</h1>
+  <h1>Why I Stopped at N = 47: SLINCS[MD5f-r47]-short</h1>
   <p class="dek">
-    Under the single-block <code>-short</code> rule (<code>|M| &le; 64 B</code>, fixed chaining value <code>cv = K_msg</code>),
-    <code>SLINCS[MD5f-rN]-short</code> hits an abrupt fixed-<code>cv</code> word-coverage wall at <strong>N = 44 / 64 steps (68.8%)</strong> —
-    even though full 64-step MD5 collisions take milliseconds (2<sup>18</sup>).
+    In Pass&nbsp;2, Round-1 3-word <code>IF</code>-absorption + indirect partial matching pushed single-block
+    <code>SLINCS[MD5f-rN]-short</code> past N=43 through <strong>N = 46 / 64 steps (71.9%)</strong> in 2<sup>96</sup> time and 32&nbsp;GiB RAM.
+    Under the single-block <code>-short</code> cap (<code>|M| &le; 64 B</code>, fixed <code>cv = K_msg</code>), deterministic forgery now stops at
+    <strong>N = 47 / 64 steps (73.4%)</strong> when <code>M[15]</code> reappears at step&nbsp;46.
   </p>
 
   <div class="callout">
     <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
-    ~7k generated tokens and ~2&nbsp;minutes wall-clock time (00:24–00:26&nbsp;UTC, including exhaustive <code>g &le; 7</code>
-    fixed-<code>cv</code> split verification and 2<sup>20</sup>-sample <code>0x4/0x8</code> PRF scan on <code>x86-workhorse</code>).
+    Pass&nbsp;1: ~7k tokens, ~2&nbsp;min. <strong>Pass&nbsp;2 (breaking N=44–46 &amp; exhaustive N=47..64 check): +~18k tokens, +~7&nbsp;min wall-clock</strong>.
   </div>
 
   <div class="callout stop">
@@ -34,17 +34,16 @@
     Sasaki–Aoki (EUROCRYPT 2009) break <strong>full 64-step MD5</strong> via a 2<sup>116.9</sup> splice-and-cut <em>pseudo-preimage</em>
     (varying <code>cv</code> freely) converted into a <strong>2<sup>123.4</sup> real preimage</strong> using a <strong>2-block (128-byte)</strong> message.
     Because <code>SLINCS-short</code> enforces <code>if |M| &gt; 64 B: reject</code>, it forbids 2-block messages and locks <code>cv = K_msg</code>,
-    stopping the attack cleanly at N=44. If the 64-byte cap is lifted, full 64/64-step MD5 falls below 2<sup>128</sup> by 4.6&nbsp;bits.
+    stopping the attack cleanly at N=47. If the 64-byte cap is lifted, full 64/64-step MD5 falls below 2<sup>128</sup> by 4.6&nbsp;bits.
   </div>
 
-  <h2>Surface 1: Complete 16-Word Coverage Kills Fixed-<code>cv</code> MITM at N = 44</h2>
+  <h2>Surface 1: Exhaustive R1 <code>IF</code>-Absorption + Indirect MITM Wall at N = 47</h2>
   <p>
-    At N=43, <code>M[6]</code>'s 25-step interior gap <code>[18..42]</code> gave a clean neutral word for the backward chunk.
-    At step 43 (N=44), <code>M[6]</code> reappears, causing <code>[18..43]</code> to cover <strong>all 16 message words <code>{0..15}</code></strong>.
-    Exhaustive verification in <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/verify_md5_ladder.py"><code>verify_md5_ladder.py</code></a>
-    confirms <strong>0</strong> disjoint <code>(W<sub>R</sub>, W<sub>B</sub>)</code> fixed-<code>cv</code> splits exist for any N &isin; {44..64},
-    even up to gap <code>g = 7</code>. Single-block 64-step bicliques (~2<sup>127.4</sup>) are trivial constant-factor brute-force bookkeeping
-    (analogous to 2<sup>127.46</sup> on <code>BLAKE3f-r2</code> and 2<sup>127.87</sup> on full 7-round <code>BLAKE3</code>).
+    At N=46, Round-1 3-word <code>IF</code>-absorption at <code>b=3</code> kept <code>B<sub>set</sub>={3,4,7}</code> out of <code>[16..18]</code>
+    while <code>W<sub>R</sub>=M[15]</code> stayed out of <code>[23..45]</code>.
+    At step&nbsp;46 (N=47), <code>M[15]</code> reappears; exhaustive verification in
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/verify_md5_ladder.py"><code>verify_md5_ladder.py</code></a>
+    confirms <strong>0</strong> fixed-<code>cv</code> splits exist for any N &isin; {47..64} under single or dual Round-1 <code>IF</code>-absorption + indirect matching (<code>g &isin; {3, 4}</code>).
   </p>
 
   <h2>Surface 2: Full 64-Step MD5 Collisions (2<sup>18</sup>, Milliseconds) Are Neutralized</h2>

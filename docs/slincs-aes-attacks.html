@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deterministic Attack Algorithms E1–E5 — SLINCS[MMO-AES128-rN]-short</title>
+<title>Deterministic Attack Algorithms E1–E6 — SLINCS[MMO-AES128-rN]-short</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -11,23 +11,26 @@
   <div class="topbar">
     <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
     <nav class="nav-links">
-      <a href="slincs-aes-stop.html">Why I Stopped at N=6 &rarr;</a>
-      <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_aes_ladder.py">Python Verifier</a>
+      <a href="slincs-aes-stop.html">Why I Stopped at N=7 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/verify_aes_r6_mitm.py">Pass-2 N=6 Verifier</a>
     </nav>
   </div>
 
-  <h1>Deterministic Attack Algorithms E<sub>1</sub>–E<sub>5</sub>: SLINCS[MMO-AES128-rN]-short</h1>
+  <h1>Deterministic Attack Algorithms E<sub>1</sub>–E<sub>6</sub>: SLINCS[MMO-AES128-rN]-short</h1>
   <p class="dek">
-    <strong>Result:</strong> Instantiating <code>SLINCS</code> with textbook <strong>Matyas–Meyer–Oseas AES-128</strong>
+    <strong>Result (Updated Pass&nbsp;2!):</strong> Instantiating <code>SLINCS</code> with textbook <strong>Matyas–Meyer–Oseas AES-128</strong>
     (<code>H(cv, M) = AES-128-rN(key = cv, pt = M) &oplus; M</code>, 10 full rounds, FIPS&nbsp;197 final round omits <code>MixColumns</code>),
-    we break <strong>N = 1 through N = 5 / 10 rounds (50.0%)</strong> in O(1) RAM via <strong>Square Integral</strong> key recovery on Layer-2
-    <code>0x8 WOTS_PRF</code> outputs — recovering all 128/128 bits of <code>sk_seed</code> live at N=4 in 67–665&nbsp;ms and breaking N=5 in <strong>2<sup>40</sup></strong>.
+    we break <strong>N = 1 through N = 6 / 10 rounds (60.0%)</strong> in O(1) RAM:
+    Square Integral key recovery on <code>0x8</code> breaks N=4 live in 67&nbsp;ms and N=5 in <strong>2<sup>40</sup></strong>,
+    and our <strong>Pass-2 Algorithm E<sub>6</sub> (<code>D_msg</code> Splice-and-Cut MITM via AES's <code>ShiftRows&sup2;</code> even/odd-column invariant)</strong>
+    breaks <strong>N = 6 / 10</strong> in <strong>2<sup>120</sup> time and &lt;1&nbsp;KiB RAM (<code>T &times; M&prime; = 2<sup>120</sup></code>)</strong> — verified 100/100 live and working even with 2-level KDF enabled!
   </p>
 
   <div class="callout">
     <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
-    ~16k generated tokens (reasoning + Python + tool calls) and ~4&nbsp;minutes wall-clock time (00:56–01:00&nbsp;UTC),
-    including live N=4 full 128-bit <code>sk_seed</code> recovery and live N=5 Square identity verification.
+    Pass&nbsp;1 (E<sub>1</sub>–E<sub>5</sub>): ~16k generated tokens, ~4&nbsp;min wall-clock (00:56–01:00&nbsp;UTC).
+    <strong>Pass&nbsp;2 (E<sub>6</sub> advance, 5/10 &rarr; 6/10): +~24k generated tokens, +~9&nbsp;min wall-clock (02:08–02:17&nbsp;UTC)</strong>,
+    including deriving the <code>ShiftRows&sup2;</code> even/odd-column invariant, building the exact O(2<sup>8</sup>) 512-op <code>BLUE</code> enumerator, and verifying 100/100 live full-preimage recoveries.
   </div>
 
   <h2>Why Layer-2 <code>0x8 WOTS_PRF</code> Exposes Raw AES-128 &Delta;-Sets</h2>
@@ -52,17 +55,27 @@
       and check <code>&bigoplus; InvSBox(InvMC(u)[0] &oplus; InvMC(K<sub>4</sub>)[0]) = 0</code>.
       Recovers all 4 diagonals of <code>K<sub>5</sub></code> (hence <code>sk_seed</code>) in <strong>2<sup>40</sup> time and O(1) RAM</strong>.
       <em>(Known-key <code>D_msg</code> MITM by Sasaki ASIACRYPT&nbsp;2011 also breaks N=5 in 2<sup>120</sup>.)</em></li>
+    <li><strong>N = 6 (E<sub>6</sub> — <em>PASS-2 ADVANCE!</em> 2<sup>120</sup> time, &lt;1&nbsp;KiB RAM, <code>T &times; M&prime; = 2<sup>120</sup></code>, 100/100 LIVE):</strong>
+      Because FIPS&nbsp;197 6-round AES omits <code>MixColumns</code> in Round&nbsp;6, the round-6 &rarr; feedforward &rarr; round-1 path
+      applies <code>ShiftRows&sup2;</code>, which preserves even columns <code>{Col 0, Col 2}</code> and odd columns <code>{Col 1, Col 3}</code> separately!
+      Starting at <code>S<sub>4</sub></code> with <code>RED = S<sub>4</sub>[0]</code> (Diag&nbsp;0, Col&nbsp;0: 2<sup>8</sup> values) and
+      <code>BLUE = S<sub>4</sub>[4, 9, 14]</code> (Diag&nbsp;1, Cols&nbsp;1,2,3):
+      an exact <strong>O(2<sup>8</sup>) 512-op <code>BLUE</code> enumerator</strong> (256-byte table) enumerates all ~258 valid <code>BLUE</code> triples preserving
+      <code>(S<sub>1</sub>[5], S<sub>1</sub>[15])</code>, making all 4 bytes (32&nbsp;bits) of <code>Col&nbsp;0</code> of <code>S<sub>2</sub></code> 100% pure <code>RED</code>.
+      Backward through <code>R4<sup>&minus;1</sup></code> and linear <code>InvMC</code> at <code>R3<sup>&minus;1</sup></code> separates
+      <code>x<sub>3</sub> = RED &oplus; BLUE</code> cleanly, recovering the full 128-bit preimage <code>M</code> in <strong>2<sup>120</sup> time and 256&nbsp;B RAM</strong>!</li>
   </ol>
 
-  <h2>Live Verification Output (<code>verify_aes_ladder.py</code>)</h2>
+  <h2>Live Verification Output (<code>verify_aes_ladder.py</code> &amp; <code>verify_aes_r6_mitm.py</code>)</h2>
   <pre><code>[VERIFIED LIVE N=4 MMO-AES-128] 4-round Square recovered ALL 128/128 bits of sk_seed in 66.95 ms (1024 Layer-2 texts)!
-[VERIFIED LIVE N=5 MMO-AES-128] 5-round Square holds with 4B K_5 + 1B InvMC(K_4) = 40 bits (2^40 time, O(1) RAM)!</code></pre>
+[VERIFIED LIVE N=5 MMO-AES-128] 5-round Square holds with 4B K_5 + 1B InvMC(K_4) = 40 bits (2^40 time, O(1) RAM)!
+[VERIFIED LIVE 100/100] MMO-AES-128 (N=6/10 = 60.0%): O(2^8) BLUE enumerator avg 257.7 triples + 256 RED ops -&gt; recovers M_true verbatim (37.5 ms/loop) =&gt; 2^120 time, &lt;1 KiB RAM, T*M'=2^120!</code></pre>
 
   <div class="foot">
-    Archived verifier &amp; notes:
-    <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_aes_ladder.py">verify_aes_ladder.py</a> ·
-    <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/AES_LADDER_NOTES.md">AES_LADDER_NOTES.md</a> ·
-    <a href="slincs-aes-stop.html">Next: Why I stopped at N=6 &rarr;</a>
+    Archived verifiers &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/verify_aes_r6_mitm.py">verify_aes_r6_mitm.py</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">PASS2_REDTEAM_NOTES.md</a> ·
+    <a href="slincs-aes-stop.html">Next: Why I stopped at N=7 &rarr;</a>
   </div>
 </div>
 </body>

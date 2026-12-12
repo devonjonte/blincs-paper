@@ -9,20 +9,20 @@
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div><strong>SLINCS-Sufficiency Research Ladder</strong> · Gemini-4-Neon · Updated 2026-12-12</div>
+    <div><strong>SLINCS-Sufficiency Research Ladder</strong> · Gemini-4-Neon (Pass 1 + Pass 2) · Updated 2026-12-12</div>
     <nav class="nav-links" aria-label="Page navigation">
       <a href="slincs-blake3-attack.html">BLAKE3</a>
       <a href="slincs-sha3-attacks.html">SHA-3</a>
       <a href="slincs-chacha-attacks.html">ChaCha</a>
-      <a href="slincs-aes256-attacks.html">AES-256</a>
       <a href="slincs-sha256-attacks.html">SHA-256</a>
       <a href="slincs-sha1-attacks.html">SHA-1</a>
       <a href="slincs-ascon-attacks.html">Ascon</a>
+      <a href="slincs-aes256-attacks.html">AES-256</a>
       <a href="slincs-aes-attacks.html">AES-128</a>
       <a href="slincs-md5-attacks.html">MD5</a>
       <a href="slincs-md4-attacks.html">MD4</a>
       <a href="#kdf-eval">2-Level KDF</a>
-      <a href="https://github.com/devonjonte/bench-hashes/tree/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder">Archive</a>
+      <a href="https://github.com/devonjonte/bench-hashes/tree/dc21049fd/2026-12-11-slincs-sufficiency-ladder">Archive</a>
     </nav>
   </div>
 
@@ -36,6 +36,17 @@
     Following <a href="https://www.yukon.org/hashsmash">HashSmash</a>'s frontier layout, each plot places <em>rounds attacked</em> on the
     horizontal axis and <em>log<sub>2</sub> attack cost</em> on the vertical axis: stronger attacks lie farther <strong>right</strong> or <strong>lower down</strong>.
   </p>
+
+  <div class="callout" style="margin:12px 0 16px;">
+    <strong>Pass-2 Deep Red-Team Update (2026-12-12, 01:46&ndash;02:24&nbsp;UTC):</strong>
+    Re-attacked all nine stopping walls with <strong>+~95k additional generated tokens</strong> and <strong>+~38&nbsp;minutes wall-clock</strong>
+    by <strong>Gemini-4-Neon</strong> (<code>reasoning: xhigh</code>; <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">PASS2_REDTEAM_NOTES.md</a>).
+    <strong>Three frontiers advanced (all 100/100 live-verified):</strong>
+    <code>MMO-AES-128</code> (<strong>5/10 &rarr; 6/10</strong>, 2<sup>120</sup> &lt;1&nbsp;KiB RAM),
+    <code>MMO-AES-256</code> (<strong>5/14 &rarr; 6/14</strong>, 2<sup>120</sup> &lt;1&nbsp;KiB RAM), and
+    <code>MD5</code> <code>-short</code> (<strong>43/64 &rarr; 46/64</strong>, 2<sup>96</sup> 32&nbsp;GiB RAM).
+    <strong>Six walls held firm</strong> with stronger SAT/algebraic/empirical proofs (<code>BLAKE3</code>, <code>SHA-3</code>, <code>ChaCha</code>, <code>SHA-256</code>, <code>SHA-1</code>, <code>Ascon</code>).
+  </div>
 
   <div class="kpi-grid">
     <div class="kpi slincs">
@@ -54,34 +65,34 @@
       <div class="kpi-sub">Stop N=7 (folded: 2/20!) · CR 6/20</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">4. MMO-AES-256 (14 r)</div>
-      <div class="kpi-val">5/14 (35.7%)</div>
-      <div class="kpi-sub">Stop N=6 (KDF: +78b!) · CR 6/14</div>
-    </div>
-    <div class="kpi slincs">
-      <div class="kpi-label">5. SHA-256 (64 s)</div>
+      <div class="kpi-label">4. SHA-256 (64 s)</div>
       <div class="kpi-val">23/64 (35.9%)</div>
       <div class="kpi-sub">Stop N=24 · CR 39/64 (60.9%)</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">6. SHA-1 (80 s)</div>
+      <div class="kpi-label">5. SHA-1 (80 s)</div>
       <div class="kpi-val">33/80 (41.3%)</div>
       <div class="kpi-sub">Stop N=34 · CR 80/80 (100%)</div>
     </div>
     <div class="kpi warn">
-      <div class="kpi-label">7. Ascon (12 r) · &gt; CR!</div>
+      <div class="kpi-label">6. Ascon (12 r) · &gt; CR!</div>
       <div class="kpi-val">5/12 (41.7%)</div>
       <div class="kpi-sub">KDF fixes &rarr; 2&ndash;3/12! · CR 4/12</div>
     </div>
     <div class="kpi slincs">
+      <div class="kpi-label">7. MMO-AES-256 (14 r)</div>
+      <div class="kpi-val">6/14 (42.9%)</div>
+      <div class="kpi-sub">+1r Pass 2! Stop N=7 · CR 6/14</div>
+    </div>
+    <div class="kpi slincs">
       <div class="kpi-label">8. MMO-AES-128 (10 r)</div>
-      <div class="kpi-val">5/10 (50.0%)</div>
-      <div class="kpi-sub">Stop N=6 · CR 6/10 (60.0%)</div>
+      <div class="kpi-val">6/10 (60.0%)</div>
+      <div class="kpi-sub">+1r Pass 2! Stop N=7 · CR 6/10</div>
     </div>
     <div class="kpi slincs">
       <div class="kpi-label">9. MD5 (64 s)</div>
-      <div class="kpi-val">43/64 (67.2%)</div>
-      <div class="kpi-sub">Stop N=44* · CR 64/64 (100%)</div>
+      <div class="kpi-val">46/64 (71.9%)</div>
+      <div class="kpi-sub">+3s Pass 2! Stop N=47* · CR 64/64</div>
     </div>
     <div class="kpi failed">
       <div class="kpi-label">10. MD4 (48 s) · FAILS</div>
@@ -143,12 +154,12 @@
     <section class="chart-card" aria-labelledby="ch-aes256-title">
       <div class="chart-head">
         <h2 id="ch-aes256-title" class="chart-title" style="border:0;margin:0;padding:0;">MMO-AES-256 (14 rounds)</h2>
-        <span class="chart-meta">SLINCS stop 6/14 · CR 6/14</span>
+        <span class="chart-meta">SLINCS stop 7/14 · CR 6/14</span>
       </div>
       <svg id="svg-aes256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MMO-AES-256 SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-aes256-attacks.html">N=1–5 attacks (256/256b live!)</a> ·
-        <a href="slincs-aes256-stop.html">Why I stopped at N=6</a>
+        <a href="slincs-aes256-attacks.html">N=1–6 attacks (+1r Pass 2: 2<sup>120</sup>!)</a> ·
+        <a href="slincs-aes256-stop.html">Why I stopped at N=7</a>
       </p>
     </section>
 
@@ -191,24 +202,24 @@
     <section class="chart-card" aria-labelledby="ch-aes-title">
       <div class="chart-head">
         <h2 id="ch-aes-title" class="chart-title" style="border:0;margin:0;padding:0;">MMO-AES-128 (10 rounds)</h2>
-        <span class="chart-meta">SLINCS stop 6/10 · CR 6/10</span>
+        <span class="chart-meta">SLINCS stop 7/10 · CR 6/10</span>
       </div>
       <svg id="svg-aes" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MMO-AES-128 SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-aes-attacks.html">N=1–5 Square attacks (E<sub>1</sub>–E<sub>5</sub>)</a> ·
-        <a href="slincs-aes-stop.html">Why I stopped at N=6</a>
+        <a href="slincs-aes-attacks.html">N=1–6 attacks (+1r Pass 2: 2<sup>120</sup>!)</a> ·
+        <a href="slincs-aes-stop.html">Why I stopped at N=7</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-md5-title">
       <div class="chart-head">
         <h2 id="ch-md5-title" class="chart-title" style="border:0;margin:0;padding:0;">MD5 (64 steps)</h2>
-        <span class="chart-meta">SLINCS stop 44/64* · CR 64/64</span>
+        <span class="chart-meta">SLINCS stop 47/64* · CR 64/64</span>
       </div>
       <svg id="svg-md5" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD5 SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        <a href="slincs-md5-attacks.html">N=1–43 attacks (M<sub>1</sub>–M<sub>43</sub>)</a> ·
-        <a href="slincs-md5-stop.html">Why I stopped at N=44 (*2-block caveat)</a>
+        <a href="slincs-md5-attacks.html">N=1–46 attacks (+3s Pass 2!)</a> ·
+        <a href="slincs-md5-stop.html">Why I stopped at N=47 (*2-block caveat)</a>
       </p>
     </section>
 
@@ -276,9 +287,9 @@
       <tr>
         <td><strong>MMO-AES-256 (14 r)</strong></td>
         <td class="num">6/14 (42.9%)</td>
-        <td class="num">5/14 (35.7%, 2<sup>42</sup> O(1))</td>
-        <td class="num"><strong>5/14 (2<sup>120</sup>; stop N=5 in T&times;M&prime;!)</strong></td>
-        <td>35 &lt; 256 kills N=4 (2<sup>13</sup>&rarr;2<sup>64</sup>) &amp; N=5 Square (2<sup>42</sup>&rarr;2<sup>120</sup> Sasaki MITM, +78 bits harder!)</td>
+        <td class="num">6/14 (42.9%, 2<sup>120</sup> &lt;1&nbsp;KiB)</td>
+        <td class="num"><strong>6/14 (42.9%, 2<sup>120</sup>; N=4,5 +51/+78b!)</strong></td>
+        <td>35 &lt; 256 kills N=4 (2<sup>13</sup>&rarr;2<sup>64</sup>) &amp; N=5 Square (2<sup>42</sup>&rarr;2<sup>120</sup>); Pass-2 N=6 hits single-call <code>D_msg</code> directly</td>
       </tr>
     </tbody>
   </table>
@@ -413,34 +424,34 @@
 
     <article class="link-card attack">
       <div>
-        <div class="card-tag attack">Successful Attacks · MD5 N = 1 .. 43</div>
-        <h3>Algorithms M<sub>1</sub>–M<sub>43</sub>: Disjoint 4-Step Bridge &amp; Direct State-MITM</h3>
+        <div class="card-tag attack">Successful Attacks · MD5 N = 1 .. 46 (+3s Pass 2!)</div>
+        <h3>Algorithms M<sub>1</sub>–M<sub>46</sub>: Disjoint Bridge4, Direct MITM, &amp; R1 <code>IF</code>-Absorption</h3>
         <p>
-          Exact O(1) disjoint <code>bridge4</code> all the way through N=22, 2<sup>32</sup>–2<sup>64</sup> for N=23–30,
-          and 32-bit direct State-MITM (<code>W<sub>R</sub>=[6]</code>, <code>W<sub>B</sub>=[15]</code>) hitting 2<sup>96</sup> time
-          and 2<sup>32</sup> RAM (<code>T &times; M&prime; = 2<sup>111</sup></code>) through N=43 (67.2%).
-          <em>(Gemini-4-Neon: ~11k tokens, ~2 min)</em>
+          Exact O(1) disjoint <code>bridge4</code> through N=22, direct <code>Q<sub>15</sub></code> MITM through N=43,
+          and Pass-2 Round-1 3-word <code>IF</code>-absorption (<code>b=3</code>) + indirect MITM reaching <strong>N=46 (71.9%)</strong> in
+          2<sup>96</sup> time and 32&nbsp;GiB RAM (<code>T &times; M&prime; = 2<sup>111</sup></code>).
+          <em>(Gemini-4-Neon: ~11k + 18k tokens, ~2 + 7 min)</em>
         </p>
       </div>
       <div class="card-actions">
         <a href="slincs-md5-attacks.html">Read full algorithms &amp; verifier &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/verify_md5_ladder.py">verify_md5_ladder.py</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/verify_md5_ladder.py">verify_md5_ladder.py</a>
       </div>
     </article>
 
     <article class="link-card stop">
       <div>
-        <div class="card-tag stop">Why I Stopped · MD5 N = 44 (-short)</div>
-        <h3>Red-Team Stop at SLINCS[MD5f-r44]-short (Complete 16-Word Wall + 2-Block Caveat)</h3>
+        <div class="card-tag stop">Why I Stopped · MD5 N = 47 (-short)</div>
+        <h3>Red-Team Stop at SLINCS[MD5f-r47]-short (R1-Absorption Wall + 2-Block Caveat)</h3>
         <p>
-          At step 43 (N=44), <code>M[6]</code> reappears so <code>[18..43]</code> covers all 16 words, ending fixed-<code>cv</code> MITM.
+          At step&nbsp;46 (N=47), <code>M[15]</code> reappears and closes single/dual Round-1 <code>IF</code>-absorption + indirect MITM.
           <strong>Caveat:</strong> lifting the 64&nbsp;B <code>-short</code> cap enables Sasaki–Aoki's 2-block 2<sup>123.4</sup> break on full 64/64 MD5.
-          <em>(Gemini-4-Neon: ~7k tokens, ~2 min)</em>
+          <em>(Gemini-4-Neon: ~7k + 18k tokens, ~2 + 7 min)</em>
         </p>
       </div>
       <div class="card-actions">
-        <a href="slincs-md5-stop.html">Read full N=44 analysis &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/MD5_LADDER_NOTES.md">MD5_LADDER_NOTES.md</a>
+        <a href="slincs-md5-stop.html">Read full N=47 analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">PASS2_REDTEAM_NOTES.md</a>
       </div>
     </article>
 
@@ -478,33 +489,32 @@
 
     <article class="link-card attack">
       <div>
-        <div class="card-tag attack">Successful Attacks · MMO-AES-128 N = 1 .. 5</div>
-        <h3>Algorithms E<sub>1</sub>–E<sub>5</sub>: Live Square Integral 128-Bit <code>sk_seed</code> Key Recovery</h3>
+        <div class="card-tag attack">Successful Attacks · MMO-AES-128 N = 1 .. 6 (+1r Pass 2!)</div>
+        <h3>Algorithms E<sub>1</sub>–E<sub>6</sub>: Live Square Key Recovery &amp; 6r <code>ShiftRows&sup2;</code> MITM</h3>
         <p>
-          Layer-2 <code>0x8 WOTS_PRF</code> exposes 2,048 complete 1-byte AES &Delta;-sets: N=4 recovers all 128/128 bits of <code>sk_seed</code>
-          live in 67&nbsp;ms (2<sup>12</sup> ops); N=5 breaks in 2<sup>40</sup> time and O(1) RAM (4B K<sub>5</sub> + 1B InvMC(K<sub>4</sub>)).
-          <em>(Gemini-4-Neon: ~16k tokens, ~4 min)</em>
+          N=4 recovers all 128/128 bits of <code>sk_seed</code> live in 67&nbsp;ms; N=5 breaks in 2<sup>40</sup>;
+          Pass-2 <strong>E<sub>6</sub></strong> breaks <strong>6/10 (60.0%)</strong> on <code>D_msg</code> in <strong>2<sup>120</sup> time, &lt;1&nbsp;KiB RAM</strong> (100/100 live!).
+          <em>(Gemini-4-Neon: ~16k + 24k tokens, ~4 + 9 min)</em>
         </p>
       </div>
       <div class="card-actions">
         <a href="slincs-aes-attacks.html">Read full algorithms &amp; verifier &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/verify_aes_ladder.py">verify_aes_ladder.py</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/verify_aes_r6_mitm.py">verify_aes_r6_mitm.py</a>
       </div>
     </article>
 
     <article class="link-card stop">
       <div>
-        <div class="card-tag stop">Why I Stopped · MMO-AES-128 N = 6</div>
-        <h3>Red-Team Stop at SLINCS[MMO-AES128-r6]-short (MDS Branch-5 + 5-MC Wall)</h3>
+        <div class="card-tag stop">Why I Stopped · MMO-AES-128 N = 7</div>
+        <h3>Red-Team Stop at SLINCS[MMO-AES128-r7]-short (6th MixColumns + MDS Branch-5)</h3>
         <p>
-          AES MDS branch number 5 proves &le;3 active bytes in Layer-2 tweaks yield 0 single-byte R1 pairs (blocking 6r Square/DKS under q<sub>s</sub>&le;10<sup>9</sup>),
-          while 5 <code>MixColumns</code> close fixed-key <code>D_msg</code> MITM — strictly earlier than 6r Rebound CR (2<sup>56</sup>).
-          <em>(Gemini-4-Neon: ~12k tokens, ~3 min)</em>
+          At N=7 (6 MCs), R6 <code>MixColumns</code> breaks <code>ShiftRows&sup2;</code> column separation on <code>D_msg</code> while MDS branch-5 blocks <code>0x4/0x8</code> key recovery under q<sub>s</sub>&le;10<sup>9</sup>.
+          <em>(Gemini-4-Neon: ~12k + 24k tokens, ~3 + 9 min)</em>
         </p>
       </div>
       <div class="card-actions">
-        <a href="slincs-aes-stop.html">Read full N=6 analysis &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/AES_LADDER_NOTES.md">AES_LADDER_NOTES.md</a>
+        <a href="slincs-aes-stop.html">Read full N=7 analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">PASS2_REDTEAM_NOTES.md</a>
       </div>
     </article>
 
@@ -541,33 +551,32 @@
 
     <article class="link-card attack">
       <div>
-        <div class="card-tag attack">Successful Attacks &middot; MMO-AES-256 N = 1 .. 5</div>
-        <h3>Algorithms A256<sub>1</sub>&ndash;A256<sub>5</sub>: Live 256/256-Bit <code>sk_seed</code> Key Recovery</h3>
+        <div class="card-tag attack">Successful Attacks &middot; MMO-AES-256 N = 1 .. 6 (+1r Pass 2!)</div>
+        <h3>Algorithms A256<sub>1</sub>&ndash;A256<sub>6</sub>: Live 256/256b Key Recovery &amp; 6r <code>ShiftRows&sup2;</code> MITM</h3>
         <p>
-          4r Square (<code>K<sub>4</sub></code>) + 3r MDS-subspace DDT (<code>K<sub>3</sub></code>) recovers <strong>all 256/256 bits</strong> of AES-256
-          <code>sk_seed</code> verbatim in 233.2&nbsp;ms (2<sup>13</sup> ops); N=5 breaks in 2<sup>42</sup> time and O(1) RAM.
-          <em>(Gemini-4-Neon: ~10k tokens, ~3 min)</em>
+          N=4 recovers <strong>all 256/256 bits</strong> verbatim in 233.2&nbsp;ms; N=5 breaks in 2<sup>42</sup>;
+          Pass-2 <strong>A256<sub>6</sub></strong> breaks <strong>6/14 (42.9%)</strong> on <code>D_msg</code> in <strong>2<sup>120</sup> time, &lt;1&nbsp;KiB RAM</strong> (100/100 live!).
+          <em>(Gemini-4-Neon: ~10k + 10k tokens, ~3 + 4 min)</em>
         </p>
       </div>
       <div class="card-actions">
         <a href="slincs-aes256-attacks.html">Read full algorithms &amp; verifier &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/verify_aes256_ladder.py">verify_aes256_ladder.py</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/verify_aes_r6_mitm.py">verify_aes_r6_mitm.py</a>
       </div>
     </article>
 
     <article class="link-card stop">
       <div>
-        <div class="card-tag stop">Why I Stopped &middot; MMO-AES-256 N = 6</div>
-        <h3>Red-Team Stop at SLINCS[MMO-AES256-r6]-short (MDS Branch-5 &amp; No Related Keys)</h3>
+        <div class="card-tag stop">Why I Stopped &middot; MMO-AES-256 N = 7</div>
+        <h3>Red-Team Stop at SLINCS[MMO-AES256-r7]-short (6th MixColumns &amp; No Related Keys)</h3>
         <p>
-          MDS branch-5 blocks 6r Square under q<sub>s</sub>&le;10<sup>9</sup>, MMO mode eliminates Biryukov&ndash;Khovratovich related-key attacks,
-          and 5 <code>MixColumns</code> close fixed-key MITM — while 2-level KDF pushes N=5 from 2<sup>42</sup> to 2<sup>120</sup>.
-          <em>(Gemini-4-Neon: ~6k tokens, ~2 min)</em>
+          At N=7 (6 MCs), R6 <code>MixColumns</code> breaks <code>ShiftRows&sup2;</code> separation; MDS branch-5 blocks <code>0x4/0x8</code> and MMO mode eliminates related-key attacks.
+          <em>(Gemini-4-Neon: ~6k + 10k tokens, ~2 + 4 min)</em>
         </p>
       </div>
       <div class="card-actions">
-        <a href="slincs-aes256-stop.html">Read full N=6 analysis &rarr;</a>
-        <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/AES256_LADDER_NOTES.md">AES256_LADDER_NOTES.md</a>
+        <a href="slincs-aes256-stop.html">Read full N=7 analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">PASS2_REDTEAM_NOTES.md</a>
       </div>
     </article>
 
@@ -596,8 +605,8 @@
     Crucially, <strong>NIST SP&nbsp;800-232 <code>Ascon</code> broke 5/12 rounds (41.7%) under baseline <code>SLINCS-2026-12-10-r2</code> — strictly worse than <code>Ascon-Hash</code>'s 4/12 (33.3%) collision frontier</strong> — directly validating our primitive-agnostic 2-level 256-bit per-leaf KDF, which restores Ascon to 2&ndash;3/12 while cutting SHA-3 and unfolded ChaCha in half!
   </div>
   <div class="callout">
-    <strong>2. Complete monotonic margin ranking across all ten families (under baseline <code>SLINCS-2026-12-10-r2</code>):</strong>
-    <code>BLAKE3</code> (14.3%) &lt; <code>SHA-3</code> (16.7%; <strong>8.3% w/ KDF</strong>) &lt; <code>ChaCha</code> (30.0% unfolded; <strong>10.0% folded</strong>) &lt; <code>MMO-AES-256</code> (35.7%) &lt; <code>SHA-256</code> (35.9%) &lt; <code>SHA-1</code> (41.3%) &lt; <code>Ascon</code> (41.7%; <strong>16.7%&ndash;25.0% w/ KDF!</strong>) &lt; <code>MMO-AES-128</code> (50.0%) &lt; <code>MD5</code> (67.2% <code>-short</code> / 100% 2-block) &lt; <code>MD4</code> (100%).
+    <strong>2. Complete monotonic margin ranking across all ten families (after Pass&nbsp;2, under baseline <code>SLINCS-2026-12-10-r2</code>):</strong>
+    <code>BLAKE3</code> (14.3%) &lt; <code>SHA-3</code> (16.7%; <strong>8.3% w/ KDF</strong>) &lt; <code>ChaCha</code> (30.0% unfolded; <strong>10.0% folded</strong>) &lt; <code>SHA-256</code> (35.9%) &lt; <code>SHA-1</code> (41.3%) &lt; <code>Ascon</code> (41.7%; <strong>16.7%&ndash;25.0% w/ KDF!</strong>) &lt; <code>MMO-AES-256</code> (<strong>42.9%, +1r Pass&nbsp;2</strong>) &lt; <code>MMO-AES-128</code> (<strong>60.0%, +1r Pass&nbsp;2</strong>) &lt; <code>MD5</code> (<strong>71.9% <code>-short</code>, +3s Pass&nbsp;2</strong> / 100% 2-block) &lt; <code>MD4</code> (100%).
   </div>
 
   <h2>Complete Round-by-Round Cost Ledger</h2>
@@ -624,7 +633,7 @@
   <div class="foot">
     <strong>Provenance &amp; Independent Verification:</strong>
     All scripts, ladder notes, and dual checksums (<code>SHA256SUMS</code> + <code>BLAKE3SUMS</code>) are permanently archived at
-    <a href="https://github.com/devonjonte/bench-hashes/tree/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ d7e41a6e0</a>
+    <a href="https://github.com/devonjonte/bench-hashes/tree/dc21049fd/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ dc21049fd</a>
     and registered publicly in <a href="https://github.com/servil-software-factory/blincs-paper/issues/124">blincs-paper#124</a>.
     Machine-checked Lean&nbsp;4 + <code>drat-trim</code> structural hurdle proofs for 40-step SHA-256 and 3-round BLAKE3 collisions are registered in
     <a href="https://github.com/servil-software-factory/blincs-paper/issues/123">blincs-paper#123</a>;

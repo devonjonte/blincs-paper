@@ -94,6 +94,15 @@
     </tbody>
   </table>
 
+  <div class="callout stop">
+    <strong>Pass-2 Deep Red-Team Check (+~8k tokens, +~3&nbsp;min wall-clock, Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
+    Computed the exact 5&times;8 linear/independence dependency matrix of <code>&Phi;<sub>16..23</sub>(R)</code> and
+    <code>&Psi;<sub>16..23</sub>(B)</code> in Double-Bridge N=24: <strong>0/8 equations</strong> admit an O(1) linear solve on either side,
+    confirming the 2<sup>128</sup> 2-list MITM barrier across 8 schedule equations. Also verified <code>0xB</code> Merkle
+    (<code>W[0..3]</code> contaminates all <code>W[16..23]</code> via <code>&sigma;<sub>1</sub></code>) and confirmed unique per-node
+    <code>HRS16</code> tweaks prevent multi-target sharing across 10<sup>9</sup> tree nodes. Wall N=24 holds firm.
+  </div>
+
   <div class="foot">
     Archived notes &amp; dual checksums:
     <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/SHA256_LADDER_NOTES.md">SHA256_LADDER_NOTES.md</a> ·

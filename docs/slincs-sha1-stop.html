@@ -65,11 +65,20 @@
     </tbody>
   </table>
 
+  <div class="callout stop">
+    <strong>Pass-2 Deep Red-Team Check (+~12k tokens, +~5&nbsp;min wall-clock, Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
+    Proved an exact algebraic dimension wall for fixed-<code>cv</code> 160-bit <code>SHA-1</code> indirect partial matching (<code>g=5</code>):
+    <code>d<sub>R</sub> + d<sub>B</sub> + M &le; 1024 &minus; 32(N &minus; 5) = 96</code> at N=34, whereas beating 2<sup>128</sup> requires
+    <code>min(d<sub>R</sub>, d<sub>B</sub>, M) &ge; 33</code> (<code>&ge; 99 &gt; 96</code> — missing by 3&nbsp;bits!).
+    Also constructed linear Round-1 <code>IF</code>-absorption (<code>&Delta;W[b], &minus;ROL<sub>5</sub>, &minus;ROR<sub>2</sub></code>) and proved rigorously
+    that any <code>W<sub>R</sub></code> orthogonal to <code>[m+g..N&minus;1]</code> disturbs <code>W[0..b+5]</code> and breaks absorption. Wall N=34 holds firm.
+  </div>
+
   <div class="foot">
     Archived notes:
-    <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/SHA1_LADDER_NOTES.md">SHA1_LADDER_NOTES.md</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">PASS2_REDTEAM_NOTES.md</a> ·
     <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a> ·
-    <a href="slincs-md5-attacks.html">Next: MD5 Attacks (N=1–43) &rarr;</a>
+    <a href="slincs-md5-attacks.html">Next: MD5 Attacks (N=1–46) &rarr;</a>
   </div>
 </div>
 </body>

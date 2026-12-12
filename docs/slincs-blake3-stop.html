@@ -68,9 +68,22 @@
     </li>
   </ul>
 
+  <div class="callout stop">
+    <strong>Pass-2 Deep Red-Team Check (+~16k tokens, +~7&nbsp;min wall-clock, Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
+    Proved <code>cadical</code> <strong>16/16 UNSAT</strong> on all 8 single-output-word 32-byte folded <code>HR 1..3</code> linear masks through
+    <strong><code>W &le; 14</code> (<code>0x8</code>) and <code>W &le; 16</code> (<code>0x4</code>, exceeding all 2<sup>33.9</sup> <code>0x4 FORS_PRF</code> outputs!)</strong>
+    even after giving away 64&nbsp;bits of <code>sk_seed</code> (<code>h<sub>0</sub>, h<sub>4</sub></code>) to peel <code>HR 0</code>;
+    proved exact minimum 1-half-round (<code>HR 3</code>) folded linear weight <code>W = 6</code> (<code>y[6][13]</code>, UNSAT <code>W &le; 5</code>);
+    proved full 2-round <code>&Delta;t<sub>0</sub> &rarr; HR 0..3</code> differentials UNSAT through <code>W &le; 36</code>;
+    and discovered a real <strong>10.26&sigma;</strong> (<code>cor = &minus;2<sup>&minus;9.64</sup></code>) bias on artificially isolated
+    <code>v[8][31] &rarr; y[3][4]</code> over <code>HR 1..3</code> folded (<code>N=2<sup>26</sup></code>), proving that passing any real
+    <code>&Delta;t<sub>0</sub></code> through <code>HR 0</code> forces &ge;7 extra active bits that extinguish the signal to <strong><code>|z|=3.43</code> noise</strong>
+    (<code>probe_b3_min_hr0.cpp</code>). Wall N=2 holds firm.
+  </div>
+
   <div class="foot">
     Archived notes &amp; dual checksums:
-    <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/BLAKE3_LADDER_NOTES.md">BLAKE3_LADDER_NOTES.md</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">PASS2_REDTEAM_NOTES.md</a> ·
     <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a> ·
     <a href="slincs-sha256-attacks.html">Compare SHA-256 Attacks (N=1..23) &rarr;</a>
   </div>

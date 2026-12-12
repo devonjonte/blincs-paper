@@ -48,9 +48,18 @@
     cutting Ascon's SLINCS frontier down to <strong>2/12 (256-bit subkey) / 3/12 (128-bit subkey)</strong> — strictly tighter than 4/12 CR!
   </p>
 
+  <div class="callout stop">
+    <strong>Pass-2 Deep Red-Team Check (+~6k tokens, +~2&nbsp;min wall-clock, Gemini-4-Neon <code>reasoning: xhigh</code>):</strong>
+    Computed the exact Round-1 (N=2) full-state quadratic conflict graph on all 19 Layer-2 bits of <code>x<sub>4</sub></code>
+    (135/171 edges &rarr; max R1-independent set is only <strong>2&nbsp;bits</strong> <code>{1, 6}</code>).
+    Tested conditional cubes killing all R0/R1 <code>t<sub>0</sub></code> quadratic terms (<code>K<sub>0</sub>=0</code>,
+    <code>K<sub>0</sub>=0xFFFF..FFFF</code>, <code>K<sub>1</sub>=0</code>, 64 trials, <code>FP &lt; 2<sup>&minus;64</sup></code>, <code>probe_ascon_n6.cpp</code>):
+    <strong><code>ZERO = 0/64</code></strong> at N=6, d=19. Wall N=6 holds firm.
+  </div>
+
   <div class="foot">
     Archived evidence &amp; dual checksums:
-    <a href="https://github.com/devonjonte/bench-hashes/tree/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ d7e41a6e0</a>.
+    <a href="https://github.com/devonjonte/bench-hashes/tree/dc21049fd/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ dc21049fd</a>.
   </div>
 </div>
 </body>

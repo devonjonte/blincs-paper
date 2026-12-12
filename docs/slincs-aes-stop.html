@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why I Stopped at N = 6 — SLINCS[MMO-AES128-r6]-short</title>
+<title>Why I Stopped at N = 7 — SLINCS[MMO-AES128-r7]-short</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
@@ -11,26 +11,26 @@
   <div class="topbar">
     <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
     <nav class="nav-links">
-      <a href="slincs-aes-attacks.html">&larr; N=1–5 Attack Algorithms</a>
-      <a href="https://github.com/devonjonte/bench-hashes/blob/dc95c5449/2026-12-11-slincs-sufficiency-ladder/AES_LADDER_NOTES.md">Raw Notes</a>
+      <a href="slincs-aes-attacks.html">&larr; N=1–6 Attack Algorithms</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/dc21049fd/2026-12-11-slincs-sufficiency-ladder/PASS2_REDTEAM_NOTES.md">Pass-2 Notes</a>
     </nav>
   </div>
 
-  <h1>Why I Stopped at N = 6: SLINCS[MMO-AES128-r6]-short</h1>
+  <h1>Why I Stopped at N = 7: SLINCS[MMO-AES128-r7]-short</h1>
   <p class="dek">
-    At <strong>N = 6 / 10 rounds (60.0%)</strong>, <code>SLINCS[MMO-AES128-r6]-short</code> hits a double structural lock:
-    AES's MDS branch number&nbsp;5 blocks 6-round key recovery under <code>q<sub>s</sub> &le; 10<sup>9</sup></code>,
-    while 5 <code>MixColumns</code> layers close single-block fixed-key <code>D_msg</code> MITM — strictly earlier than
-    <code>MMO-AES-128</code>'s 6-round Rebound collision break (2<sup>56</sup>, Gilbert–Peyrin FSE&nbsp;2010).
+    In Pass&nbsp;2, we broke through our Pass-1 N=6 wall using AES's <code>ShiftRows&sup2;</code> even/odd-column invariant
+    (<code>E<sub>6</sub></code>: 2<sup>120</sup> time, &lt;1&nbsp;KiB RAM, verified 100/100 live).
+    Deterministic forgery now stops at <strong>N = 7 / 10 rounds (70.0%)</strong>, where a sixth <code>MixColumns</code> layer
+    destroys <code>ShiftRows&sup2;</code> column separation on <code>D_msg</code> while AES MDS branch number&nbsp;5 blocks <code>0x4/0x8</code> key recovery.
   </p>
 
   <div class="callout">
     <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
-    ~12k generated tokens and ~3&nbsp;minutes wall-clock time (00:57–01:00&nbsp;UTC, including MDS branch-number verification
-    and <code>InvSubBytes</code> partial-sums / fixed-key MITM barrier proofs).
+    Pass&nbsp;1: ~12k tokens, ~3&nbsp;min. <strong>Pass&nbsp;2 (breaking N=6 &amp; probing N=7): +~24k tokens, +~9&nbsp;min wall-clock</strong>
+    (including <code>0x4 FORS_PRF</code> 2<sup>33.9</sup>-text impossible-differential &amp; mixture-quartet checks plus N=7 6-MC separation tests).
   </div>
 
-  <h2>Surface 1: AES MDS Branch Number 5 Blocks 6-Round Key Recovery Under <code>q<sub>s</sub> &le; 10<sup>9</sup></code></h2>
+  <h2>Surface 1: AES MDS Branch Number 5 Blocks Key Recovery at N &ge; 6 Under <code>q<sub>s</sub> &le; 10<sup>9</sup></code></h2>
   <ul>
     <li>Every published sub-2<sup>128</sup> key-recovery attack on 6-round <code>AES-128</code> — Partial Sums Square (Ferguson et&nbsp;al. FSE&nbsp;2000: 6 &times; 2<sup>32</sup> texts),
       Demirci–Sel&ccedil;uk / DKS / Derbez–Fouque–Jean MITM (ASIACRYPT&nbsp;2010 / EUROCRYPT&nbsp;2013: 2<sup>32</sup> texts),
@@ -45,14 +45,12 @@
       and <code>InvSubBytes</code> in Round&nbsp;4 blocks additive MITM splitting across the 4 columns of <code>K<sub>6</sub></code>.</li>
   </ul>
 
-  <h2>Surface 2: Known-Key <code>D_msg</code> MITM &amp; 6-Round Rebound Collisions</h2>
+  <h2>Surface 2: Sixth <code>MixColumns</code> Closes <code>ShiftRows&sup2;</code> Fixed-Key <code>D_msg</code> MITM at N = 7</h2>
   <ul>
-    <li><strong>Known-key <code>D_msg</code> MITM (<code>AES<sub>K_msg</sub>(M) &oplus; M = T</code>):</strong>
-      With 5 <code>MixColumns</code> (R1..R5), the untouched-<code>X<sub>0</sub></code> backward frontier (<code>Y<sub>2</sub></code>) and
-      untouched-<code>X<sub>6</sub></code> forward frontier (<code>Y<sub>5</sub></code>) are separated by <strong>3 full <code>MixColumns</code> (R2, R3, R4)</strong>,
-      defeating single-block fixed-key MITM. (Sasaki ASIACRYPT&nbsp;2011's 7-round 2<sup>120</sup> attack relies on free-key pseudo-preimages on <code>DM-AES-128</code>.)</li>
-    <li><strong>6-round Rebound collisions (2<sup>56</sup>, Gilbert–Peyrin FSE&nbsp;2010):</strong>
-      Completely neutralized by <code>SLINCS</code>'s signer-randomized <code>R &rarr; K_msg</code>.</li>
+    <li><strong>Why Pass&nbsp;2 broke N=6 (5 MCs) but stops at N=7 (6 MCs):</strong>
+      At N=6, skipping <code>MixColumns</code> in Round&nbsp;6 left only 5 MCs (3 forward + 2 backward from <code>S<sub>4</sub></code>), allowing <code>RED</code> and <code>BLUE</code> to remain disjoint across <code>R5 &rarr; R6 &rarr; &oplus;H &rarr; R1</code> via <code>ShiftRows&sup2;</code>.
+      At N=7 (<code>R1..R6</code> all have <code>MixColumns</code>, 6 MCs total), any single-column <code>RED</code> and <code>BLUE</code> entering <code>R6</code> spread across all 4 columns before <code>R6 MixColumns</code>, forcing non-linear mixing before <code>S<sub>6</sub></code>.</li>
+    <li><strong><code>0x4 FORS_PRF</code> (2<sup>33.9</sup> known texts in bytes 0..5):</strong> Even though <code>0x4</code> exposes 2<sup>34.8</sup> exact 1-diagonal pairs (bytes 0, 5), bytes 6..15 remain zero, so MDS branch number&nbsp;5 still forbids any 1-active-byte state after R1 <code>MixColumns</code>, and random-tweak density yields only ~2<sup>11.6</sup> complete 2-byte mixture quartets (&ll; 2<sup>32</sup>).</li>
   </ul>
 
   <div class="foot">
