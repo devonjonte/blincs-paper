@@ -165,16 +165,16 @@
       },
       slincs: {
         time: [
-          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=1 byte-independent inversion", href: "#compliant-modes" },
-          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=2 4 independent diagonal eqs (4 * 2^32 = 2^34, O(1) RAM)", href: "#compliant-modes" },
-          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=3 D_msg MITM (BLUE D_1 fixes S_1^A[5],S_1^B[5]; 25/25 live -> 2^112, ~1 MiB RAM)", href: "#compliant-modes" },
-          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Sum-of-PRPs-AES-256 STOPS at N=4 (hiding 50% state kills N=4,5 Square & N=6 A256_6!)", href: "#compliant-modes" }
+          { r: 1, y: 0,  ram: "O(1)", tm: 0,  status: "broken", name: "6-req 4-Diag Sum-of-PRPs-AES-256: N=1 O(1)", href: "#compliant-modes" },
+          { r: 2, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "6-req 4-Diag Sum-of-PRPs-AES-256: N=2 255-XOR integral leaf forgery (T=2^8, O(1) RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 3, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "WAVE-7 SLASH (2^112 -> 2^8!!): 3r 1-byte Lambda-set XOR-sum = 0 => 255-XOR universal WOTS leaf forgery (1000/1000 live, O(1) RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 4, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=4 (PRF & stateful XMSS/LMS break at N=4 via live 0.92s 2^32 integral; stateless SLINCS safe via Req #4 R->idx_tree!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r4_2p32_prf_vs_slincs.cpp" }
         ],
         tm: [
-          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=1 O(1)", href: "#compliant-modes" },
-          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=2 (2^34 O(1) RAM)", href: "#compliant-modes" },
-          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req Sum-of-PRPs-AES-256: N=3 (2^112 T*M', ~1 MiB RAM, 25/25 live)", href: "#compliant-modes" },
-          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req Sum-of-PRPs-AES-256 STOPS at N=4", href: "#compliant-modes" }
+          { r: 1, y: 0,  ram: "O(1)", tm: 0,  status: "broken", name: "6-req Sum-of-PRPs-AES-256: N=1 O(1)", href: "#compliant-modes" },
+          { r: 2, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "6-req Sum-of-PRPs-AES-256: N=2 (2^8 O(1))", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 3, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "WAVE-7 SLASH: N=3 255-XOR universal leaf forgery (2^8 T*M', 1000/1000 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 4, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=4 (stateless SLINCS safe via Req #4!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r4_2p32_prf_vs_slincs.cpp" }
         ]
       },
       cr: {
@@ -261,16 +261,16 @@
       },
       slincs: {
         time: [
-          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req DualKey-XOR-AES-128 (256b key): N=1 byte-independent inversion", href: "#compliant-modes" },
-          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req DualKey-XOR-AES-128: N=2 4 independent diagonal eqs (2^34, O(1) RAM)", href: "#compliant-modes" },
-          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req DualKey-XOR-AES-128: N=3 D_msg MITM (25/25 live -> 2^112, ~1 MiB RAM)", href: "#compliant-modes" },
-          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req DualKey-XOR-AES-128 STOPS at N=4 (cuts broken rounds in half!)", href: "#compliant-modes" }
+          { r: 1, y: 0,  ram: "O(1)", tm: 0,  status: "broken", name: "6-req DualKey-XOR-AES-128: N=1 O(1)", href: "#compliant-modes" },
+          { r: 2, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "6-req DualKey-XOR-AES-128: N=2 255-XOR integral leaf forgery (T=2^8, O(1) RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 3, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "WAVE-7 SLASH (2^112 -> 2^8!!): 3r 1-byte Lambda-set XOR-sum = 0 => 255-XOR universal WOTS leaf forgery (1000/1000 live, O(1) RAM!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 4, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=4 (PRF & stateful XMSS/LMS break at N=4 via live 0.87s 2^32 integral; stateless SLINCS safe via Req #4 R->idx_tree!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r4_2p32_prf_vs_slincs.cpp" }
         ],
         tm: [
-          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "5-req DualKey-XOR-AES-128: N=1 O(1)", href: "#compliant-modes" },
-          { r: 2, y: 34,  ram: "O(1)",   tm: 34,  status: "broken", name: "5-req DualKey-XOR-AES-128: N=2 (2^34 O(1) RAM)", href: "#compliant-modes" },
-          { r: 3, y: 112, ram: "~1 MiB", tm: 112, status: "broken", name: "5-req DualKey-XOR-AES-128: N=3 (2^112 T*M', 25/25 live)", href: "#compliant-modes" },
-          { r: 4, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "5-req DualKey-XOR-AES-128 STOPS at N=4", href: "#compliant-modes" }
+          { r: 1, y: 0,  ram: "O(1)", tm: 0,  status: "broken", name: "6-req DualKey-XOR-AES-128: N=1 O(1)", href: "#compliant-modes" },
+          { r: 2, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "6-req DualKey-XOR-AES-128: N=2 (2^8 O(1))", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 3, y: 8,  ram: "O(1)", tm: 8,  status: "broken", name: "WAVE-7 SLASH: N=3 255-XOR universal leaf forgery (2^8 T*M', 1000/1000 live!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+          { r: 4, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=4 (stateless SLINCS safe via Req #4!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r4_2p32_prf_vs_slincs.cpp" }
         ]
       },
       cr: {
