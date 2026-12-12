@@ -70,23 +70,25 @@
       xTicks: [1, 2, 3, 6, 10, 15, 20],
       slincs: {
         time: [
-          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C1: O(1) quarter-round inversion", href: "slincs-chacha-attacks.html" },
-          { r: 2, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C2: O(1) 1-double-round inversion (32 B folded live |z|=2041.6)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (32 B folded SLINCS-2026-12-10-r2: 26.7σ dist at N=3, noise at N=4; note unhardened 64 B unfolded breaks 6/20 at 2^77.4!)", href: "slincs-chacha-stop.html" }
+          { r: 1, y: 0,  ram: "O(1)",    tm: 0,   status: "broken", name: "C1: O(1) independent column-round inversion", href: "slincs-chacha-attacks.html" },
+          { r: 2, y: 65, ram: "2^64 tbl",tm: 112, status: "broken", name: "C2: 1-double-round 32 B folded key recovery (2^65 time / 2^64 RAM; or 2^97 in 32 GiB => T*M'=2^112)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=3 (32 B folded SLINCS-2026-12-10-r2: 26.7σ dist at N=3, noise at N=4; note unhardened 64 B unfolded breaks 6/20 at 2^77.4!)", href: "slincs-chacha-stop.html" }
         ],
         tm: [
-          { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C1: O(1) RAM", href: "slincs-chacha-attacks.html" },
-          { r: 2, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "C2: O(1) RAM (32 B folded)", href: "slincs-chacha-attacks.html" },
-          { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (normative 32 B folded ChaCha)", href: "slincs-chacha-stop.html" }
+          { r: 1, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "C1: O(1) RAM", href: "slincs-chacha-attacks.html" },
+          { r: 2, y: 112, ram: "32 GiB", tm: 112, status: "broken", name: "C2: 2^97 time * 2^15 MiB (32 GiB) = 2^112 T*M' (32 B folded)", href: "slincs-chacha-attacks.html" },
+          { r: 3, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=3 (normative 32 B folded ChaCha)", href: "slincs-chacha-stop.html" }
         ]
       },
       cr: {
         time: [
+          { r: 2, y: 0,   ram: "<1 MiB",  tm: 0,   status: "cr", name: "2-round ChaCha permutation collision (trivial O(1))", href: "slincs-chacha-stop.html" },
           { r: 4, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "4-round ChaCha rebound / differential collision", href: "slincs-chacha-stop.html" },
           { r: 6, y: 104, ram: "<1 MiB",  tm: 104, status: "cr", name: "6-round ChaCha rebound collision baseline (~2^88-2^104)", href: "slincs-chacha-stop.html" },
           { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round ChaCha collision wall", href: "slincs-chacha-stop.html" }
         ],
         tm: [
+          { r: 2, y: 0,   ram: "<1 MiB",  tm: 0,   status: "cr", name: "2-round ChaCha collision (O(1))", href: "slincs-chacha-stop.html" },
           { r: 4, y: 32,  ram: "<1 MiB",  tm: 32,  status: "cr", name: "4-round ChaCha collision", href: "slincs-chacha-stop.html" },
           { r: 6, y: 104, ram: "<1 MiB",  tm: 104, status: "cr", name: "6-round ChaCha rebound collision", href: "slincs-chacha-stop.html" },
           { r: 7, y: 128, ram: "Unbroken", tm: 128, status: "cr-wall", name: "7-round ChaCha collision wall", href: "slincs-chacha-stop.html" }
@@ -135,12 +137,12 @@
       slincs: {
         time: [
           { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "As1: direct 1-round Ascon-p inversion on D_msg", href: "slincs-ascon-attacks.html" },
-          { r: 2, y: 48,  ram: "O(1)", tm: 48,  status: "broken", name: "As2: 2-round Ascon-Hash256 D_msg preimage (~2^32-2^64, 8 free blocks)", href: "slincs-ascon-attacks.html" },
+          { r: 2, y: 103, ram: "O(1)", tm: 103, status: "broken", name: "As2: 2-round 256-bit Ascon-Hash256 D_msg preimage (~2^103, 4 squeezes; ~2^40 on 128b Ascon-Xof)", href: "slincs-ascon-attacks.html" },
           { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (256-bit sk_seed: 0x8 leaks only 42/320 bits -> 2^278 rem! Note: 128-bit Ascon-128 falls through N=5!)", href: "slincs-ascon-stop.html" }
         ],
         tm: [
           { r: 1, y: 0,   ram: "O(1)", tm: 0,   status: "broken", name: "As1: O(1) RAM", href: "slincs-ascon-attacks.html" },
-          { r: 2, y: 48,  ram: "O(1)", tm: 48,  status: "broken", name: "As2: 2-round Ascon-Hash256 D_msg preimage", href: "slincs-ascon-attacks.html" },
+          { r: 2, y: 103, ram: "O(1)", tm: 103, status: "broken", name: "As2: 2-round 256-bit Ascon-Hash256 D_msg preimage (~2^103)", href: "slincs-ascon-attacks.html" },
           { r: 3, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=3 (normative 256-bit Ascon-Hash256)", href: "slincs-ascon-stop.html" }
         ]
       },
@@ -559,7 +561,8 @@
       ["SHA-3", "Collision (CR)", "5 / 24", "20.8%", "46", "< 1 MiB", "46", "cr", "Qiao-Song-Liu-Guo (EUROCRYPT 2017)", "https://www.yukon.org/hashsmash"],
       ["SHA-3", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "HashSmash sha3-256-r6 (8fdd5183, 4cp_A4 + H_2=145.85b)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["SHA-3", "Collision (CR)", "7 / 24", "29.2%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (blincs-paper#123 companion audit)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
-      ["ChaCha (32 B folded)", "SLINCS-short", "1–2 / 20", "10.0%", "0", "O(1)", "0", "broken", "C1–C2: 1-double-round inversion (unhardened 64 B r1: 6/20 at 2^77.4)", "slincs-chacha-attacks.html"],
+      ["ChaCha (32 B folded)", "SLINCS-short", "1 / 20", "5.0%", "0", "O(1)", "0", "broken", "C1: independent column-round O(1) inversion", "slincs-chacha-attacks.html"],
+      ["ChaCha (32 B folded)", "SLINCS-short", "2 / 20", "10.0%", "65", "2^64 tbl", "112 (32 GiB)", "broken", "C2: 1-double-round 32 B folded key recovery (2^97 in 32 GiB; unfolded r1: 6/20)", "slincs-chacha-attacks.html"],
       ["ChaCha (32 B folded)", "SLINCS-short", "3 / 20", "15.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=3 (32 B fold kills PNB; 26.7σ dist at N=3, noise at N=4)", "slincs-chacha-stop.html"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "Reduced-round ChaCha rebound collision baseline", "slincs-chacha-stop.html"],
       ["MMO-AES-256", "SLINCS-short", "1–5 / 14", "35.7%", "0–42", "O(1)", "0–42", "broken", "A256_1–5: 4r live 256/256b (233 ms) + 5r Square (2^42 O(1))", "slincs-aes256-attacks.html"],
@@ -585,7 +588,7 @@
       ["SHA-1", "SLINCS-short", "33 / 80", "41.3%", "118", "2^43 entries", "≥ 128", "broken", "H33: Fractional-Word Zero-Carry MITM (42b match)", "slincs-sha1-attacks.html#h21-33"],
       ["SHA-1", "SLINCS-short", "34 / 80", "42.5%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=34 (linear-schedule dimension wall)", "slincs-sha1-stop.html"],
       ["SHA-1", "Collision (CR)", "80 / 80", "100.0%", "63.1", "< 1 MiB", "63.1", "cr", "FULL SHA-1 broken (SHAttered 2017; Shambles 2020: 2^63.4)", "slincs-sha1-stop.html"],
-      ["Ascon-Hash256", "SLINCS-short", "1–2 / 12", "16.7%", "0–~48", "O(1)", "0–~48", "broken", "As1–As2: 1r inv & 2r D_msg preimage (note: 128b Ascon-128 breaks 5/12!)", "slincs-ascon-attacks.html"],
+      ["Ascon-Hash256", "SLINCS-short", "1–2 / 12", "16.7%", "0–~103", "O(1)", "0–~103", "broken", "As1–As2: 1r inv & 2r 256-bit D_msg preimage (note: 128b Ascon-128 breaks 5/12!)", "slincs-ascon-attacks.html"],
       ["Ascon-Hash256", "SLINCS-short", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=3 (256b sk_seed leaks only 42/320b -> 2^278 rem)", "slincs-ascon-stop.html"],
       ["Ascon-Hash256", "Collision (CR)", "4 / 12", "33.3%", "~103", "< 1 MiB", "~103", "cr", "4r Ascon-Hash collision (Gerault-Peyrin-Tan / Zong-Dong-Chen; 5r unbroken)", "slincs-ascon-stop.html"],
       ["MMO-AES-128", "SLINCS-short", "1–5 / 10", "50.0%", "0–40", "O(1)", "0–40", "broken", "E1–E5: 4r live 128/128b (67 ms) + 5r Square (2^40 O(1))", "slincs-aes-attacks.html"],

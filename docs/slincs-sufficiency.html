@@ -618,7 +618,9 @@
   <h2>Complete Round-by-Round Cost Ledger</h2>
   <p style="font-size:13.5px;color:var(--muted);margin-top:0;">
     <code>log<sub>2</sub>(T)</code> counts classical compression-function equivalents; <code>M&prime; = max(1, RAM / 1&nbsp;MiB)</code> follows HashSmash's
-    original scalar cost model. Under standard SHA-256 MD padding (fixing <code>W[14..15]</code> on <code>|M| &le; 55 B</code>), the SHA-256 SLINCS-short ceiling shifts down by 2&nbsp;steps (from N=23 to N=21).
+    original scalar cost model. Single-block Merkle–Damg&aring;rd compression rows (<code>SHA256f</code>, <code>SHA1f</code>, <code>MD5f</code>, <code>MD4f</code>)
+    treat all 16 input words (64&nbsp;B) as free, matching <code>BLAKE3f</code>; enforcing standard MD length padding (fixing <code>W[14..15]</code> on <code>|M| &le; 55 B</code>)
+    lowers <code>SHA-256</code> Double-Bridge to N=19 and reduces <code>MD5</code>/<code>SHA-1</code> word freedom, while <code>MD4</code> still breaks full 48/48 steps at 2<sup>102</sup> (Leurent FSE&nbsp;2008 preserves exact MD4 padding).
   </p>
   <table id="ledger-table">
     <thead>

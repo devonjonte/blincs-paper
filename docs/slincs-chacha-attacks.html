@@ -40,7 +40,11 @@
 
   <h2>1. Normative 32-Byte Folded <code>SLINCS[ChaCha-rN]-short</code> (N = 1..2 / 20 = 10.0%, Stop N = 3)</h2>
   <p>
-    At N=1..2 (1 double-round), closed-form quarter-round inversion breaks <code>ChaCha</code> in O(1) (live <code>|z| = 2041.56, cor = &minus;0.997</code>).
+    At N=1 (column round only), independent columns invert in O(1). At N=2 (1 double-round, 32-byte folded), because <code>ChaCha</code> has no
+    in-round message injection (unlike <code>BLAKE3</code>), closed-form <code>D_msg</code> inversion does not apply; instead <code>0x4/0x8</code>
+    key recovery recovers <code>(k<sub>0</sub>, k<sub>4</sub>)</code> and <code>(k<sub>1</sub>, k<sub>5</sub>)</code> in 2<sup>64</sup> each
+    (live <code>|z| = 2041.56, cor = &minus;0.997</code>) plus Diag&nbsp;0/Diag&nbsp;2 MITM in <strong>2<sup>65</sup> time (2<sup>64</sup> RAM)</strong>
+    or <strong>2<sup>97</sup> time in 32&nbsp;GiB RAM (<code>T &times; M&prime; = 2<sup>112</sup></code>)</strong>.
     At N=3 (1.5 double-rounds), a real <strong>26.73&sigma;</strong> distinguisher survives (<code>t<sub>0</sub>[14] &rarr; y[2][1]</code>, <code>cor = +3.26&times;10<sup>&minus;3</sup></code>
     at N=2<sup>26</sup>), but 32-byte folding destroys backward PNB peeling (<code>|F(y)| &ge; 2<sup>256</sup></code>) and leaves 128 key bits untouched by Round&nbsp;0;
     by N=4 (2.0 double-rounds, exact twin of <code>BLAKE3</code> N=2), even single-bit DL hits pure noise (<code>max |z| = 4.65</code> w/FF, <code>3.92</code> noFF).

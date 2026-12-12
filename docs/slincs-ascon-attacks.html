@@ -44,7 +44,7 @@
     </thead>
     <tbody>
       <tr><td><strong>1 / 12</strong></td><td>As<sub>1</sub></td><td>D<sub>msg</sub></td><td class="num">0</td><td class="num">O(1)</td><td class="num">0</td><td>Direct 1-round algebraic inversion of <code>Ascon-p</code></td></tr>
-      <tr><td><strong>2 / 12</strong></td><td>As<sub>2</sub></td><td>D<sub>msg</sub></td><td class="num">~32&ndash;64</td><td class="num">O(1)</td><td class="num">~32&ndash;64</td><td>2-round <code>Ascon-Hash256</code> preimage using 8 free 64-bit blocks (512 bits &rarr; 320-bit state; Dobraunig et&nbsp;al. / Qin et&nbsp;al.)</td></tr>
+      <tr><td><strong>2 / 12</strong></td><td>As<sub>2</sub></td><td>D<sub>msg</sub></td><td class="num">~103</td><td class="num">O(1)</td><td class="num">~103</td><td>2-round 256-bit <code>Ascon-Hash256</code> preimage (4 squeezes separated by <code>p<sup>2</sup></code>; Qin et&nbsp;al. / Guo et&nbsp;al.; ~2<sup>40</sup> on 128-bit <code>Ascon-Xof</code>)</td></tr>
     </tbody>
   </table>
 
