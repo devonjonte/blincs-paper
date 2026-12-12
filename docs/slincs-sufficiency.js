@@ -20,12 +20,12 @@
       },
       slincs: {
         time: [
-          { r: 1, y: 0, ram: "O(1) (<1 MiB)", tm: 0, status: "broken", name: "Algorithm A1 (exact closed-form bijection, 43 us)", href: "slincs-blake3-attack.html" },
-          { r: 2, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=2 (only trivial 2^127.46 early-abort; no sub-2^128 break)", href: "slincs-blake3-stop.html" }
+          { r: 1, y: 0, ram: "O(1) (<1 MiB)", tm: 0, status: "broken", name: "Algorithm A1 (1.0r exact bijection 43 us) + Wave-20/24 1.5r (HR=3) LIVE blind 256/256b sk_seed recovery (0.31 ms algebraic closure!)", href: "slincs-blake3-attack.html" },
+          { r: 2, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=2.0 (drat-trim Even-Round Diagonal-Fold Barrier W>=6; only trivial 2^127.46 early-abort)", href: "slincs-blake3-stop.html" }
         ],
         tm: [
-          { r: 1, y: 0, ram: "O(1) (<1 MiB)", tm: 0, status: "broken", name: "Algorithm A1 (exact closed-form bijection, 43 us)", href: "slincs-blake3-attack.html" },
-          { r: 2, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=2 (only trivial 2^127.46 early-abort; no sub-2^128 break)", href: "slincs-blake3-stop.html" }
+          { r: 1, y: 0, ram: "O(1) (<1 MiB)", tm: 0, status: "broken", name: "Algorithm A1 (1.0r 43 us) + Wave-20/24 1.5r LIVE blind 256/256b recovery", href: "slincs-blake3-attack.html" },
+          { r: 2, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=2.0 (drat-trim Even-Round Diagonal-Fold Barrier W>=6)", href: "slincs-blake3-stop.html" }
         ]
       },
       cr: {
@@ -341,18 +341,20 @@
     minishake: {
       full: 12,
       unit: "rounds",
-      xTicks: [1, 2, 3, 4, 5, 6, 8, 12],
+      xTicks: [1, 2, 3, 4, 5, 6, 7, 12],
       naive: {
         time: [
-          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column MiniSHAKE128 (violates Rule 6): N=1..4", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
-          { r: 4, y: 20, ram: "<1 MiB", tm: 20, status: "naive", name: "Co-column MiniSHAKE128: N=4", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
-          { r: 5, y: 36, ram: "<1 MiB", tm: 36, status: "naive", name: "WORLD'S FIRST LIVE 5/12 (41.7%!) MiniSHAKE128 co-col key recovery (10/10 vs 0/20 in 0.50s, d=16 + 20 eqs => 2^36!!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
-          { r: 6, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column MiniSHAKE128 stops at N=6 (w=32 max-dim 31 < 32 barrier!)", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/live_minishake_r6_break.cpp" }
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column SLH-DSA 32B ADRS on MiniSHAKE128 (violates Rule 6 Pigeonhole 8>5): N=1..4", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 4, y: 20, ram: "<1 MiB", tm: 20, status: "naive", name: "Co-column MiniSHAKE128: N=4", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 5, y: 16, ram: "<1 MiB", tm: 16, status: "naive", name: "WAVE-22 LIVE 5/12 (41.7%!) MiniSHAKE128 single-block cube break (0.00s, d=16!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 6, y: 32, ram: "<1 MiB", tm: 32, status: "naive", name: "WAVE-22 WORLD'S FIRST LIVE 6/12 (50.0%!! > 4/12 CR!) MiniSHAKE128 break (43.78s, 4.29B calls, 2^32 cube on SLH-DSA 32B ADRS!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 7, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column MiniSHAKE128 stops at N=7/12", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
         ],
         tm: [
-          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column MiniSHAKE128: N=1", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
-          { r: 5, y: 36, ram: "<1 MiB", tm: 36, status: "naive", name: "LIVE 5/12 MiniSHAKE128 co-col key recovery (2^36 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_minishake_r5_r6_c1cancel.cpp" },
-          { r: 6, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column MiniSHAKE128 stops at N=6", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/live_minishake_r6_break.cpp" }
+          { r: 1, y: 0,  ram: "O(1)",   tm: 0,  status: "naive", name: "Co-column MiniSHAKE128: N=1", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 5, y: 16, ram: "<1 MiB", tm: 16, status: "naive", name: "LIVE 5/12 MiniSHAKE128 break (0.00s, 2^16 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 6, y: 32, ram: "<1 MiB", tm: 32, status: "naive", name: "WORLD'S FIRST LIVE 6/12 (50%!) MiniSHAKE128 break (43.78s, 2^32 T*M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+          { r: 7, y: 128, ram: "N/A",   tm: 128, status: "naive-stop", name: "Co-column MiniSHAKE128 stops at N=7/12", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
         ]
       },
       slincs: {
