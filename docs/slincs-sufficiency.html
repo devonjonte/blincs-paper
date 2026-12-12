@@ -241,64 +241,83 @@
     </section>
   </div>
 
-  <h2 id="kdf-eval">Candidate Hardening Evaluation: 2-Level 256-Bit Per-Leaf KDF (Before vs. After on <code>SLINCS-2026-12-10-r2</code>)</h2>
-  <p class="dek" style="margin-bottom:12px;">
-    Targeting only <strong>modern and future primitives</strong> (zero legacy-specific rules), our 10-family study identified a single universal exposure in
-    pinned baseline <code>SLINCS-2026-12-10-r2</code>: Layer-2 <code>0x8 WOTS_PRF</code> exposes up to 2<sup>19</sup> contiguous outputs under one fixed <code>sk_seed</code>.
-    Deriving a mandatory <strong>256-bit per-leaf subkey</strong> <code>sk_leaf = PRF(sk_seed, adrs_leaf)</code> and keying chains from <code>sk_leaf</code>
-    caps exposure at <strong>&le;35 outputs per subkey</strong> (and 0 outputs of <code>sk_seed</code> directly), at <strong>0% Verify cost</strong>,
-    <strong>&lt;0.03% Sign cost</strong>, and <strong>0&nbsp;B size increase</strong>. Every delta below was live-verified on <code>x86-workhorse</code>
-    (<a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/verify_2level_kdf.cpp">verify_2level_kdf.cpp</a>;
-    <a href="https://github.com/devonjonte/bench-hashes/blob/d7e41a6e0/2026-12-11-slincs-sufficiency-ladder/KDF_2LEVEL_EVALUATION.md">full report</a>).
-  </p>
+  <h2 id="kdf-eval">Hardening Decision &amp; Explicit Primitive-Instantiation Requirements for <code>SLINCS[&pi;]</code></h2>
+  <div class="callout">
+    <strong>Revised Recommendation (Agreed with Zooko, 2026-12-12): Keep <code>SLINCS-2026-12-10-r2</code> unchanged — drop 2-level per-leaf subkeying.</strong>
+    Once all ten families are evaluated consistently against normative <code>SLINCS-2026-12-10-r2</code> (256-bit <code>sk_seed</code> + 32-byte folded output),
+    <strong>zero inversions remain across all ten families</strong>, and adding a 2-level per-leaf KDF (<code>sk_leaf = PRF(sk_seed, adrs_leaf)</code>,
+    &le;35 outputs/subkey; live-verified in <a href="https://github.com/devonjonte/bench-hashes/blob/3a99a007a/2026-12-11-slincs-sufficiency-ladder/verify_2level_kdf.cpp">verify_2level_kdf.cpp</a>)
+    leaves the stopping round unchanged on five of six modern primitives (<code>ChaCha</code>, <code>BLAKE3</code>, <code>Ascon-Hash256</code>, <code>SHA-256</code>, and <code>MMO-AES-256</code>),
+    moving only <code>SHA-3</code> from an already-comfortable 4/24 to 2/24. That narrow gain does not earn a new key-derivation layer, extra spec complexity, and extra proof obligations.
+  </div>
   <table>
     <thead>
       <tr>
         <th>Modern Primitive</th>
         <th class="num">CR Frontier</th>
-        <th class="num">SLINCS-2026-12-10-r2 (Before)</th>
-        <th class="num">2-Level 256-Bit KDF (After)</th>
-        <th>Live-Verified Security Impact</th>
+        <th class="num">SLINCS-2026-12-10-r2 (Kept)</th>
+        <th class="num">2-Level 256-Bit KDF (Rejected)</th>
+        <th>Frontier Round Delta &amp; Live Evidence</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><strong>BLAKE3 (7 r)</strong></td>
+        <td><strong>ChaCha (20 r, 32 B folded)</strong></td>
+        <td class="num">6/20 (30.0%)</td>
+        <td class="num">2/20 (10.0%), stop N=3</td>
+        <td class="num">2/20 (10.0%), stop N=3</td>
+        <td><strong>0 rounds</strong> — normative 32&nbsp;B folding already stops ChaCha at N=3</td>
+      </tr>
+      <tr>
+        <td><strong>BLAKE3 (7 r, 32 B folded)</strong></td>
         <td class="num">2/7 (28.6%)</td>
         <td class="num">1/7 (14.3%), stop N=2</td>
-        <td class="num"><strong>1/7 (14.3%), stop N=2</strong></td>
-        <td>Preserves 1/7 (<code>D_msg</code> A<sub>1</sub>) and removes the 2<sup>19</sup> single-key <code>0x8</code> oracle entirely</td>
+        <td class="num">1/7 (14.3%), stop N=2</td>
+        <td><strong>0 rounds</strong> — normative 32&nbsp;B folding already stops BLAKE3 at N=2</td>
+      </tr>
+      <tr>
+        <td><strong>Ascon-Hash256 (12 r)</strong></td>
+        <td class="num">4/12 (33.3%)</td>
+        <td class="num">2/12 (16.7%), stop N=3</td>
+        <td class="num">2/12 (16.7%), stop N=3</td>
+        <td><strong>0 rounds</strong> — normative 256-bit <code>sk_seed</code> already stops Ascon-Hash256 at N=3 (42/320b leaked &rarr; 2<sup>278</sup> rem)</td>
+      </tr>
+      <tr>
+        <td><strong>SHA-256 (64 s)</strong></td>
+        <td class="num">39/64 (60.9%)</td>
+        <td class="num">23/64 (35.9%), stop N=24</td>
+        <td class="num">23/64 (35.9%), stop N=24</td>
+        <td><strong>0 rounds</strong> — single-call <code>D_msg</code> Double-Bridge dominates</td>
+      </tr>
+      <tr>
+        <td><strong>MMO-AES-256 (14 r)</strong></td>
+        <td class="num">6/14 (42.9%)</td>
+        <td class="num">6/14 (42.9%, 2<sup>120</sup>), stop N=7</td>
+        <td class="num">6/14 (42.9%, 2<sup>120</sup>), stop N=7</td>
+        <td><strong>0 rounds</strong> — Pass-2 <code>A256<sub>6</sub></code> hits single-call <code>D_msg</code> (KDF only raises interior N=4,5 costs)</td>
       </tr>
       <tr>
         <td><strong>SHA-3 (24 r)</strong></td>
         <td class="num">6/24 (25.0%)</td>
         <td class="num">4/24 (16.7%), stop N=5</td>
-        <td class="num"><strong>2/24 (8.3%), stop N=3</strong></td>
-        <td>All 211 sub-cubes (<code>d=1..5</code>): N=4 &rarr; <strong>0/256</strong>, N=3 &rarr; <strong>23/256</strong> (2<sup>233</sup> rem) — <strong>2&times; tighter (3&times; below CR!)</strong></td>
-      </tr>
-      <tr>
-        <td><strong>Ascon-Hash256 (12 r)</strong></td>
-        <td class="num">4/12 (33.3%)</td>
-        <td class="num">2/12 (16.7%), stop N=3 <em>(128b: 5/12!)</em></td>
-        <td class="num"><strong>2/12 (16.7%) [256b] / 3/12 [128b]</strong></td>
-        <td>Normative 256b <code>sk_seed</code> already stops at N=3 (42/320b leaked &rarr; 2<sup>278</sup> rem); KDF still cuts non-standard 128b <code>Ascon-128</code> from 5/12 &rarr; 3/12</td>
-      </tr>
-      <tr>
-        <td><strong>ChaCha (20 r, 32 B folded)</strong></td>
-        <td class="num">6/20 (30.0%)</td>
-        <td class="num">2/20 (10.0%), stop N=3 <em>(unfolded r1: 6/20)</em></td>
-        <td class="num"><strong>2/20 (10.0%), stop N=3</strong> <em>(unfolded: 3/20)</em></td>
-        <td>Normative 32 B folding already stops ChaCha at N=3; KDF also protects unhardened unfolded <code>r1</code> (6/20 &rarr; 3/20)</td>
-      </tr>
-      <tr>
-        <td><strong>MMO-AES-256 (14 r)</strong></td>
-        <td class="num">6/14 (42.9%)</td>
-        <td class="num">6/14 (42.9%, 2<sup>120</sup> &lt;1&nbsp;KiB)</td>
-        <td class="num"><strong>6/14 (42.9%, 2<sup>120</sup>; N=4,5 +51/+78b!)</strong></td>
-        <td>35 &lt; 256 kills N=4 (2<sup>13</sup>&rarr;2<sup>64</sup>) &amp; N=5 Square (2<sup>42</sup>&rarr;2<sup>120</sup>); Pass-2 N=6 hits single-call <code>D_msg</code> directly</td>
+        <td class="num">2/24 (8.3%), stop N=3</td>
+        <td><strong>&minus;2 rounds</strong> (only modern family moved; 4/24 already gives 6&times; margin below full 24r and sits well below 6/24 CR)</td>
       </tr>
     </tbody>
   </table>
+
+  <div class="callout stop" id="instantiation-reqs">
+    <strong>Explicit Primitive-Instantiation Requirements for Any Modern or Future <code>SLINCS[&pi;]</code></strong>
+    (all five are already built into <code>BLINCS</code> / <code>SLINCS-2026-12-10-r2</code>; full writeup in
+    <a href="https://github.com/devonjonte/bench-hashes/blob/dad2a9705/2026-12-11-slincs-sufficiency-ladder/KDF_2LEVEL_EVALUATION.md" id="kdf-doc-link">KDF_2LEVEL_EVALUATION.md</a>):
+    <ol style="margin:8px 0 0 18px;padding:0;">
+      <li><strong>Mandatory &ge;256-bit <code>sk_seed</code> (even at the 128-bit security level):</strong> Secret PRF domains (<code>0x4/0x8</code>) must use at least 256&nbsp;bits of secret key entropy. Shortening <code>sk_seed</code> to 128&nbsp;bits on <code>Ascon-128</code> causes live N=3,4 (128/128b) and N=5 (2<sup>109</sup>) breaks exceeding 4/12 CR; 256-bit <code>Ascon-Hash256</code> stops at N=3.</li>
+      <li><strong>Mandatory non-invertible output folding / capacity truncation on <code>0x4/0x8</code>:</strong> Secret PRF calls must hide at least half of the internal permutation state (e.g., 32-byte folding <code>Z<sub>lo</sub> &oplus; Z<sub>hi</sub></code> on 512-bit ARX blocks, or &ge;256-bit hidden sponge capacity) and must never expose raw invertible feedforward. Unfolded 64-byte output creates CR inversions on both <code>BLAKE3</code> (2.5/7 &gt; 2/7 CR) and <code>ChaCha</code> (6/20 at 2<sup>77.4</sup> &lt; ~2<sup>104</sup> CR).</li>
+      <li><strong>Fixed-key block-cipher hashing mode (MMO/MP, never Davies–Meyer):</strong> Message and tweak inputs must enter the data path under a fixed key, never the cipher key schedule — eliminating Biryukov–Khovratovich related-key attacks on 14-round <code>AES-256</code>.</li>
+      <li><strong>Signer-randomized <code>R &rarr; K_msg</code> + <code>0x2 H_MSG_FIN</code> finalization:</strong> Neutralizes chosen-pair and chosen-prefix collisions across all ten families and shields parsed FORS/hypertree indices from the final round of <code>D_msg</code>.</li>
+      <li><strong>Injective per-target domain &amp; address tweaks (<code>HRS16</code>):</strong> Every domain, layer, tree, leaf, chain, and step must map injectively into the tweak under per-user key <code>P</code>, preventing multi-target preimage sharing across the ~10<sup>9</sup> exposed tree nodes.</li>
+    </ol>
+  </div>
 
   <h2>Complete Deterministic Attack Algorithms &amp; &ldquo;Why I Stopped&rdquo; Reports</h2>
   <div class="cards-4">
@@ -641,7 +660,7 @@
   <div class="foot">
     <strong>Provenance &amp; Independent Verification:</strong>
     All scripts, ladder notes, and dual checksums (<code>SHA256SUMS</code> + <code>BLAKE3SUMS</code>) are permanently archived at
-    <a href="https://github.com/devonjonte/bench-hashes/tree/3a99a007a/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ 3a99a007a</a>
+    <a href="https://github.com/devonjonte/bench-hashes/tree/dad2a9705/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ dad2a9705</a>
     and registered publicly in <a href="https://github.com/servil-software-factory/blincs-paper/issues/124">blincs-paper#124</a>.
     Machine-checked Lean&nbsp;4 + <code>drat-trim</code> structural hurdle proofs for 40-step SHA-256 and 3-round BLAKE3 collisions are registered in
     <a href="https://github.com/servil-software-factory/blincs-paper/issues/123">blincs-paper#123</a>;
