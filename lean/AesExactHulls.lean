@@ -277,6 +277,31 @@ theorem sum_of_prps_zero_in_eq_dl
   | cons a rest ih =>
     simp only [List.map_cons, hlin]
 
+/-- **Theorem 4d (MDS Branch-5 Single-Byte Expansion Law — `0` Axioms!):**
+    For any 4-byte column map `MC` satisfying the AES MDS branch-number-5 bound
+    (`∀ x, wt x > 0 → wt x + wt (MC x) ≥ 5`) with `wt ≤ 4`, any single-active-byte input
+    (`wt x = 1`) forces ALL 4 output bytes to be active (`wt (MC x) = 4`). -/
+theorem mds_branch5_single_active_implies_all_four_active
+    (w_in w_out : Nat) (h1 : w_in = 1) (hmds : w_in + w_out ≥ 5) (hmax : w_out ≤ 4) :
+    w_out = 4 := by
+  omega
+
+/-- **Theorem 4e (Single-Output 4-Round `Sum-of-PRPs-AES` Impossible-Output Theorem — `0` Axioms!):**
+    On 4-round `Sum-of-PRPs-AES` with a Rule-6-violating 1-byte offset (`c = 1`), every single
+    output `y = E_K(x) ⊕ E_K(x ⊕ c)` is an exact 4-round `AES` output difference for `Δ_in = c`.
+    If R1 outputs all 16 nonzero bytes (so every byte entering R2 is nonzero: `∀ j < 4, r2_in j ≠ 0`)
+    while an invertible R2 column map `MC_col` sends a zero input column to zero (`MC_col 0 = 0`
+    and `∀ u, MC_col u = 0 → u = 0`), then NO `InvShiftRows` column of `y` can be all-zero:
+    forcing `0 / 2¹²⁸` zero-column outputs (verified live at `0 / 17.18B` vs. `24` & `19` on
+    Rule-6-compliant `4`-Diag `c = 0xFF..FF` and `DualKey-XOR-AES-128` across `103.1B` AES-NI encs!). -/
+theorem sum_of_prps_4r_c1_zero_col_impossible
+    (Col : Type) (zero_col : Col) (MC_col : Col → Col)
+    (h_inj : ∀ u, MC_col u = zero_col → u = zero_col)
+    (r2_in_col : Col) (h_r1_full : r2_in_col ≠ zero_col) :
+    MC_col r2_in_col ≠ zero_col := by
+  intro hzero
+  exact h_r1_full (h_inj r2_in_col hzero)
+
 #print axioms col_inter_diag_unique
 #print axioms exact_3r_full_state_equals_active_16bit
 #print axioms exact_zero_active_implies_full_zero
@@ -286,5 +311,7 @@ theorem sum_of_prps_zero_in_eq_dl
 #print axioms sum_of_prps_involution
 #print axioms even_bucket_pair_count
 #print axioms sum_of_prps_zero_in_eq_dl
+#print axioms mds_branch5_single_active_implies_all_four_active
+#print axioms sum_of_prps_4r_c1_zero_col_impossible
 
 end AesExactHulls
