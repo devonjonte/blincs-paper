@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I Stopped at N = 34 — SLINCS[SHA1f-r34]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-sha1-attacks.html">&larr; N=1–33 Attack Algorithms</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/SHA1_LADDER_NOTES.md">Raw Notes</a>
+    </nav>
+  </div>
+
+  <h1>Why I Stopped at N = 34: SLINCS[SHA1f-r34]-short</h1>
+  <p class="dek">
+    Even though <strong>full 80-step SHA-1 collision resistance is completely broken</strong> (SHAttered at 2<sup>63.1</sup>,
+    SHA-1 is a Shambles chosen-prefix at 2<sup>63.4</sup> / ~$45k), <code>SLINCS[SHA1f-rN]-short</code> hits a sharp 2<sup>128</sup>
+    forgery wall at <strong>N = 34 / 80 steps (42.5%)</strong> in raw time — and at <strong>N = 22 / 80 (27.5%)</strong> under HashSmash's
+    <code>T &times; M&prime;</code> scalar cost — leaving more than half of SHA-1 untouched.
+  </p>
+
+  <div class="callout">
+    <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~8k generated tokens and ~2&nbsp;minutes wall-clock time (00:21–00:23&nbsp;UTC, including linear-schedule dimension proof
+    and 2<sup>20</sup>-sample <code>0x4/0x8</code> differential-linear scan on <code>x86-workhorse</code>).
+  </div>
+
+  <h2>Surface 1: Exact Linear-Schedule MITM Bound on <code>D_msg</code> (64 B &rarr; 160 b)</h2>
+  <ul>
+    <li>To beat 2<sup>128</sup> on a 160-bit digest via 2-list MITM requires saving at least 33&nbsp;bits: <code>min(|V<sub>R</sub>|, |V<sub>B</sub>|, match) &ge; 33</code>.</li>
+    <li>At N=34, any split <code>[0..m&minus;1] | gap g | [m+g..33]</code> constrains <code>34 &minus; g</code> full words across <code>V<sub>R</sub></code> and <code>V<sub>B</sub></code>:
+      <ul>
+        <li>For <code>g = 4</code> (30 constrained words = 960&nbsp;bits): <code>|V<sub>R</sub>| + |V<sub>B</sub>| &le; 1024 &minus; 960 = 64</code> &rArr; <code>min(|V<sub>R</sub>|, |V<sub>B</sub>|) &le; 32</code> &rArr; <code>T &ge; 2<sup>128</sup></code>.</li>
+        <li>For <code>g = 5</code> (29 constrained words = 928&nbsp;bits): achieving <code>match = b<sub>cut</sub> + r<sub>cut</sub> &ge; 33</code> consumes at least 33&nbsp;bits from the 96-bit budget, leaving <code>|V<sub>R</sub>| + |V<sub>B</sub>| &le; 63</code> &rArr; <code>min(|V<sub>R</sub>|, |V<sub>B</sub>|) &le; 31</code> &rArr; <code>T &ge; 2<sup>129</sup></code>.</li>
+      </ul>
+    </li>
+    <li>Fixed <code>cv = K_msg</code> blocks splice-and-cut wrap-around (wrapping around fixed <code>cv</code> doubles the match target from 160 to 320&nbsp;bits).</li>
+  </ul>
+
+  <h2>Surface 2: Full 80-Step Collisions &amp; 48–57 Step Preimages</h2>
+  <ul>
+    <li><strong>Full 80-step collisions (SHAttered 2<sup>63.1</sup>, Shambles 2<sup>63.4</sup>):</strong> Completely neutralized by <code>SLINCS</code>'s signer-chosen random salt <code>R &rarr; K_msg</code>.</li>
+    <li><strong>48–57 step SHA-1 preimages</strong> (Aoki–Sasaki 2009; Knellwolf–Khovratovich CRYPTO 2012; Espitau–Fouque–Karpman CRYPTO 2015) cost <strong>2<sup>158.7</sup>–2<sup>159.3</sup> &gg; 2<sup>128</sup></strong> (and 57-step requires free-<code>cv</code> pseudo-preimages).</li>
+  </ul>
+
+  <h2>Surface 3: <code>0xB_top</code> &amp; <code>0x4</code> / <code>0x8</code> PRF</h2>
+  <p>
+    On <code>0xB_top</code>, only 4 words (<code>W<sub>8..11</sub></code> = 128&nbsp;bits) are free, yielding 0 neutral schedule words for N &ge; 16.
+    On <code>0x4</code>/<code>0x8</code> (<code>cv = sk_seed</code>, <code>W<sub>0</sub> = t<sub>lo</sub></code>), empirical differential-linear scanning
+    (2<sup>20</sup> samples/bit on <code>x86-workhorse</code>) hits pure noise by N=16:
+  </p>
+  <table>
+    <thead><tr><th class="num">Steps N</th><th class="num">Max |z| (32 &times; 160 bits)</th><th>Strongest Bit</th><th class="num">Correlation</th></tr></thead>
+    <tbody>
+      <tr><td class="num">8</td><td class="num">1024.00</td><td><code>t_lo[30] &rarr; out[4][0]</code></td><td class="num">+1.00000</td></tr>
+      <tr><td class="num">12</td><td class="num">781.83</td><td><code>t_lo[31] &rarr; out[4][21]</code></td><td class="num">+0.76350</td></tr>
+      <tr><td class="num">16</td><td class="num">4.40</td><td><code>t_lo[25] &rarr; out[2][12]</code></td><td class="num">&minus;0.00429 (noise)</td></tr>
+      <tr><td class="num">24</td><td class="num">3.79</td><td><code>t_lo[28] &rarr; out[1][12]</code></td><td class="num">&minus;0.00370 (noise)</td></tr>
+      <tr><td class="num"><strong>34</strong></td><td class="num"><strong>3.81</strong></td><td><code>t_lo[23] &rarr; out[4][5]</code></td><td class="num">&minus;0.00373 (noise)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="foot">
+    Archived notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/SHA1_LADDER_NOTES.md">SHA1_LADDER_NOTES.md</a> ·
+    <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a> ·
+    <a href="slincs-md5-attacks.html">Next: MD5 Attacks (N=1–43) &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

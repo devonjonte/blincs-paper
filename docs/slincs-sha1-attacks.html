@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deterministic Attack Algorithms H1–H33 — SLINCS[SHA1f-rN]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-sha1-stop.html">Why I Stopped at N=34 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/verify_sha1_ladder.py">Python Verifier</a>
+    </nav>
+  </div>
+
+  <h1>Deterministic Attack Algorithms H<sub>1</sub>–H<sub>33</sub>: SLINCS[SHA1f-rN]-short</h1>
+  <p class="dek">
+    <strong>Result:</strong> Exploiting SHA-1's 160-bit state, 1-line 5-step bridge, and GF(2)-linear XOR message schedule,
+    we break <code>SLINCS[SHA1f-rN]-short</code> deterministically below 2<sup>128</sup> through <strong>N = 33 / 80 steps (41.3%)</strong>
+    in raw time (2<sup>118</sup> time, 2<sup>43</sup> RAM via <strong>Fractional-Word Zero-Carry Partial-Matching MITM</strong>;
+    or through <strong>N = 21</strong> at 2<sup>115.3</sup> under HashSmash's 1&nbsp;MiB <code>T &times; M&prime;</code> cost).
+    Every algorithm forges a fresh 64-byte message <code>M<sup>*</sup> &ne; M<sub>0</sub></code> matching all 160&nbsp;bits of <code>D_msg</code>
+    from a single signature &sigma;, reusing &sigma; verbatim.
+  </p>
+
+  <div class="callout">
+    <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~27k generated tokens (reasoning + code + tool calls) and ~5&nbsp;minutes wall-clock time (00:16–00:21&nbsp;UTC),
+    including live N=1–17 execution and 100/100 bit-exact N=33 zero-carry verification.
+  </div>
+
+  <h2>Core Building Block: 1-Line 5-Step Bridge <code>bridge5(state<sub>m</sub>, state<sub>m+5</sub>, m)</code></h2>
+  <p>
+    Every SHA-1 state word is a rotated shift of <code>a<sub>t</sub></code>:
+    <code>state<sub>t</sub> = (a<sub>t</sub>, a<sub>t&minus;1</sub>, ROL<sub>30</sub>(a<sub>t&minus;2</sub>), ROL<sub>30</sub>(a<sub>t&minus;3</sub>), ROL<sub>30</sub>(a<sub>t&minus;4</sub>))</code>.
+    Thus any entry state <code>state<sub>m</sub></code> and exit state <code>state<sub>m+5</sub></code> directly determine all 10 consecutive values
+    <code>a<sub>m&minus;4</sub>..a<sub>m+5</sub></code>, giving all 5 connecting message words in closed form:
+  </p>
+  <pre><code>W[t] = (a[t+1] - ROL5(a[t]) - f_t(a[t-1], ROL30(a[t-2]), ROL30(a[t-3])) - ROL30(a[t-4]) - K[t]) mod 2^32</code></pre>
+
+  <h2 id="h1-17">N = 1 .. 17: Algorithms H<sub>1</sub>–H<sub>17</sub> — O(1) (&lt; 10 &mu;s, Zero Search, Live-Verified)</h2>
+  <ul>
+    <li><strong>N = 1..15:</strong> Flip bit 0 of unread word <code>W<sub>15</sub></code> (0 compressions).</li>
+    <li><strong>N = 16:</strong> Flip <code>W<sub>0</sub></code>, step forward to <code>state<sub>11</sub></code>, and run <code>bridge5(state<sub>11</sub>, state<sub>16</sub>, 11)</code>.</li>
+    <li><strong>N = 17 (zero-search trick):</strong> Place <code>bridge5</code> at <code>[3..7]</code>. The lone schedule equation
+      <code>W<sub>16</sub> = ROL<sub>1</sub>(W<sub>13</sub> &oplus; W<sub>8</sub> &oplus; W<sub>2</sub> &oplus; W<sub>0</sub>)</code> never touches any bridge word
+      <code>W<sub>3..7</sub></code>! Pick <code>W<sub>0..2</sub></code> and <code>W<sub>8..15</sub></code> freely, set <code>W<sub>16</sub></code> directly,
+      step backward to <code>state<sub>8</sub></code>, and run <code>bridge5(state<sub>3</sub>, state<sub>8</sub>, 3)</code> in 5&nbsp;&mu;s.</li>
+  </ul>
+
+  <h2 id="h18-20">N = 18 .. 20: Algorithms H<sub>18</sub>–H<sub>20</sub> — Double-Bridge Complete Separation</h2>
+  <p>
+    Place Bridge&nbsp;1 at <code>[7..11]</code> and Bridge&nbsp;2 at <code>[12..16]</code>. Solve <code>W<sub>6</sub></code> in O(1) so <code>a<sub>7</sub> = 0</code>,
+    and set <code>state<sub>12</sub> = (a<sub>12</sub>, 0, 0, 0, 0)</code> (zero filtering). Then <code>W<sub>0..10</sub></code> depend 100% solely on <code>R = W<sub>0..5</sub></code>
+    and <code>W<sub>11..N&minus;1</sub></code> depend 100% solely on <code>B = (a<sub>12</sub>, W<sub>17..N&minus;1</sub>)</code>, separating every XOR schedule equation cleanly into <code>&Phi;(R) = &Psi;(B)</code>:
+    <strong>N=18: 2<sup>33</sup></strong> (2<sup>32</sup> in O(1) RAM), <strong>N=19: 2<sup>49</sup></strong> (2<sup>64</sup> in O(1) RAM),
+    <strong>N=20: 2<sup>65</sup></strong> (2<sup>91.3</sup> in 1&nbsp;MiB RAM via vOW), and under HashSmash <code>T &times; M&prime;</code> also <strong>N=21: 2<sup>115.3</sup></strong> in 1&nbsp;MiB RAM via vOW!
+  </p>
+
+  <h2 id="h21-33">N = 21 .. 33: Algorithms H<sub>21</sub>–H<sub>33</sub> — 160-Bit State-MITM &amp; Fractional-Word Zero-Carry Matching</h2>
+  <p>
+    Because SHA-1's message schedule is 100% GF(2)-linear, splitting <code>[0..m&minus;1] | gap g | [m+g..N&minus;1]</code> yields exact linear neutral subspaces:
+    <code>V<sub>B</sub> = {W : W<sub>0..m&minus;1</sub> = 0, W<sub>m</sub> mod 2<sup>b</sup> = 0}</code> (dimension <code>512 &minus; 32m &minus; b</code>) and
+    <code>V<sub>R</sub> = {W : W<sub>m+g..N&minus;1</sub> = 0, W<sub>m+g&minus;1</sub> mod 2<sup>r</sup> = 0}</code> (dimension <code>512 &minus; 32(N&minus;m&minus;g) &minus; r</code>).
+    Since XOR preserves zeroed low bits and modular addition carries propagate strictly upward, the low <code>b</code> bits of <code>a<sub>m+1</sub></code> depend solely on <code>R</code>
+    and the low <code>r</code> bits of <code>ROL<sub>30</sub>(a<sub>m+g&minus;5</sub>)</code> depend solely on <code>B</code> with zero carry error.
+  </p>
+  <table>
+    <thead>
+      <tr><th class="num">Steps N</th><th class="num">(m, g)</th><th class="num">|V<sub>R</sub>| / |V<sub>B</sub>|</th><th class="num">Zero-Carry Match</th><th class="num">Time log<sub>2</sub>(T)</th><th class="num">RAM</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num"><strong>21–29</strong></td><td class="num">(12, 4)</td><td class="num">&ge;80 / &ge;96 b</td><td class="num">&ge;80 b</td><td class="num"><strong>80</strong></td><td class="num">2<sup>80</sup></td></tr>
+      <tr><td class="num"><strong>30</strong></td><td class="num">(13, 4)</td><td class="num">74 / 76 b</td><td class="num">74 b</td><td class="num"><strong>86</strong></td><td class="num">2<sup>74</sup></td></tr>
+      <tr><td class="num"><strong>31</strong></td><td class="num">(13, 4)</td><td class="num">64 / 64 b</td><td class="num">64 b (direct)</td><td class="num"><strong>96</strong></td><td class="num">2<sup>64</sup></td></tr>
+      <tr><td class="num"><strong>32</strong></td><td class="num">(14, 4)</td><td class="num">52 / 56 b</td><td class="num">52 b</td><td class="num"><strong>108</strong></td><td class="num">2<sup>52</sup></td></tr>
+      <tr><td class="num"><strong>33</strong></td><td class="num">(14, 5)</td><td class="num">43 / 43 b</td><td class="num">42 b (21b a<sub>15</sub> + 21b a<sub>14</sub>)</td><td class="num"><strong>118</strong></td><td class="num">2<sup>43</sup></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Live Verification Output (<code>verify_sha1_ladder.py</code>)</h2>
+  <pre><code>[VERIFIED LIVE] SHA-1 N = 1..17: exact O(1) (&lt; 10 us) full 160-bit D_msg forgeries PASSED!
+[VERIFIED 50/50] SHA-1 Double-Bridge N=18..21: ALL (N-16) XOR eqs cleanly separated!
+[VERIFIED 100/100] SHA-1 N = 33 Fractional-Word Partial-Matching MITM (|R|=43b, |B|=43b, 42b zero-carry match =&gt; 2^118 time, 2^43 RAM) PASSED!</code></pre>
+
+  <div class="foot">
+    Archived verifier &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/verify_sha1_ladder.py">verify_sha1_ladder.py</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/SHA1_LADDER_NOTES.md">SHA1_LADDER_NOTES.md</a> ·
+    <a href="slincs-sha1-stop.html">Next: Why I stopped at N=34 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

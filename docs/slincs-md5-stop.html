@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I Stopped at N = 44 — SLINCS[MD5f-r44]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-md5-attacks.html">&larr; N=1–43 Attack Algorithms</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/MD5_LADDER_NOTES.md">Raw Notes</a>
+    </nav>
+  </div>
+
+  <h1>Why I Stopped at N = 44: SLINCS[MD5f-r44]-short</h1>
+  <p class="dek">
+    Under the single-block <code>-short</code> rule (<code>|M| &le; 64 B</code>, fixed chaining value <code>cv = K_msg</code>),
+    <code>SLINCS[MD5f-rN]-short</code> hits an abrupt fixed-<code>cv</code> word-coverage wall at <strong>N = 44 / 64 steps (68.8%)</strong> —
+    even though full 64-step MD5 collisions take milliseconds (2<sup>18</sup>).
+  </p>
+
+  <div class="callout">
+    <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~7k generated tokens and ~2&nbsp;minutes wall-clock time (00:24–00:26&nbsp;UTC, including exhaustive <code>g &le; 7</code>
+    fixed-<code>cv</code> split verification and 2<sup>20</sup>-sample <code>0x4/0x8</code> PRF scan on <code>x86-workhorse</code>).
+  </div>
+
+  <div class="callout stop">
+    <strong>Critical Scope Caveat (Unrestricted Multi-Block <code>SLINCS[MD5]</code> Falls at Full 64 / 64 Steps!):</strong>
+    Sasaki–Aoki (EUROCRYPT 2009) break <strong>full 64-step MD5</strong> via a 2<sup>116.9</sup> splice-and-cut <em>pseudo-preimage</em>
+    (varying <code>cv</code> freely) converted into a <strong>2<sup>123.4</sup> real preimage</strong> using a <strong>2-block (128-byte)</strong> message.
+    Because <code>SLINCS-short</code> enforces <code>if |M| &gt; 64 B: reject</code>, it forbids 2-block messages and locks <code>cv = K_msg</code>,
+    stopping the attack cleanly at N=44. If the 64-byte cap is lifted, full 64/64-step MD5 falls below 2<sup>128</sup> by 4.6&nbsp;bits.
+  </div>
+
+  <h2>Surface 1: Complete 16-Word Coverage Kills Fixed-<code>cv</code> MITM at N = 44</h2>
+  <p>
+    At N=43, <code>M[6]</code>'s 25-step interior gap <code>[18..42]</code> gave a clean neutral word for the backward chunk.
+    At step 43 (N=44), <code>M[6]</code> reappears, causing <code>[18..43]</code> to cover <strong>all 16 message words <code>{0..15}</code></strong>.
+    Exhaustive verification in <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/verify_md5_ladder.py"><code>verify_md5_ladder.py</code></a>
+    confirms <strong>0</strong> disjoint <code>(W<sub>R</sub>, W<sub>B</sub>)</code> fixed-<code>cv</code> splits exist for any N &isin; {44..64},
+    even up to gap <code>g = 7</code>. Single-block 64-step bicliques (~2<sup>127.4</sup>) are trivial constant-factor brute-force bookkeeping
+    (analogous to 2<sup>127.46</sup> on <code>BLAKE3f-r2</code> and 2<sup>127.87</sup> on full 7-round <code>BLAKE3</code>).
+  </p>
+
+  <h2>Surface 2: Full 64-Step MD5 Collisions (2<sup>18</sup>, Milliseconds) Are Neutralized</h2>
+  <p>
+    Wang–Yu (2005), Xie–Feng (2010), and Stevens (2012) generate full 64-step MD5 collisions in milliseconds,
+    and chosen-prefix collisions in ~2<sup>39</sup>. All are neutralized by <code>SLINCS</code>'s signer-randomized <code>R &rarr; K_msg</code>.
+  </p>
+
+  <h2>Surface 3: <code>0x4</code> / <code>0x8</code> PRF (<code>cv = sk_seed, M<sub>0</sub> = t<sub>lo</sub></code>)</h2>
+  <p>
+    Empirical differential-linear scan across all 32 input bits &times; 128 output bits (2<sup>20</sup> samples/bit on <code>x86-workhorse</code>)
+    hits pure noise already by N=16:
+  </p>
+  <table>
+    <thead><tr><th class="num">Steps N</th><th class="num">Max |z| (32 &times; 128 bits)</th><th>Strongest Bit</th><th class="num">Correlation</th></tr></thead>
+    <tbody>
+      <tr><td class="num">12</td><td class="num">42.29</td><td><code>t_lo[24] &rarr; out[3][27]</code></td><td class="num">+0.04129</td></tr>
+      <tr><td class="num">16</td><td class="num">4.66</td><td><code>t_lo[10] &rarr; out[2][23]</code></td><td class="num">+0.00455 (noise)</td></tr>
+      <tr><td class="num">32</td><td class="num">3.71</td><td><code>t_lo[29] &rarr; out[3][11]</code></td><td class="num">+0.00362 (noise)</td></tr>
+      <tr><td class="num"><strong>44</strong></td><td class="num"><strong>4.78</strong></td><td><code>t_lo[2] &rarr; out[2][29]</code></td><td class="num">&minus;0.00467 (noise)</td></tr>
+      <tr><td class="num">64</td><td class="num">3.36</td><td><code>t_lo[25] &rarr; out[1][18]</code></td><td class="num">&minus;0.00328 (noise)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="foot">
+    Archived notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/MD5_LADDER_NOTES.md">MD5_LADDER_NOTES.md</a> ·
+    <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a>
+  </div>
+</div>
+</body>
+</html>

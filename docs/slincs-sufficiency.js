@@ -87,8 +87,9 @@
           { r: 17, y: 10,  ram: "O(1)", tm: 10,  status: "broken", name: "S17: bridge [2..9] + W[1]-s0(W[1])=K (O(1) RAM)", href: "slincs-sha256-attacks.html#s17" },
           { r: 18, y: 32,  ram: "O(1)", tm: 32,  status: "broken", name: "S18: 2^32 time in O(1) RAM", href: "slincs-sha256-attacks.html#s18" },
           { r: 19, y: 64,  ram: "O(1)", tm: 64,  status: "broken", name: "S18-style O(1) RAM check of W[16],W[18] (2^64 T*M')", href: "slincs-sha256-attacks.html#s18" },
-          { r: 20, y: 96,  ram: "O(1)", tm: 96,  status: "broken", name: "S18-style O(1) RAM check of W[16],W[18],W[19] (2^96 T*M')", href: "slincs-sha256-attacks.html#s18" },
-          { r: 21, y: 128, ram: "N/A",  tm: 128, status: "stopped", name: "STOPPED at N=21 under HashSmash T*M' scalar (2^128 in O(1) RAM)", href: "slincs-sha256-stop.html" }
+          { r: 20, y: 91.3, ram: "1 MiB", tm: 91.3, status: "broken", name: "S20 + 1 MiB vOW golden-collision search (2^91.3 T*M')", href: "slincs-sha256-attacks.html#s20-23" },
+          { r: 21, y: 115.3, ram: "1 MiB", tm: 115.3, status: "broken", name: "S21 + 1 MiB vOW golden-collision search (2^115.3 T*M')", href: "slincs-sha256-attacks.html#s20-23" },
+          { r: 22, y: 128, ram: "N/A", tm: 128, status: "stopped", name: "STOPPED at N=22 under HashSmash T*M' scalar (1 MiB vOW = 2^139.3)", href: "slincs-sha256-stop.html" }
         ]
       },
       cr: {
@@ -108,6 +109,84 @@
           { r: 38, y: 61.97, ram: "1.0 MiB",  tm: 61.97, status: "cr", name: "38-step SHA-256 collision (HashSmash T*M' = 61.97)", href: "https://github.com/devonjonte/bench-hashes/issues/5" },
           { r: 39, y: 85.33, ram: "1 MiB",    tm: 85.33, status: "cr", name: "39-step SHA-256 collision (HashSmash T*M' = 85.33)", href: "https://github.com/devonjonte/bench-hashes/issues/4" },
           { r: 40, y: 128,   ram: "Unbroken", tm: 128,   status: "cr-wall", name: "40-step SHA-256 collision wall (blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
+        ]
+      }
+    },
+    sha1: {
+      full: 80,
+      unit: "steps",
+      xTicks: [1, 17, 33, 48, 64, 80],
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,    status: "broken", name: "H1..17: unread W[15] & exact O(1) bridge5 (<10 us)", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 17, y: 0,   ram: "O(1)",      tm: 0,    status: "broken", name: "H17: bridge5 [3..7] never touches W[16] (<10 us live)", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 18, y: 32,  ram: "O(1)",      tm: 32,   status: "broken", name: "H18: Double-Bridge / 1-eq check (2^32)", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 19, y: 49,  ram: "2^48 tbl",  tm: 64,   status: "broken", name: "H19: Double-Bridge MITM (2^49; 2^64 O(1) RAM)", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 20, y: 65,  ram: "2^64 tbl",  tm: 91.3, status: "broken", name: "H20: Double-Bridge MITM (2^65; 2^91.3 1 MiB vOW)", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 21, y: 80,  ram: "2^80 tbl",  tm: 115.3,status: "broken", name: "H21..29: 160-bit State-MITM hits sqrt(2^160)=2^80", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 29, y: 80,  ram: "2^80 tbl",  tm: 128,  status: "broken", name: "H29: 160-bit State-MITM (2^80)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 30, y: 86,  ram: "2^74 tbl",  tm: 128,  status: "broken", name: "H30: Fractional-Word MITM (74b match -> 2^86)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 31, y: 96,  ram: "2^64 tbl",  tm: 128,  status: "broken", name: "H31: Direct State-MITM (64b match -> 2^96)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 32, y: 108, ram: "2^52 tbl",  tm: 128,  status: "broken", name: "H32: Fractional-Word MITM (52b match -> 2^108)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 33, y: 118, ram: "2^43 tbl",  tm: 128,  status: "broken", name: "H33: Fractional-Word MITM (42b zero-carry -> 2^118)", href: "slincs-sha1-attacks.html#h21-33" },
+          { r: 34, y: 128, ram: "N/A",       tm: 128,  status: "stopped", name: "STOPPED at N=34: linear-schedule MITM dimension bound", href: "slincs-sha1-stop.html" }
+        ],
+        tm: [
+          { r: 1,  y: 0,    ram: "O(1)",  tm: 0,     status: "broken", name: "H1..17: O(1) RAM (<10 us)", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 17, y: 0,    ram: "O(1)",  tm: 0,     status: "broken", name: "H17: O(1) RAM (<10 us)", href: "slincs-sha1-attacks.html#h1-17" },
+          { r: 18, y: 32,   ram: "O(1)",  tm: 32,    status: "broken", name: "H18: 2^32 in O(1) RAM", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 19, y: 64,   ram: "O(1)",  tm: 64,    status: "broken", name: "H19: 2^64 in O(1) RAM", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 20, y: 91.3, ram: "1 MiB", tm: 91.3,  status: "broken", name: "H20 + 1 MiB vOW (2^91.3 T*M')", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 21, y: 115.3,ram: "1 MiB", tm: 115.3, status: "broken", name: "H21 + 1 MiB vOW (2^115.3 T*M')", href: "slincs-sha1-attacks.html#h18-20" },
+          { r: 22, y: 128,  ram: "N/A",   tm: 128,   status: "stopped", name: "STOPPED at N=22 under HashSmash T*M' scalar", href: "slincs-sha1-stop.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 58, y: 33,   ram: "<1 MiB", tm: 33,   status: "cr", name: "58-step SHA-1 collision (Biham et al. / Wang et al.)", href: "slincs-sha1-stop.html" },
+          { r: 75, y: 57,   ram: "<1 MiB", tm: 57,   status: "cr", name: "75-step SHA-1 freestart / collision (Stevens et al.)", href: "slincs-sha1-stop.html" },
+          { r: 80, y: 63.1, ram: "<1 MiB", tm: 63.1, status: "cr", name: "FULL 80-step SHA-1 real collision (SHAttered CRYPTO 2017; Shambles 2^63.4)", href: "slincs-sha1-stop.html" }
+        ],
+        tm: [
+          { r: 58, y: 33,   ram: "<1 MiB", tm: 33,   status: "cr", name: "58-step SHA-1 collision", href: "slincs-sha1-stop.html" },
+          { r: 75, y: 57,   ram: "<1 MiB", tm: 57,   status: "cr", name: "75-step SHA-1 collision", href: "slincs-sha1-stop.html" },
+          { r: 80, y: 63.1, ram: "<1 MiB", tm: 63.1, status: "cr", name: "FULL 80-step SHA-1 collision (SHAttered 2^63.1)", href: "slincs-sha1-stop.html" }
+        ]
+      }
+    },
+    md5: {
+      full: 64,
+      unit: "steps",
+      xTicks: [1, 22, 30, 43, 52, 64],
+      slincs: {
+        time: [
+          { r: 1,  y: 0,   ram: "O(1)",      tm: 0,   status: "broken", name: "M1..22: exact O(1) disjoint bridge4 (<10 us live)", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 22, y: 0,   ram: "O(1)",      tm: 0,   status: "broken", name: "M22: exact O(1) disjoint bridge4 at m=12 (<10 us live)", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 25, y: 32,  ram: "O(1)",      tm: 32,  status: "broken", name: "M23..25: 1-word overlap bridge4 (2^32, O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 28, y: 64,  ram: "O(1)",      tm: 64,  status: "broken", name: "M26..28: 2-word overlap bridge4 (2^64, O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 30, y: 64,  ram: "2^64 tbl",  tm: 96,  status: "broken", name: "M29..30: 128-bit State-MITM (2^64; 2^96 O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 31, y: 96,  ram: "2^32 tbl",  tm: 111, status: "broken", name: "M31..43: 32-bit direct State-MITM (2^96 time, 32 GiB RAM)", href: "slincs-md5-attacks.html#m31-43" },
+          { r: 43, y: 96,  ram: "32 GiB",    tm: 111, status: "broken", name: "M43: m=15, g=3, W_R=[6], W_B=[15] -> 2^96 (T*M'=2^111)", href: "slincs-md5-attacks.html#m31-43" },
+          { r: 44, y: 128, ram: "N/A",       tm: 128, status: "stopped", name: "STOPPED at N=44 (-short 1-block); note 2-block full 64/64 falls at 2^123.4!", href: "slincs-md5-stop.html" }
+        ],
+        tm: [
+          { r: 1,  y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "M1..22: O(1) RAM", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 22, y: 0,   ram: "O(1)",   tm: 0,   status: "broken", name: "M22: O(1) RAM", href: "slincs-md5-attacks.html#m1-22" },
+          { r: 25, y: 32,  ram: "O(1)",   tm: 32,  status: "broken", name: "M23..25: 2^32 in O(1) RAM", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 28, y: 64,  ram: "O(1)",   tm: 64,  status: "broken", name: "M26..28: 2^64 in O(1) RAM", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 31, y: 96,  ram: "O(1)",   tm: 96,  status: "broken", name: "M29..31: 3-word bridge4 (2^96 in O(1) RAM)", href: "slincs-md5-attacks.html#m23-30" },
+          { r: 43, y: 111, ram: "32 GiB", tm: 111, status: "broken", name: "M32..43: 2^96 * 2^15 MiB = 2^111 T*M'", href: "slincs-md5-attacks.html#m31-43" },
+          { r: 44, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=44 (-short 1-block)", href: "slincs-md5-stop.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 48, y: 10, ram: "<1 MiB", tm: 10, status: "cr", name: "48-step MD5 collision (instant)", href: "slincs-md5-stop.html" },
+          { r: 64, y: 18, ram: "<1 MiB", tm: 18, status: "cr", name: "FULL 64-step MD5 collision (2^18, milliseconds; Wang-Yu / Xie-Feng / Stevens)", href: "slincs-md5-stop.html" }
+        ],
+        tm: [
+          { r: 48, y: 10, ram: "<1 MiB", tm: 10, status: "cr", name: "48-step MD5 collision", href: "slincs-md5-stop.html" },
+          { r: 64, y: 18, ram: "<1 MiB", tm: 18, status: "cr", name: "FULL 64-step MD5 collision (2^18, ms)", href: "slincs-md5-stop.html" }
         ]
       }
     }
@@ -255,9 +334,13 @@
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (111.9)"));
       svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
-    } else {
+    } else if (key === "sha256") {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
       svg.appendChild(el("text", { x: xOf(40), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
+    } else if (key === "sha1") {
+      svg.appendChild(el("text", { x: xOf(80) - 6, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 80/80 CR (63.1)"));
+    } else if (key === "md5") {
+      svg.appendChild(el("text", { x: xOf(64) - 6, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 64/64 CR (18)"));
     }
   }
 
@@ -279,15 +362,26 @@
       ["SHA-256", "SLINCS-short", "17 / 64", "26.6%", "10", "O(1)", "10", "broken", "S17: bridge [2..9] + W[1]-s0(W[1])=K (13.5 ms live)", "slincs-sha256-attacks.html#s17"],
       ["SHA-256", "SLINCS-short", "18 / 64", "28.1%", "32", "O(1)", "32", "broken", "S18: bridge [3..10] + O(1) W[17] solver", "slincs-sha256-attacks.html#s18"],
       ["SHA-256", "SLINCS-short", "19 / 64", "29.7%", "49", "2^48 entries", "64 (O(1) RAM)", "broken", "S19: 64-bit Bridge-MITM [3..10]", "slincs-sha256-attacks.html#s19"],
-      ["SHA-256", "SLINCS-short", "20 / 64", "31.3%", "65", "2^64 entries", "96 (O(1) RAM)", "broken", "S20: Double-Bridge Complete Separation (m=4)", "slincs-sha256-attacks.html#s20-23"],
-      ["SHA-256", "SLINCS-short", "21 / 64", "32.8%", "81", "2^80 entries", "≥ 128", "broken", "S21: Double-Bridge Complete Separation (m=4)", "slincs-sha256-attacks.html#s20-23"],
+      ["SHA-256", "SLINCS-short", "20 / 64", "31.3%", "65", "2^64 entries", "91.3 (1 MiB vOW)", "broken", "S20: Double-Bridge Complete Separation (m=4)", "slincs-sha256-attacks.html#s20-23"],
+      ["SHA-256", "SLINCS-short", "21 / 64", "32.8%", "81", "2^80 entries", "115.3 (1 MiB vOW)", "broken", "S21: Double-Bridge Complete Separation (m=4)", "slincs-sha256-attacks.html#s20-23"],
       ["SHA-256", "SLINCS-short", "22 / 64", "34.4%", "97", "2^96 entries", "≥ 128", "broken", "S22: Double-Bridge Complete Separation (m=5)", "slincs-sha256-attacks.html#s20-23"],
       ["SHA-256", "SLINCS-short", "23 / 64", "35.9%", "113", "2^112 entries", "≥ 128", "broken", "S23: Double-Bridge Complete Separation (m=5)", "slincs-sha256-attacks.html#s20-23"],
       ["SHA-256", "SLINCS-short", "24 / 64", "37.5%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=24 (2^128 square-root wall)", "slincs-sha256-stop.html"],
       ["SHA-256", "Collision (CR)", "37 / 64", "57.8%", "56.29", "1 MiB", "56.29", "cr", "HashSmash sha256-r37 frontier", "https://www.yukon.org/hashsmash"],
       ["SHA-256", "Collision (CR)", "38 / 64", "59.4%", "54.80 / 61.93", "7.4 GiB / 1 MiB", "61.97", "cr", "Goldzweig real 53 GPU-h / HashSmash 1 MiB", "https://github.com/devonjonte/bench-hashes/issues/5"],
       ["SHA-256", "Collision (CR)", "39 / 64", "60.9%", "85.33", "1 MiB", "85.33", "cr", "HashSmash sha256-r39 / Porechna et al.", "https://github.com/devonjonte/bench-hashes/issues/4"],
-      ["SHA-256", "Collision (CR)", "40 / 64", "62.5%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (Lean 4 + 2^40 DP + drat-trim, blincs-paper#123)", "https://github.com/servil-software-factory/blincs-paper/issues/123"]
+      ["SHA-256", "Collision (CR)", "40 / 64", "62.5%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (Lean 4 + 2^40 DP + drat-trim, blincs-paper#123)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["SHA-1", "SLINCS-short", "1–17 / 80", "21.3%", "0", "O(1)", "0", "broken", "H1–H17: unread W[15] & zero-search bridge5 (<10 us live)", "slincs-sha1-attacks.html#h1-17"],
+      ["SHA-1", "SLINCS-short", "18–20 / 80", "25.0%", "32–65", "O(1)–2^64", "32–91.3", "broken", "H18–H20: Double-Bridge Complete Separation (N=21: 115.3 in 1 MiB)", "slincs-sha1-attacks.html#h18-20"],
+      ["SHA-1", "SLINCS-short", "21–32 / 80", "40.0%", "80–108", "2^80–2^52", "≥ 128 (N≥22)", "broken", "H21–H32: 160-bit linear-schedule State-MITM", "slincs-sha1-attacks.html#h21-33"],
+      ["SHA-1", "SLINCS-short", "33 / 80", "41.3%", "118", "2^43 entries", "≥ 128", "broken", "H33: Fractional-Word Zero-Carry MITM (42b match)", "slincs-sha1-attacks.html#h21-33"],
+      ["SHA-1", "SLINCS-short", "34 / 80", "42.5%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=34 (linear-schedule dimension wall)", "slincs-sha1-stop.html"],
+      ["SHA-1", "Collision (CR)", "80 / 80", "100.0%", "63.1", "< 1 MiB", "63.1", "cr", "FULL SHA-1 broken (SHAttered 2017; Shambles 2020: 2^63.4)", "slincs-sha1-stop.html"],
+      ["MD5", "SLINCS-short", "1–22 / 64", "34.4%", "0", "O(1)", "0", "broken", "M1–M22: exact O(1) disjoint bridge4 (<10 us live)", "slincs-md5-attacks.html#m1-22"],
+      ["MD5", "SLINCS-short", "23–30 / 64", "46.9%", "32–64", "O(1)–2^64", "32–96", "broken", "M23–M30: 1/2-word bridge4 & 128-bit State-MITM", "slincs-md5-attacks.html#m23-30"],
+      ["MD5", "SLINCS-short", "31–43 / 64", "67.2%", "96", "32 GiB", "111", "broken", "M31–M43: direct Q_15 State-MITM (W_R=[6], W_B=[15])", "slincs-md5-attacks.html#m31-43"],
+      ["MD5", "SLINCS-short", "44 / 64", "68.8%", "≥ 128*", "—", "≥ 128*", "stopped", "Why I stopped at N=44 (-short 1-block; *2-block 64/64 falls at 2^123.4)", "slincs-md5-stop.html"],
+      ["MD5", "Collision (CR)", "64 / 64", "100.0%", "18", "< 1 MiB", "18", "cr", "FULL MD5 broken in milliseconds (Wang-Yu / Xie-Feng / Stevens)", "slincs-md5-stop.html"]
     ];
     const tb = document.querySelector("#ledger-table tbody");
     for (const r of rows) {
@@ -313,10 +407,14 @@
     document.getElementById("btn-tm").classList.toggle("active", mode === "tm");
     document.getElementById("btn-tm").setAttribute("aria-pressed", String(mode === "tm"));
     document.getElementById("s256-meta").textContent =
-      mode === "time" ? "SLINCS stop 24/64 · CR 39/64" : "SLINCS stop 21/64 (T×M′) · CR 39/64";
+      mode === "time" ? "SLINCS stop 24/64 · CR 39/64" : "SLINCS stop 22/64 (T×M′) · CR 39/64";
+    document.getElementById("s1-meta").textContent =
+      mode === "time" ? "SLINCS stop 34/80 · CR 80/80" : "SLINCS stop 22/80 (T×M′) · CR 80/80";
     renderChart("svg-blake3", "blake3", mode);
     renderChart("svg-sha3", "sha3", mode);
     renderChart("svg-sha256", "sha256", mode);
+    renderChart("svg-sha1", "sha1", mode);
+    renderChart("svg-md5", "md5", mode);
   }
 
   document.getElementById("btn-time").addEventListener("click", () => updateAll("time"));

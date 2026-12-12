@@ -46,9 +46,11 @@ h3 { font-size: 16px; font-weight: 600; margin: 20px 0 8px; }
 .dek strong { color: var(--ink); }
 a { color: var(--slincs); }
 .kpi-grid {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px; margin: 18px 0 22px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px; margin: 18px 0 22px;
 }
+.kpi-val { font-size: 18px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .kpi {
   background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
   padding: 12px 14px;

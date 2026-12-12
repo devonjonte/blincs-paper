@@ -20,7 +20,8 @@
   <p class="dek">
     At <strong>N = 24 steps (37.5% of full 64-step SHA-256)</strong>, every attack surface of <code>SLINCS[SHA256f-r24]-short</code>
     hits a concrete barrier at or above the 2<sup>128</sup> security target — 15 steps earlier than SHA-256's 39-step collision frontier.
-    Under HashSmash's <code>T &times; M&prime;</code> scalar cost (1&nbsp;MiB RAM baseline), the stop arrives even earlier at <strong>N = 21</strong>.
+    Under HashSmash's <code>T &times; M&prime;</code> scalar cost (1&nbsp;MiB RAM baseline), 1&nbsp;MiB van Oorschot–Wiener golden-collision search
+    breaks N=21 at 2<sup>115.3</sup>, so the <code>T &times; M&prime;</code> stop arrives at <strong>N = 22</strong>.
   </p>
 
   <div class="callout">

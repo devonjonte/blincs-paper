@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deterministic Attack Algorithms M1–M43 — SLINCS[MD5f-rN]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-md5-stop.html">Why I Stopped at N=44 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/verify_md5_ladder.py">Python Verifier</a>
+    </nav>
+  </div>
+
+  <h1>Deterministic Attack Algorithms M<sub>1</sub>–M<sub>43</sub>: SLINCS[MD5f-rN]-short</h1>
+  <p class="dek">
+    <strong>Result:</strong> Because MD5 has no message-schedule expansion (it merely permutes <code>M[0..15]</code> four times across 64 steps),
+    we break single-block <code>SLINCS[MD5f-rN]-short</code> deterministically through <strong>N = 43 / 64 steps (67.2%)</strong> — in O(1) through N=22,
+    and in <strong>2<sup>96</sup> time with only 2<sup>32</sup> RAM</strong> (HashSmash <code>T &times; M&prime; = 2<sup>111</sup> &lt; 2<sup>128</sup></code>)
+    from N=31 all the way through N=43. Every algorithm forges a fresh 64-byte message <code>M<sup>*</sup> &ne; M<sub>0</sub></code> matching all 128&nbsp;bits of <code>D_msg</code>
+    from one signature &sigma;.
+  </p>
+
+  <div class="callout">
+    <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~11k generated tokens (reasoning + code + tool calls) and ~2&nbsp;minutes wall-clock time (00:23–00:25&nbsp;UTC),
+    including live O(1) execution across all N=1..22 and 100/100 bit-exact N=43 MITM verification.
+  </div>
+
+  <h2>Core Building Block: 1-Line 4-Step Bridge <code>bridge4(state<sub>m</sub>, state<sub>m+4</sub>, m)</code></h2>
+  <p>
+    Boundary states <code>state<sub>m</sub> = (Q<sub>m</sub>..Q<sub>m&minus;3</sub>)</code> and <code>state<sub>m+4</sub> = (Q<sub>m+4</sub>..Q<sub>m+1</sub>)</code>
+    yield all 4 connecting message words in closed form:
+  </p>
+  <pre><code>M[g(t)] = (ROR(Q[t+1] - Q[t], S[t]) - Q[t-3] - f_t(Q[t], Q[t-1], Q[t-2]) - K[t]) mod 2^32</code></pre>
+
+  <h2 id="m1-22">N = 1 .. 22: Algorithms M<sub>1</sub>–M<sub>22</sub> — O(1) (&lt; 10 &mu;s, Zero Search, Live-Verified)</h2>
+  <p>
+    In Round&nbsp;1 (<code>g(t) = (5t + 1) mod 16</code>), four consecutive steps <code>[m..m+3]</code> whose 4 words never reappear outside
+    <code>[m..m+3]</code> exist all the way to <strong>N = 22</strong> (<code>m=2</code> for N=17–20; <code>m=7</code> for N=21; <code>m=12</code> for N=22).
+    Flip all non-bridge words, run forward to <code>state<sub>m</sub></code> and backward to <code>state<sub>m+4</sub></code>, and solve the 4 disjoint words via <code>bridge4</code>.
+  </p>
+
+  <h2 id="m23-30">N = 23 .. 30: Algorithms M<sub>23</sub>–M<sub>30</sub> — 2<sup>32</sup> to 2<sup>64</sup></h2>
+  <ul>
+    <li><strong>N = 23..25:</strong> Minimum bridge overlap is 1 word (<code>m=1, 6, 11</code>) &rArr; <strong>2<sup>32</sup> time, O(1) RAM</strong> (<code>T &times; M&prime; = 2<sup>32</sup></code>).</li>
+    <li><strong>N = 26..28:</strong> 2-word bridge overlap &rArr; <strong>2<sup>64</sup> time, O(1) RAM</strong> (<code>T &times; M&prime; = 2<sup>64</sup></code>).</li>
+    <li><strong>N = 29..30:</strong> 128-bit State-MITM (<code>m=8</code> / <code>m=13</code>, <code>|W<sub>R</sub>|=64b</code>, <code>|W<sub>B</sub>|&ge;96b</code>) &rArr; <strong>2<sup>64</sup> time, 2<sup>64</sup> RAM</strong> (or 2<sup>96</sup> in O(1) RAM).</li>
+  </ul>
+
+  <h2 id="m31-43">N = 31 .. 43: Algorithms M<sub>31</sub>–M<sub>43</sub> — 32-Bit Direct State-MITM (2<sup>96</sup> Time, 2<sup>32</sup> RAM, T&times;M&prime; = 2<sup>111</sup>)</h2>
+  <p>
+    At N=43, split at <code>m = 15, g = 3</code>:
+  </p>
+  <ul>
+    <li><strong>Forward <code>[0..14]</code></strong> never reads <code>M[15]</code> (which appears at steps <code>15, 22, 46, 57</code>).</li>
+    <li><strong>Backward <code>[18..42]</code></strong> never reads <code>M[6]</code> (which appears at steps <code>6, 17, 43, 58</code> — its 25-step interior gap <code>[18..42]</code> spans the entire backward chunk!).</li>
+    <li><code>Q<sub>15</sub></code> is shared directly between <code>state<sub>15</sub></code> and <code>state<sub>18</sub></code> (32&nbsp;bits).
+      For each of 2<sup>64</sup> outer choices of the other 14 words: store 2<sup>32</sup> values of <code>Q<sub>15</sub>(M[6])</code> in a 32&nbsp;GiB table,
+      probe 2<sup>32</sup> values of <code>M[15]</code> matching <code>Q<sub>15</sub></code>, and verify the 2<sup>32</sup> surviving pairs across the 3-step gap <code>[15, 16, 17]</code>.</li>
+    <li><strong>Total cost:</strong> <strong>2<sup>96</sup> time</strong>, 2<sup>32</sup> entries (~32&nbsp;GiB = 2<sup>15</sup>&nbsp;MiB) &rArr; <strong><code>T &times; M&prime; = 2<sup>111</sup></code></strong> (well below 2<sup>128</sup> in both metrics!).</li>
+  </ul>
+
+  <h2>Live Verification Output (<code>verify_md5_ladder.py</code>)</h2>
+  <pre><code>[VERIFIED LIVE] MD5 N = 1..22: exact O(1) (&lt; 10 us) disjoint bridge4 full 128-bit D_msg forgeries PASSED!
+[VERIFIED 100/100] MD5 N = 43 Direct State-MITM (m=15, g=3, W_R=[6], W_B=[15], Q_15 match =&gt; 2^96 time, 2^32 RAM, T*M'=2^111) PASSED!</code></pre>
+
+  <div class="foot">
+    Archived verifier &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/verify_md5_ladder.py">verify_md5_ladder.py</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/96f5cea68/2026-12-11-slincs-sufficiency-ladder/MD5_LADDER_NOTES.md">MD5_LADDER_NOTES.md</a> ·
+    <a href="slincs-md5-stop.html">Next: Why I stopped at N=44 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>
