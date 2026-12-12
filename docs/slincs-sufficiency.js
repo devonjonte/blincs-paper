@@ -301,6 +301,21 @@
     return n;
   }
 
+  function makeBoom(cx, cy, scale = 1.05) {
+    const g = el("g", { transform: `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) scale(${scale})`, class: "pt-click" });
+    const outer = [], inner = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8 - Math.PI / 2;
+      const rO = i % 2 === 0 ? 10.5 : 4.8;
+      const rI = i % 2 === 0 ? 6.0 : 2.7;
+      outer.push(`${(Math.cos(a) * rO).toFixed(1)},${(Math.sin(a) * rO).toFixed(1)}`);
+      inner.push(`${(Math.cos(a) * rI).toFixed(1)},${(Math.sin(a) * rI).toFixed(1)}`);
+    }
+    g.appendChild(el("polygon", { points: outer.join(" "), fill: "#ef4444", stroke: "#991b1b", "stroke-width": 1.0 }));
+    g.appendChild(el("polygon", { points: inner.join(" "), fill: "#fde047" }));
+    return g;
+  }
+
   function showTip(evt, pt, cfg, mode) {
     const pct = ((pt.r / cfg.full) * 100).toFixed(1);
     const metricLabel = mode === "time" ? "Time log₂(T)" : "HashSmash log₂(T × M′)";
@@ -401,9 +416,12 @@
 
     for (const p of crPts) {
       const cx = xOf(p.r), cy = yOf(p.y);
-      const node = p.status === "cr-wall"
-        ? el("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 1.5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2, class: "pt-click" })
-        : el("circle", { cx, cy, r: 5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2.2, class: "pt-click" });
+      const isFullBreak = p.r === cfg.full && p.y < 128;
+      const node = isFullBreak
+        ? makeBoom(cx, cy, 1.08)
+        : (p.status === "cr-wall"
+          ? el("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 1.5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2, class: "pt-click" })
+          : el("circle", { cx, cy, r: 5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2.2, class: "pt-click" }));
       node.addEventListener("mouseenter", (e) => showTip(e, p, cfg, mode));
       node.addEventListener("mousemove", moveTip);
       node.addEventListener("mouseleave", hideTip);
@@ -413,9 +431,12 @@
 
     for (const p of slPts) {
       const cx = xOf(p.r), cy = yOf(p.y);
-      const node = p.status === "stopped"
-        ? el("rect", { x: cx - 6, y: cy - 6, width: 12, height: 12, rx: 2, fill: "#1e3a8a", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })
-        : el("circle", { cx, cy, r: 5.5, fill: "#0f766e", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" });
+      const isFullBreak = p.r === cfg.full && p.y < 128;
+      const node = isFullBreak
+        ? makeBoom(cx, cy, 1.15)
+        : (p.status === "stopped"
+          ? el("rect", { x: cx - 6, y: cy - 6, width: 12, height: 12, rx: 2, fill: "#1e3a8a", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })
+          : el("circle", { cx, cy, r: 5.5, fill: "#0f766e", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" }));
       node.addEventListener("mouseenter", (e) => showTip(e, p, cfg, mode));
       node.addEventListener("mousemove", moveTip);
       node.addEventListener("mouseleave", hideTip);
@@ -445,12 +466,12 @@
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
       svg.appendChild(el("text", { x: xOf(40), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
     } else if (key === "sha1") {
-      svg.appendChild(el("text", { x: xOf(80) - 6, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 80/80 CR (63.1)"));
+      svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 80/80 CR (63.1)"));
     } else if (key === "md5") {
-      svg.appendChild(el("text", { x: xOf(64) - 6, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 64/64 CR (18)"));
+      svg.appendChild(el("text", { x: xOf(64) - 14, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 64/64 CR (18)"));
     } else if (key === "md4") {
-      svg.appendChild(el("text", { x: xOf(48) - 6, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#b91c1c" }, "FULL 48/48 SLINCS (102)"));
-      svg.appendChild(el("text", { x: xOf(48) - 6, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 48/48 CR (2)"));
+      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#b91c1c" }, "FULL 48/48 SLINCS (102)"));
+      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 48/48 CR (2)"));
     }
   }
 
