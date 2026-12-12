@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I Stopped at N = 5 — SLINCS[SHA3/Keccak-f-r5]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-sha3-attacks.html">&larr; N=1–4 Attack Algorithms</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/test_n5_full_redteam.py">ker(&theta;) Proof Script</a>
+    </nav>
+  </div>
+
+  <h1>Why I Stopped at N = 5: SLINCS[SHA3/Keccak-f-r5]-short</h1>
+  <p class="dek">
+    At <strong>N = 5 rounds (20.8% of full 24-round SHA-3 / Keccak-f[1600])</strong>, every attack surface of
+    <code>SLINCS[SHA3/Keccak-f-r5]-short</code> hits an exact algebraic and diffusion barrier — strictly earlier than
+    SHA-3's 6-round collision frontier (25.0%, 2<sup>111.87</sup> on HashSmash).
+  </p>
+
+  <div class="callout">
+    <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~33k generated tokens (reasoning + scripts + tool calls) and ~7&nbsp;minutes wall-clock time across 5 turns
+    (00:03–00:10&nbsp;UTC, including exhaustive Round-1 conditional-cube conflict checks, 32-trial 19-D cube tests, and
+    2<sup>20</sup>-sample differential-linear scans on <code>x86-workhorse</code>).
+  </div>
+
+  <div class="callout stop">
+    <strong>Core Structural Discovery:</strong> Published 6- and 7-round conditional cube attacks on Keccak-MAC
+    (Huang et&nbsp;al., EUROCRYPT 2017) collapse completely at N=5 inside <code>SLINCS</code> and FIPS&nbsp;205
+    <code>SLH-DSA-SHAKE</code> because <strong>no varying tweak bits share a Keccak column</strong>
+    (<code>ker(&theta;) &cap; tweak = {0}</code>), leaving <strong>0</strong> Round-1-compatible cube variables (vs. &ge;15 needed).
+  </div>
+
+  <h2>Surface 1: Exact <code>ker(&theta;)</code> Obstruction Kills Conditional Cubes at N = 5</h2>
+  <ul>
+    <li>In Huang et&nbsp;al.'s 6–7 round conditional cube attack on Keccak-MAC, the attacker places a conditional variable <code>v<sub>0</sub></code>
+      into two public lanes in the <em>same</em> column (<code>A[x, y<sub>1</sub>] = A[x, y<sub>2</sub>] = v<sub>0</sub></code>), putting <code>v<sub>0</sub></code>
+      in the column-parity kernel <code>ker(&theta;)</code> so <code>|L(v<sub>0</sub>)| = 2</code> bits and <code>|L<sup>2</sup>(v<sub>0</sub>)| = 22</code> bits.</li>
+    <li>In both hardened <code>BLINCS</code> (8-byte tweak in single lane <code>A[4]</code>) and FIPS&nbsp;205 <code>SLH-DSA-SHAKE-128s/f</code>
+      (<code>keypair</code> in <code>A[4]</code> col&nbsp;4, <code>chain</code> in <code>A[5]</code> col&nbsp;0), no varying tweak bits share a column.
+      Every single tweak bit activates 11 bits after Round&nbsp;0 and <strong>101–107 bits</strong> after Round&nbsp;1's linear layer <code>L<sup>2</sup></code>.</li>
+    <li>Running <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/test_n5_full_redteam.py"><code>test_n5_full_redteam.py</code></a>
+      proves exhaustively that — even optimistically assuming all Round-0 &chi; diffusion of both <code>v<sub>0</sub></code> and <code>v<sub>j</sub></code>
+      is cancelled by key conditions — <strong>0</strong> other bits avoid multiplying <code>v<sub>0</sub></code> in Round-1 &chi;:
+      <pre><code>[BLINCS lane 4 (19 bits)]              |L2(v0)|=101 bits -&gt; MAX R1-compatible bits = 0 (need &gt;= 15)
+[Best-case lane 10 (19 bits)]          |L2(v0)|=107 bits -&gt; MAX R1-compatible bits = 0 (need &gt;= 15)
+[FIPS-205 (lane4[32..45]+lane5[0..4])] |L2(v0)|=101 bits -&gt; MAX R1-compatible bits = 0 (need &gt;= 15)
+[Even ALL 64 bits of lane 4!]          |L2(v0)|=101 bits -&gt; MAX R1-compatible bits = 0 (need &gt;= 15)</code></pre></li>
+  </ul>
+
+  <h2>Surface 2: Unconditional Cubes Saturate Beyond Available Data (<code>deg &ge; 20</code>)</h2>
+  <ul>
+    <li>Summing over all 19 exposed Layer-2 <code>0x8 WOTS_PRF</code> bits (<code>d = 19</code>, 32 random key triples, <code>FP &lt; 2<sup>&minus;32</sup></code>)
+      yields <code>ZERO = 0 / 256</code>, <code>CONST = 0 / 256</code>, <code>TRUE-LIN = 0 / 256</code>: the true single-lane degree at N=5
+      exceeds 19 (up to 24), leaving dense degree &ge;5 nonlinear superpolys in 256 key bits.</li>
+    <li>Larger complete cubes (<code>d &ge; 20</code>) do not exist within <code>q<sub>s</sub> &le; 10<sup>9</sup></code>:
+      Layer&nbsp;2 has only 2<sup>14</sup> &times; 35 &lt; 2<sup>19.2</sup> distinct tweaks total, Layer&nbsp;1 (2<sup>28</sup> leaves) is signed ~3.7 times/leaf
+      (missing ~79% of raw digit-0 <code>0x8</code> outputs), and <code>0x4 FORS_PRF</code> scatters 2<sup>33.7</sup> random tweaks across 2<sup>56</sup> addresses.</li>
+  </ul>
+
+  <h2>Surface 3: Differential-Linear Signal Vanishes Before N = 5</h2>
+  <p>
+    Empirical differential-linear scan across all 19 tweak bits and all 256 output bits (2<sup>20</sup> samples per bit on <code>x86-workhorse</code>):
+  </p>
+  <table>
+    <thead>
+      <tr><th class="num">Rounds N</th><th class="num">Max |z| (19 &times; 256 bits)</th><th>Strongest Bit</th><th class="num">Correlation</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">2</td><td class="num">1024.00</td><td><code>tweak[10] &rarr; out[0][0]</code></td><td class="num">+1.00000</td></tr>
+      <tr><td class="num">3</td><td class="num">289.24</td><td><code>tweak[12] &rarr; out[0][24]</code></td><td class="num">+0.28246</td></tr>
+      <tr><td class="num">4</td><td class="num">3.69</td><td><code>tweak[9] &rarr; out[2][30]</code></td><td class="num">&minus;0.00360 (noise)</td></tr>
+      <tr><td class="num"><strong>5</strong></td><td class="num"><strong>4.40</strong></td><td><code>tweak[2] &rarr; out[2][33]</code></td><td class="num">&minus;0.00430 (noise)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Surface 4: <code>D_msg</code>, <code>0xB_top</code> Preimages, &amp; 6-Round SHA3-256 Collisions</h2>
+  <ul>
+    <li><strong>Preimages:</strong> Even with all 17 free rate lanes (1088&nbsp;bits), best published Keccak-256 preimage attacks stop at 4 rounds
+      (~2<sup>250</sup> &gg; 2<sup>128</sup>; Liu–Isobe–Meier CRYPTO 2021; He et&nbsp;al. EUROCRYPT 2023). At 5 rounds, no sub-2<sup>128</sup>
+      preimage attack exists even for 128-bit truncated output — and <code>SLINCS-short</code> restricts <code>D_msg</code> to 8 free lanes and <code>0xB_top</code> to 2 free lanes.</li>
+    <li><strong>6-round SHA3-256 collision (2<sup>111.87</sup>, HashSmash <code>8fdd5183</code>):</strong> Requires 2-block chosen-input chaining and a
+      145.85-bit subspace across 17 rate lanes, both neutralized by <code>SLINCS</code>'s randomized <code>R &rarr; K_msg</code> and 64-byte input cap.</li>
+  </ul>
+
+  <div class="foot">
+    Archived notes &amp; scripts:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/KECCAK_LADDER_NOTES.md">KECCAK_LADDER_NOTES.md</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/test_n5_full_redteam.py">test_n5_full_redteam.py</a> ·
+    <a href="slincs-sufficiency.html">Back to Side-by-Side Comparison</a>
+  </div>
+</div>
+</body>
+</html>

@@ -46,7 +46,7 @@ h3 { font-size: 16px; font-weight: 600; margin: 20px 0 8px; }
 .dek strong { color: var(--ink); }
 a { color: var(--slincs); }
 .kpi-grid {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px; margin: 18px 0 22px;
 }
 .kpi {
@@ -74,7 +74,8 @@ a { color: var(--slincs); }
 .swatch-slincs { background: var(--slincs); }
 .swatch-cr { border: 2px solid var(--cr); background: #fff; }
 .swatch-stop { width: 11px; height: 11px; border-radius: 2px; background: var(--stop); }
-.charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.charts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1120px) { .charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .chart-card {
   background: #fff; border: 1px solid var(--rule); border-radius: 10px;
   padding: 16px 16px 12px; position: relative;

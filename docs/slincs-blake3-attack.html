@@ -24,6 +24,12 @@
   </p>
 
   <div class="callout">
+    <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~40k generated tokens (reasoning + code + tool calls; ~37.5k on the 1-round TCR phase-transition warm-up plus ~3k to write and verify A<sub>1</sub>)
+    and ~7&nbsp;minutes wall-clock time (22:10–22:18&nbsp;UTC).
+  </div>
+
+  <div class="callout">
     <strong>Live Verification:</strong> Running
     <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/forge_blincs_r1_short.py"><code>forge_blincs_r1_short.py</code></a>
     verified <strong>650 / 650</strong> deterministic forgeries across every message length 0..64&nbsp;B (10 random keys and salts each) in 28.22&nbsp;ms (43.4&nbsp;&mu;s/forgery).

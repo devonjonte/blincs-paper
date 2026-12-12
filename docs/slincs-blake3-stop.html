@@ -24,6 +24,13 @@
     I found no genuine exponential deterministic forgery below 2<sup>128</sup>.
   </p>
 
+  <div class="callout">
+    <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~116k generated tokens (reasoning + scripts + tool calls) and ~25&nbsp;minutes wall-clock time across 19 turns
+    (22:24–22:49&nbsp;UTC, including <code>x86-workhorse</code> <code>kissat</code> SAT runs, exhaustive MITM search, Wall&eacute;n linear SAT,
+    and 2<sup>28</sup>-sample differential-linear + <code>K<sub>0</sub></code>-peel scans).
+  </div>
+
   <div class="callout stop">
     <strong>Core Takeaway:</strong> Hardened <code>BLINCS[BLAKE3f-r2]-short</code> reaches SLINCS-sufficiency at <strong>2 / 7 rounds (28.6%)</strong>,
     strictly before collision resistance holds (HashSmash breaks 2-round BLAKE3 collisions in 2<sup>62.62</sup>).

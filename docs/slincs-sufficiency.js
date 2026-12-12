@@ -29,6 +29,41 @@
         ]
       }
     },
+    sha3: {
+      full: 24,
+      unit: "rounds",
+      xTicks: [1, 4, 6, 12, 18, 24],
+      slincs: {
+        time: [
+          { r: 1, y: 0,  ram: "O(1)",    tm: 0,  status: "broken", name: "K1: exact 320x512 GF(2) linear D_msg (0.12 ms live)", href: "slincs-sha3-attacks.html#k1" },
+          { r: 2, y: 13, ram: "<1 MiB",  tm: 13, status: "broken", name: "K2: 2-D cube bootstrap -> 256/256 sk_seed (0.02s live)", href: "slincs-sha3-attacks.html#k2-4" },
+          { r: 3, y: 18, ram: "<1 MiB",  tm: 18, status: "broken", name: "K3: 5-D cube bootstrap -> 256/256 sk_seed (0.02s live)", href: "slincs-sha3-attacks.html#k2-4" },
+          { r: 4, y: 29, ram: "16 MiB",  tm: 33, status: "broken", name: "K4: 12-D Iterative Cube-Bootstrap -> 256/256 sk_seed (3.62s live)", href: "slincs-sha3-attacks.html#k2-4" },
+          { r: 5, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=5: ker(theta) obstruction -> 0 R1-compatible tweak bits", href: "slincs-sha3-stop.html" }
+        ],
+        tm: [
+          { r: 1, y: 0,  ram: "O(1)",    tm: 0,  status: "broken", name: "K1: exact GF(2) linear D_msg (O(1) RAM)", href: "slincs-sha3-attacks.html#k1" },
+          { r: 2, y: 13, ram: "<1 MiB",  tm: 13, status: "broken", name: "K2: 2-D cube bootstrap -> 256/256 sk_seed (<1 MiB)", href: "slincs-sha3-attacks.html#k2-4" },
+          { r: 3, y: 18, ram: "<1 MiB",  tm: 18, status: "broken", name: "K3: 5-D cube bootstrap -> 256/256 sk_seed (<1 MiB)", href: "slincs-sha3-attacks.html#k2-4" },
+          { r: 4, y: 33, ram: "16 MiB",  tm: 33, status: "broken", name: "K4: 12-D Iterative Cube-Bootstrap (2^29 * 16 MiB = 2^33 T*M')", href: "slincs-sha3-attacks.html#k2-4" },
+          { r: 5, y: 128, ram: "N/A",    tm: 128, status: "stopped", name: "STOPPED at N=5: ker(theta) obstruction -> 0 R1-compatible tweak bits", href: "slincs-sha3-stop.html" }
+        ]
+      },
+      cr: {
+        time: [
+          { r: 4, y: 12,     ram: "<1 MiB",  tm: 12,     status: "cr", name: "4-round SHA3-256 collision (Dinur-Dunkelman-Shamir, practical)", href: "https://www.yukon.org/hashsmash" },
+          { r: 5, y: 46,     ram: "<1 MiB",  tm: 46,     status: "cr", name: "5-round SHA3-256 collision (Qiao-Song-Liu-Guo EUROCRYPT 2017)", href: "https://www.yukon.org/hashsmash" },
+          { r: 6, y: 111.87, ram: "1 MiB",   tm: 111.87, status: "cr", name: "6-round SHA3-256 collision (HashSmash 8fdd5183, 2^111.87 in 1 MiB)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" },
+          { r: 7, y: 128,    ram: "Unbroken", tm: 128,   status: "cr-wall", name: "7-round SHA3-256 collision wall (blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
+        ],
+        tm: [
+          { r: 4, y: 12,     ram: "<1 MiB",  tm: 12,     status: "cr", name: "4-round SHA3-256 collision (practical)", href: "https://www.yukon.org/hashsmash" },
+          { r: 5, y: 46,     ram: "<1 MiB",  tm: 46,     status: "cr", name: "5-round SHA3-256 collision (Qiao et al.)", href: "https://www.yukon.org/hashsmash" },
+          { r: 6, y: 111.87, ram: "1 MiB",   tm: 111.87, status: "cr", name: "6-round SHA3-256 collision (HashSmash 8fdd5183, 2^111.87)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" },
+          { r: 7, y: 128,    ram: "Unbroken", tm: 128,   status: "cr-wall", name: "7-round SHA3-256 collision wall (blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
+        ]
+      }
+    },
     sha256: {
       full: 64,
       unit: "steps",
@@ -217,6 +252,9 @@
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
       svg.appendChild(el("text", { x: xOf(3), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
+    } else if (key === "sha3") {
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (111.9)"));
+      svg.appendChild(el("text", { x: xOf(7) + 8, y: yOf(128) - 12, class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
     } else {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
       svg.appendChild(el("text", { x: xOf(40), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
@@ -229,6 +267,14 @@
       ["BLAKE3", "SLINCS-short", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=2 (hardened 2026-12-10-r2)", "slincs-blake3-stop.html"],
       ["BLAKE3", "Collision (CR)", "2 / 7", "28.6%", "62.62", "< 1 MiB", "62.62", "cr", "HashSmash blake3-r2 (K2 length cancellation)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["BLAKE3", "Collision (CR)", "3 / 7", "42.9%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (drat-trim w≤40 UNSAT, blincs-paper#123)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["SHA-3", "SLINCS-short", "1 / 24", "4.2%", "0", "O(1)", "0", "broken", "K1: 320x512 GF(2) linear D_msg (0.12 ms live)", "slincs-sha3-attacks.html#k1"],
+      ["SHA-3", "SLINCS-short", "2 / 24", "8.3%", "13", "< 1 MiB", "13", "broken", "K2: 2-D cube bootstrap -> 256/256 sk_seed (0.02s live)", "slincs-sha3-attacks.html#k2-4"],
+      ["SHA-3", "SLINCS-short", "3 / 24", "12.5%", "18", "< 1 MiB", "18", "broken", "K3: 5-D cube bootstrap -> 256/256 sk_seed (0.02s live)", "slincs-sha3-attacks.html#k2-4"],
+      ["SHA-3", "SLINCS-short", "4 / 24", "16.7%", "29", "16 MiB", "33", "broken", "K4: 12-D Iterative Cube-Bootstrap -> 256/256 sk_seed (3.62s live)", "slincs-sha3-attacks.html#k2-4"],
+      ["SHA-3", "SLINCS-short", "5 / 24", "20.8%", "≥ 128", "—", "≥ 128", "stopped", "Why I stopped at N=5 (exact ker(theta) obstruction)", "slincs-sha3-stop.html"],
+      ["SHA-3", "Collision (CR)", "5 / 24", "20.8%", "46", "< 1 MiB", "46", "cr", "Qiao-Song-Liu-Guo (EUROCRYPT 2017)", "https://www.yukon.org/hashsmash"],
+      ["SHA-3", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "HashSmash sha3-256-r6 (8fdd5183, 4cp_A4 + H_2=145.85b)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["SHA-3", "Collision (CR)", "7 / 24", "29.2%", "≥ 128", "—", "≥ 128", "stopped", "Unbroken (blincs-paper#123 companion audit)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["SHA-256", "SLINCS-short", "1–16 / 64", "25.0%", "0", "O(1)", "0", "broken", "S1–S16: unread W[15] & exact 8-step bridge (<20 us)", "slincs-sha256-attacks.html#s1-16"],
       ["SHA-256", "SLINCS-short", "17 / 64", "26.6%", "10", "O(1)", "10", "broken", "S17: bridge [2..9] + W[1]-s0(W[1])=K (13.5 ms live)", "slincs-sha256-attacks.html#s17"],
       ["SHA-256", "SLINCS-short", "18 / 64", "28.1%", "32", "O(1)", "32", "broken", "S18: bridge [3..10] + O(1) W[17] solver", "slincs-sha256-attacks.html#s18"],
@@ -267,8 +313,9 @@
     document.getElementById("btn-tm").classList.toggle("active", mode === "tm");
     document.getElementById("btn-tm").setAttribute("aria-pressed", String(mode === "tm"));
     document.getElementById("s256-meta").textContent =
-      mode === "time" ? "SLINCS stops at 24/64 · CR broken at 39/64" : "SLINCS stops at 21/64 (T×M′) · CR broken at 39/64";
+      mode === "time" ? "SLINCS stop 24/64 · CR 39/64" : "SLINCS stop 21/64 (T×M′) · CR 39/64";
     renderChart("svg-blake3", "blake3", mode);
+    renderChart("svg-sha3", "sha3", mode);
     renderChart("svg-sha256", "sha256", mode);
   }
 

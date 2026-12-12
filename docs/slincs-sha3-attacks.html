@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deterministic Attack Algorithms K1–K4 — SLINCS[SHA3/Keccak-f-rN]-short</title>
+<link rel="stylesheet" href="slincs-sufficiency.css">
+</head>
+<body>
+<div class="wrap-narrow">
+  <div class="topbar">
+    <a href="slincs-sufficiency.html">&larr; Back to SLINCS-Sufficiency Frontier</a>
+    <nav class="nav-links">
+      <a href="slincs-sha3-stop.html">Why I Stopped at N=5 &rarr;</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/forge_keccak_n1.py">N=1 Python</a>
+      <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/forge_keccak_n234.cpp">N=2–4 C++</a>
+    </nav>
+  </div>
+
+  <h1>Deterministic Attack Algorithms K<sub>1</sub>–K<sub>4</sub>: SLINCS[SHA3/Keccak-f-rN]-short</h1>
+  <p class="dek">
+    <strong>Result:</strong> We break <code>SLINCS[SHA3/Keccak-f-rN]-short</code> (<code>Keccak-f[1600]-rN</code>, 24 full rounds,
+    <code>SHAKE256</code> / <code>SHA3-256</code> rate <em>r</em> = 1088&nbsp;bits, capacity <em>c</em> = 512&nbsp;bits) live through
+    <strong>N = 4 rounds (16.7% of full SHA-3)</strong>: O(1) single-signature <code>D_msg</code> forgery at N=1 (0.12&nbsp;ms),
+    and <strong>live full 256-bit <code>sk_seed</code> key recovery</strong> (universal forgery on arbitrary messages) at
+    N=2 (0.02&nbsp;s), N=3 (0.02&nbsp;s), and N=4 (3.62&nbsp;s, ~2<sup>29</sup> work) via <strong>Iterative Cube-Bootstrap</strong>
+    on Layer-2 <code>0x8 WOTS_PRF</code> outputs.
+  </p>
+
+  <div class="callout">
+    <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~76k generated tokens (reasoning + code + tool calls) and ~16&nbsp;minutes wall-clock time across 12 turns
+    (23:51–00:07&nbsp;UTC, including live <code>x86-workhorse</code> C++ verification and 32-trial causal controls):
+    ~15k tokens / 2&nbsp;min for K<sub>1</sub>, and ~61k tokens / 14&nbsp;min for K<sub>2</sub>–K<sub>4</sub>.
+  </div>
+
+  <h2 id="k1">N = 1: Algorithm K<sub>1</sub> — O(1) Single-Signature Forgery (0.12 ms, Live 100/100)</h2>
+  <p>
+    In <code>D_msg = Keccak-f[1600]-r1(K_msg || M || pad)[0..3]</code>, the 64-byte message occupies 8 full 64-bit lanes
+    (<code>A[4..11]</code> = 512 free bits) while the output exposes 4 lanes of row <code>y = 0</code> (<code>Z<sub>0..3</sub></code> = 256&nbsp;bits).
+  </p>
+  <ol>
+    <li>Evaluate <code>D_msg</code> on the signed message <code>M<sub>0</sub></code> and record the unconstrained 5th lane <code>Z<sub>4</sub><sup>(0)</sup></code> of row <code>y = 0</code>.</li>
+    <li>Flip bit 0 of <code>Z<sub>4</sub></code> (guaranteeing <code>M<sup>*</sup> &ne; M<sub>0</sub></code>), remove <code>RC<sub>0</sub></code> from <code>Z<sub>0</sub></code>, and invert 5-bit &chi; bit-parallel in 2 steps:
+      <pre><code>t[x] = r[x] ^ ((~r[(x+1)%5]) &amp; r[(x+2)%5])
+B[x] = r[x] ^ ((~t[(x+1)%5]) &amp; t[(x+2)%5])   # exact 320-bit row-0 state before chi</code></pre></li>
+    <li>Solve the exact <code>320 &times; 512</code> GF(2) linear system <code>L(K_msg || M<sup>*</sup> || pad)[0..4] = B[0..4]</code>
+      (precomputed RREF has exact rank <strong>320 / 320</strong> in 16.4&nbsp;ms; each forgery takes 0.12&nbsp;ms). Reuse &sigma; verbatim.</li>
+  </ol>
+
+  <h2 id="k2-4">N = 2, 3, 4: Algorithms K<sub>2</sub>–K<sub>4</sub> — Live 256-Bit <code>sk_seed</code> Key Recovery via Iterative Cube-Bootstrap</h2>
+  <p>
+    <strong>Why Layer-2 <code>0x8 WOTS_PRF</code> exposes a complete 19-dimensional cube:</strong>
+    Across <code>q<sub>s</sub> &le; 10<sup>9</sup></code> signatures, each of the 2<sup>14</sup> = 16,384 leaves of the top hypertree layer
+    (<code>Layer 2</code>) is signed ~61,000 times on independent Layer-1 roots. Whenever WOTS+C digit <code>d<sub>i</sub> = 0</code> (probability 1/16 per chain),
+    the signature directly reveals the raw <code>0x8 WOTS_PRF(sk_seed, tweak)</code> output. With probability <code>&gt; 1 &minus; 10<sup>&minus;1700</sup></code>,
+    <strong>all 2<sup>14</sup> &times; 32 = 2<sup>19</sup></strong> raw <code>0x8</code> outputs across <code>chain_idx[0..4]</code> and <code>leaf_idx[6..19]</code>
+    (19 contiguous bits in tweak lane <code>A[4] = (4, 0)</code>) are exposed deterministically.
+  </p>
+  <p>
+    <strong>Single-lane degree drop:</strong> On <code>A[4]</code>, Round-0 &chi; couples bit positions only at conflict offsets
+    <code>{9, 30, 34, 55}</code>, forming exactly 8 disjoint conflict pairs <code>{(0,9),(1,10),(2,11),(3,12),(4,13),(6,15),(7,16),(8,17)}</code>
+    inside the 19 Layer-2 bits. Because each pair creates a degree-2 product in only one Round-0 lane, the true algebraic degree in the tweak drops
+    below 2<sup>N</sup> to <strong>2 at N=2</strong> (<code>d=3</code> identically zero), <strong>6 at N=3</strong> (<code>d=7</code> identically zero),
+    and <strong>12 at N=4</strong> (<code>d=13</code> identically zero across 32/32 random keys!).
+  </p>
+
+  <ol>
+    <li><strong>N = 2 (Algorithm K<sub>2</sub>, ~2<sup>13</sup> work, 0.02&nbsp;s live):</strong>
+      Sum over all C(19, 2) = 171 2-D cubes (exact affine superpolys in <code>sk_seed</code>, verified across 36 random linearity triples,
+      <code>FP &lt; 2<sup>&minus;36</sup></code>) &rarr; recovers <code>216 / 256</code> linear bits. Substitute that affine subspace into the 19 1-D cubes
+      &rarr; reaches exact rank <strong>256 / 256</strong> (<code>1,938</code> equations, <strong>0 mismatches</strong>).</li>
+    <li><strong>N = 3 (Algorithm K<sub>3</sub>, ~2<sup>18</sup> work, 0.02&nbsp;s live):</strong>
+      Sum over 5-D (<code>2 pairs + 1</code>) cubes in Iteration&nbsp;0 and 4-D (<code>2 pairs</code>) cubes in Iteration&nbsp;1 &rarr;
+      <code>1,876</code> exact linear equations (<strong>0 mismatches</strong>), hitting exact rank <strong>256 / 256</strong>.</li>
+    <li><strong>N = 4 (Algorithm K<sub>4</sub>, ~2<sup>29</sup> work, 3.62&nbsp;s live):</strong>
+      <ul>
+        <li><em>Iteration 0:</em> Sum over all C(8, 6) = 28 12-D <code>6-pair</code> cubes across 16 offsets of the remaining 7 Layer-2 bits (448 cubes).
+          Extract exact affine superpolys (36 random triples inside current subspace) &rarr; <strong>rank 73 / 256</strong> (0 mismatches).</li>
+        <li><em>Iterations 1–4 (Quadratic-to-Linear Bootstrap):</em> Restricting <code>sk_seed</code> to the known affine subspace collapses
+          quadratic superpolys of both the 12-D <code>6-pair</code> cubes and the C(8, 5) = 56 11-D <code>5-pair + 1</code> cubes into fresh exact linear equations:
+          <strong>73 &rarr; 189 &rarr; 232 &rarr; 239 &rarr; 244 / 256</strong> (<code>7,465</code> equations, <strong>0 / 7,465 mismatches</strong>).</li>
+        <li><em>Tail finish:</em> Exhaustively check the remaining 2<sup>12</sup> = 4,096 candidates (&lt;1&nbsp;ms) against two observed <code>0x8</code> outputs
+          to recover <strong>all 256 / 256 bits of <code>sk_seed</code> verbatim</strong>.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <h2>Live Verification Output</h2>
+  <pre><code>$ python3 forge_keccak_n1.py
+[VERIFIED LIVE N=1] 100/100 deterministic full 256-bit D_msg forgeries PASSED! (precomp=16.4ms, 0.12 ms/forgery)
+
+$ g++ -O3 -fopenmp forge_keccak_n234.cpp -o forge_keccak_n234 &amp;&amp; ./forge_keccak_n234
+[VERIFIED LIVE N=2] eqs=1938 mis=0 linear_rank=256/256 + 2^0 tail =&gt; EXACT 256/256-BIT sk_seed RECOVERED=TRUE in 0.02s!!
+[VERIFIED LIVE N=3] eqs=1876 mis=0 linear_rank=256/256 + 2^0 tail =&gt; EXACT 256/256-BIT sk_seed RECOVERED=TRUE in 0.02s!!
+[VERIFIED LIVE N=4] eqs=7465 mis=0 linear_rank=244/256 + 2^12 tail =&gt; EXACT 256/256-BIT sk_seed RECOVERED=TRUE in 3.62s!!</code></pre>
+
+  <div class="foot">
+    Archived dual-hashed sources &amp; notes:
+    <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/forge_keccak_n1.py">forge_keccak_n1.py</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/forge_keccak_n234.cpp">forge_keccak_n234.cpp</a> ·
+    <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/KECCAK_LADDER_NOTES.md">KECCAK_LADDER_NOTES.md</a> ·
+    <a href="slincs-sha3-stop.html">Next: Why I stopped at N=5 &rarr;</a>
+  </div>
+</div>
+</body>
+</html>

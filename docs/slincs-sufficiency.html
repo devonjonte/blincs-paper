@@ -3,51 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SLINCS-Sufficiency vs. Collision Resistance: BLAKE3 &amp; SHA-256</title>
+<title>SLINCS-Sufficiency vs. Collision Resistance: BLAKE3, SHA-3, &amp; SHA-256</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div><strong>SLINCS-Sufficiency Research Ladder</strong> · Updated 2026-12-11</div>
+    <div><strong>SLINCS-Sufficiency Research Ladder</strong> · Gemini-4-Neon · Updated 2026-12-12</div>
     <nav class="nav-links" aria-label="Page navigation">
-      <a href="slincs-blake3-attack.html">BLAKE3 Attack (N=1)</a>
-      <a href="slincs-blake3-stop.html">BLAKE3 Stop (N=2)</a>
-      <a href="slincs-sha256-attacks.html">SHA-256 Attacks (N=1–23)</a>
-      <a href="slincs-sha256-stop.html">SHA-256 Stop (N=24)</a>
-      <a href="https://github.com/devonjonte/bench-hashes/tree/2ec24a195/2026-12-11-slincs-sufficiency-ladder">Archived Data &amp; Scripts</a>
+      <a href="slincs-blake3-attack.html">BLAKE3 (1/7)</a>
+      <a href="slincs-sha3-attacks.html">SHA-3 (4/24)</a>
+      <a href="slincs-sha256-attacks.html">SHA-256 (23/64)</a>
+      <a href="https://github.com/devonjonte/bench-hashes/tree/3218bdac3/2026-12-11-slincs-sufficiency-ladder">Archived Data &amp; Scripts</a>
     </nav>
   </div>
 
-  <h1>SLINCS-Sufficiency vs. Collision Resistance: BLAKE3 and SHA-256</h1>
+  <h1>SLINCS-Sufficiency vs. Collision Resistance: BLAKE3, SHA-3, and SHA-256</h1>
   <p class="dek">
-    How many rounds of a hash compression function does a stateless hash-based signature scheme
-    (<strong>BLINCS</strong> / <strong>SLINCS</strong>, rejecting inputs longer than 64&nbsp;bytes, target security <strong>2<sup>128</sup></strong>)
+    How many rounds of a hash compression function or permutation does a stateless hash-based signature scheme
+    (<strong>BLINCS</strong> / <strong>SLINCS</strong>, rejecting inputs longer than 64&nbsp;bytes, target security <strong>2<sup>128</sup></strong>, <em>q<sub>s</sub></em> &le; 10<sup>9</sup> signatures)
     actually need to resist deterministic forgery — compared with the rounds needed for <strong>collision resistance</strong>?
+    All analyses and verified algorithms below were produced by <strong>Gemini-4-Neon</strong> (<code>reasoning: xhigh</code>),
+    with exact token and wall-clock effort logged on every algorithm and stopping-point page.
     Following <a href="https://www.yukon.org/hashsmash">HashSmash</a>'s frontier layout, each plot places <em>rounds attacked</em> on the
     horizontal axis and <em>log<sub>2</sub> attack cost</em> on the vertical axis: stronger attacks lie farther <strong>right</strong> or <strong>lower down</strong>.
   </p>
 
   <div class="kpi-grid">
     <div class="kpi slincs">
-      <div class="kpi-label">BLAKE3 · SLINCS-short</div>
-      <div class="kpi-val">1 / 7 rounds (14.3%)</div>
-      <div class="kpi-sub">O(1) deterministic break at N=1; <strong>stopped at N=2</strong></div>
-    </div>
-    <div class="kpi cr">
-      <div class="kpi-label">BLAKE3 · Collision Resistance</div>
-      <div class="kpi-val">2 / 7 rounds (28.6%)</div>
-      <div class="kpi-sub">2<sup>62.6</sup> on HashSmash (r=2); unbroken at r=3</div>
+      <div class="kpi-label">BLAKE3 (7 full rounds)</div>
+      <div class="kpi-val">SLINCS 1/7 (14.3%) vs. CR 2/7 (28.6%)</div>
+      <div class="kpi-sub">O(1) break at N=1; <strong>stopped at N=2</strong> (CR: 2<sup>62.6</sup> at r=2)</div>
     </div>
     <div class="kpi slincs">
-      <div class="kpi-label">SHA-256 · SLINCS-short</div>
-      <div class="kpi-val">23 / 64 steps (35.9%)</div>
-      <div class="kpi-sub">2<sup>113</sup> Double-Bridge at N=23; <strong>stopped at N=24</strong></div>
+      <div class="kpi-label">SHA-3 / Keccak (24 full rounds)</div>
+      <div class="kpi-val">SLINCS 4/24 (16.7%) vs. CR 6/24 (25.0%)</div>
+      <div class="kpi-sub">Live 256-bit key recovery at N=4 (2<sup>29</sup>); <strong>stopped at N=5</strong> (CR: 2<sup>111.9</sup> at r=6)</div>
     </div>
-    <div class="kpi cr">
-      <div class="kpi-label">SHA-256 · Collision Resistance</div>
-      <div class="kpi-val">39 / 64 steps (60.9%)</div>
-      <div class="kpi-sub">2<sup>54.8</sup> real (r=38), 2<sup>85.3</sup> (r=39); unbroken at r=40</div>
+    <div class="kpi slincs">
+      <div class="kpi-label">SHA-256 (64 full steps)</div>
+      <div class="kpi-val">SLINCS 23/64 (35.9%) vs. CR 39/64 (60.9%)</div>
+      <div class="kpi-sub">2<sup>113</sup> Double-Bridge at N=23; <strong>stopped at N=24</strong> (CR: 2<sup>54.8</sup>–2<sup>85.3</sup> at r=38–39)</div>
     </div>
   </div>
 
@@ -66,27 +62,37 @@
   <div class="charts-grid">
     <section class="chart-card" aria-labelledby="ch-b3-title">
       <div class="chart-head">
-        <h2 id="ch-b3-title" class="chart-title" style="border:0;margin:0;padding:0;">BLAKE3 (7 full rounds)</h2>
-        <span class="chart-meta">SLINCS stops at 2/7 · CR broken at 2/7</span>
+        <h2 id="ch-b3-title" class="chart-title" style="border:0;margin:0;padding:0;">BLAKE3 (7 rounds)</h2>
+        <span class="chart-meta">SLINCS stop 2/7 · CR 2/7</span>
       </div>
       <svg id="svg-blake3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="BLAKE3 SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        Linear round axis (1–7). Every plotted point on the teal curve is clickable:
-        <a href="slincs-blake3-attack.html">N=1 attack algorithm</a> ·
-        <a href="slincs-blake3-stop.html">Why I stopped at N=2</a>.
+        <a href="slincs-blake3-attack.html">N=1 attack (A<sub>1</sub>)</a> ·
+        <a href="slincs-blake3-stop.html">Why I stopped at N=2</a>
+      </p>
+    </section>
+
+    <section class="chart-card" aria-labelledby="ch-s3-title">
+      <div class="chart-head">
+        <h2 id="ch-s3-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-3 / Keccak (24 rounds)</h2>
+        <span class="chart-meta">SLINCS stop 5/24 · CR 6/24</span>
+      </div>
+      <svg id="svg-sha3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-3 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <p class="chart-caption">
+        <a href="slincs-sha3-attacks.html">N=1–4 attacks (K<sub>1</sub>–K<sub>4</sub>)</a> ·
+        <a href="slincs-sha3-stop.html">Why I stopped at N=5</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-s256-title">
       <div class="chart-head">
-        <h2 id="ch-s256-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-256 (64 full steps)</h2>
-        <span id="s256-meta" class="chart-meta">SLINCS stops at 24/64 · CR broken at 39/64</span>
+        <h2 id="ch-s256-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-256 (64 steps)</h2>
+        <span id="s256-meta" class="chart-meta">SLINCS stop 24/64 · CR 39/64</span>
       </div>
       <svg id="svg-sha256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-256 SLINCS-sufficiency vs collision resistance frontier"></svg>
       <p class="chart-caption">
-        Linear step axis (1–64). Click any point on the teal curve to jump directly to:
-        <a href="slincs-sha256-attacks.html">N=1–23 attack algorithms</a> ·
-        <a href="slincs-sha256-stop.html">Why I stopped at N=24</a>.
+        <a href="slincs-sha256-attacks.html">N=1–23 attacks (S<sub>1</sub>–S<sub>23</sub>)</a> ·
+        <a href="slincs-sha256-stop.html">Why I stopped at N=24</a>
       </p>
     </section>
   </div>
@@ -126,6 +132,38 @@
 
     <article class="link-card attack">
       <div>
+        <div class="card-tag attack">Successful Attacks · SHA-3 / Keccak N = 1 .. 4</div>
+        <h3>Algorithms K<sub>1</sub>–K<sub>4</sub>: O(1) Linear D<sub>msg</sub> &amp; Live 256-Bit Cube-Bootstrap Key Recovery</h3>
+        <p>
+          O(1) GF(2) linear forgery at N=1 (0.12&nbsp;ms), plus live full 256/256-bit <code>sk_seed</code> recovery on Layer-2
+          <code>0x8 WOTS_PRF</code> at N=2 (0.02&nbsp;s), N=3 (0.02&nbsp;s), and N=4 (3.62&nbsp;s, ~2<sup>29</sup> work, 0/7,465 mismatches).
+          <em>(Gemini-4-Neon: ~76k tokens, ~16 min)</em>
+        </p>
+      </div>
+      <div class="card-actions">
+        <a href="slincs-sha3-attacks.html">Read full algorithms &amp; C++ output &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/forge_keccak_n234.cpp">forge_keccak_n234.cpp</a>
+      </div>
+    </article>
+
+    <article class="link-card stop">
+      <div>
+        <div class="card-tag stop">Why I Stopped · SHA-3 / Keccak N = 5</div>
+        <h3>Red-Team Stop at SLINCS[SHA3/Keccak-f-r5]-short (Exact ker(&theta;) Wall)</h3>
+        <p>
+          Single-column tweak isolation (<code>ker(&theta;) &cap; tweak = {0}</code>) leaves 0 Round-1-compatible cube variables (vs. &ge;15 needed),
+          killing 6–7r conditional cubes at N=5; 19-D cube saturates (<code>deg &ge; 20</code>); differential-linear hits noise by N=4.
+          <em>(Gemini-4-Neon: ~33k tokens, ~7 min)</em>
+        </p>
+      </div>
+      <div class="card-actions">
+        <a href="slincs-sha3-stop.html">Read full N=5 analysis &rarr;</a>
+        <a href="https://github.com/devonjonte/bench-hashes/blob/3218bdac3/2026-12-11-slincs-sufficiency-ladder/test_n5_full_redteam.py">test_n5_full_redteam.py</a>
+      </div>
+    </article>
+
+    <article class="link-card attack">
+      <div>
         <div class="card-tag attack">Successful Attacks · SHA-256 N = 1 .. 23</div>
         <h3>Algorithms S<sub>1</sub>–S<sub>23</sub>: 8-Step Bridge &amp; Double-Bridge Complete Separation</h3>
         <p>
@@ -158,16 +196,15 @@
 
   <h2>What This Comparison Shows</h2>
   <div class="callout">
-    <strong>1. SLINCS-sufficiency arrives far earlier than collision resistance in both families.</strong>
-    Randomized message hashing (<code>R &rarr; K_msg</code> chosen by the signer after receiving <code>M</code>) completely neutralizes
-    reduced-round collision attacks: both HashSmash's 2<sup>62.6</sup> 2-round BLAKE3 collision and SHA-256's 38–39 step collisions
-    (Goldzweig's real 53&nbsp;GPU-h collision and Porechna et&nbsp;al.'s 39-step attack) gain zero traction against short-input BLINCS/SLINCS.
+    <strong>1. SLINCS-sufficiency arrives strictly earlier than collision resistance across all three modern families.</strong>
+    Randomized message hashing (<code>R &rarr; K_msg</code>) neutralizes reduced-round collision attacks in every family:
+    <code>BLAKE3</code> (SLINCS 1/7 vs. CR 2/7), <code>SHA-3 / Keccak</code> (SLINCS 4/24 vs. CR 6/24), and <code>SHA-256</code> (SLINCS 23/64 vs. CR 39/64).
   </div>
   <div class="callout">
-    <strong>2. BLAKE3 closes the SLINCS inversion door at less than half the round fraction of SHA-256 (14.3% vs. 35.9%).</strong>
-    SHA-256 injects only one 32-bit message word per step without cross-word mixing until step&nbsp;16, letting our Double-Bridge decouple
-    message-schedule equations all the way through step&nbsp;23 (or step&nbsp;20 under HashSmash's <code>T &times; M&prime;</code> scalar cost).
-    BLAKE3 mixes all 16 message words every round via <code>MSG_PERM</code>, slamming shut closed-form inversion immediately at round&nbsp;2.
+    <strong>2. Different primitives fail via completely different mechanisms before their wall.</strong>
+    <code>BLAKE3</code>'s 32-bit ARX additions saturate algebraic degree in 1 round (closing the door at 14.3%);
+    <code>SHA-3</code>'s low algebraic degree (deg&nbsp;2/round) exposes Layer-2 <code>0x8 WOTS_PRF</code> to Iterative Cube-Bootstrap through 4 rounds (16.7%) before <code>ker(&theta;)</code> kills conditional cubes at round&nbsp;5;
+    <code>SHA-256</code>'s 1-word-per-step injection lets Double-Bridge Complete Separation decouple <code>D_msg</code> through step&nbsp;23 (35.9%, or step&nbsp;20 in HashSmash <code>T &times; M&prime;</code>).
   </div>
 
   <h2>Complete Round-by-Round Cost Ledger</h2>
@@ -194,7 +231,7 @@
   <div class="foot">
     <strong>Provenance &amp; Independent Verification:</strong>
     All scripts, ladder notes, and dual checksums (<code>SHA256SUMS</code> + <code>BLAKE3SUMS</code>) are permanently archived at
-    <a href="https://github.com/devonjonte/bench-hashes/tree/2ec24a195/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ 2ec24a195</a>.
+    <a href="https://github.com/devonjonte/bench-hashes/tree/3218bdac3/2026-12-11-slincs-sufficiency-ladder">devonjonte/bench-hashes:data @ 3218bdac3</a>.
     Machine-checked Lean&nbsp;4 + <code>drat-trim</code> structural hurdle proofs for 40-step SHA-256 and 3-round BLAKE3 collisions are registered in
     <a href="https://github.com/servil-software-factory/blincs-paper/issues/123">blincs-paper#123</a>;
     exact rational analysis of 39-step SHA-256 and 38-step cost audits are in

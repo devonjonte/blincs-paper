@@ -26,6 +26,13 @@
     reusing &sigma; verbatim.
   </p>
 
+  <div class="callout">
+    <strong>Discovery Effort (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~99k generated tokens (reasoning + code + tool calls) and ~22&nbsp;minutes wall-clock time across 9 turns (23:01–23:23&nbsp;UTC):
+    ~20k tokens / 5&nbsp;min for S<sub>1</sub>–S<sub>17</sub>, ~40k tokens / 9&nbsp;min for S<sub>18</sub>–S<sub>21</sub> (64-bit Bridge-MITM),
+    and ~39k tokens / 8&nbsp;min for S<sub>22</sub>–S<sub>23</sub> (Double-Bridge Complete Separation).
+  </div>
+
   <h2>Core Building Block: Exact O(1) 8-Step Bridge <code>bridge8(state<sub>m</sub>, state<sub>m+8</sub>, m)</code></h2>
   <p>
     Given any 8-word entry state <code>state<sub>m</sub> = (A<sub>m</sub>..A<sub>m&minus;3</sub>, E<sub>m</sub>..E<sub>m&minus;3</sub>)</code>

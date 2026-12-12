@@ -23,6 +23,13 @@
     Under HashSmash's <code>T &times; M&prime;</code> scalar cost (1&nbsp;MiB RAM baseline), the stop arrives even earlier at <strong>N = 21</strong>.
   </p>
 
+  <div class="callout">
+    <strong>Red-Team Effort Before Stopping (Gemini-4-Neon, <code>reasoning: xhigh</code>):</strong>
+    ~18k generated tokens (reasoning + scripts + tool calls) and ~6&nbsp;minutes wall-clock time (23:21–23:29&nbsp;UTC,
+    including triple-bridge obstruction checks, vOW truncation auditing, and 2<sup>20</sup>-sample <code>0x4/0x8</code>
+    differential-linear scans on <code>x86-workhorse</code>).
+  </div>
+
   <div class="callout stop">
     <strong>Core Takeaway:</strong> <code>SLINCS[SHA256f-r24]-short</code> stops at <strong>24 / 64 steps</strong>,
     leaving a 16-step gap below the 39-step SHA-256 collision frontier (and a 40-step headroom below full 64-step SHA-256).
