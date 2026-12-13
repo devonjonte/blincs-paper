@@ -57,7 +57,7 @@
         { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "W1–W3 SHA3-256: N=2 2-D cube bootstrap (0.02 s)", href: "slincs-sha3-attacks.html#k2-4" },
         { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "W1–W3 SHA3-256: N=3 5-D cube bootstrap (0.02 s)", href: "slincs-sha3-attacks.html#k2-4" },
         { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "W1–W3 SHA3-256: N=4 12-D cube bootstrap (2^29 × 16 MiB = 2^33 T×M')", href: "slincs-sha3-attacks.html#k2-4" },
-        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=5/24 (non-co-column tweak enforces ker(theta)∩adrs={0} + exact d=16 cube cliff: 4r 0/256 vs 5r 126/256, Wave 55)", href: "slincs-sha3-stop.html" }
+        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=5/24 (non-co-column tweak enforces ker(theta)∩adrs={0} + exact d=16 cube transition: 4r 0/256 vs 5r 126/256)", href: "slincs-sha3-stop.html" }
       ],
       cr: [
         { r: 4, y: 12,     t: 12,     ram: "<1 MiB",  status: "cr", name: "4-round SHA3-256 collision (practical)", href: "https://www.yukon.org/hashsmash" },
@@ -399,13 +399,13 @@
     const sameStopCrNv = nvStopR !== null && crWallPt !== null && nvStopR === crWallPt.r;
 
     const crPath = crPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) - (sameStopCrNv && p.status === "cr-wall" ? 9 : 0)).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
-    svg.appendChild(el("path", { d: crPath, fill: "none", stroke: "#c2410c", "stroke-width": 2.2, "stroke-dasharray": "6 4" }));
+    svg.appendChild(el("path", { d: crPath, fill: "none", stroke: "#dc2626", "stroke-width": 2.2, "stroke-dasharray": "6 4" }));
     if (nvPts) {
       const nvPath = nvPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) + (sameStopCrNv && p.status === "naive-stop" ? 9 : 0)).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
-      svg.appendChild(el("path", { d: nvPath, fill: "none", stroke: "#7c3aed", "stroke-width": 2.2, "stroke-dasharray": "3 3" }));
+      svg.appendChild(el("path", { d: nvPath, fill: "none", stroke: "#2563eb", "stroke-width": 2.2, "stroke-dasharray": "3 3" }));
     }
     const slPath = slPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
-    svg.appendChild(el("path", { d: slPath, fill: "none", stroke: "#0f766e", "stroke-width": 2.8 }));
+    svg.appendChild(el("path", { d: slPath, fill: "none", stroke: "#047857", "stroke-width": 2.8 }));
 
     function bindNode(node, p) {
       node.addEventListener("mouseenter", (e) => showTip(e, p, cfg));
@@ -417,134 +417,137 @@
     for (const p of crPts) {
       const cx = xOf(p.r), cy = yOf(p.y);
       const isFull = p.r === cfg.full && p.y < 128;
-      bindNode(isFull ? makeBoom(cx, cy, 1.08) : (p.status === "cr-wall" ? makeCheckBurst(sameStopCrNv ? cx - 9 : cx, cy, 0.94) : el("circle", { cx, cy, r: 5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2.2, class: "pt-click" })), p);
+      bindNode(isFull ? makeBoom(cx, cy, 1.08) : (p.status === "cr-wall" ? makeCheckBurst(sameStopCrNv ? cx - 9 : cx, cy, 0.94) : el("circle", { cx, cy, r: 5, fill: "#fff", stroke: "#dc2626", "stroke-width": 2.2, class: "pt-click" })), p);
     }
     if (nvPts) {
       for (const p of nvPts) {
         const cx = xOf(p.r), cy = yOf(p.y);
         const isFull = p.r === cfg.full && p.y < 128;
-        bindNode(isFull ? makeBoom(cx, cy, 1.12) : (p.status === "naive-stop" ? makeCheckBurst(sameStopCrNv ? cx + 9 : cx, cy, 0.94) : el("polygon", { points: `${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`, fill: "#7c3aed", stroke: "#fff", "stroke-width": 1.2, class: "pt-click" })), p);
+        bindNode(isFull ? makeBoom(cx, cy, 1.12) : (p.status === "naive-stop" ? makeCheckBurst(sameStopCrNv ? cx + 9 : cx, cy, 0.94) : el("polygon", { points: `${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`, fill: "#2563eb", stroke: "#fff", "stroke-width": 1.2, class: "pt-click" })), p);
       }
       const nvStop = nvPts[nvPts.length - 1];
       if (nvStop.status === "naive-stop") {
         const dx = sameStopCrNv ? 18 : (key === "minishake" || key === "sha3" || key === "turboshake" ? 22 : (key === "ascon" ? 12 : (key === "sha1" ? 16 : 0)));
-        svg.appendChild(el("text", { x: xOf(nvStop.r) + dx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#7c3aed" }, `Naive ${nvStop.r}`));
+        svg.appendChild(el("text", { x: xOf(nvStop.r) + dx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#2563eb" }, `Naive ${nvStop.r}`));
       }
     }
     for (const p of slPts) {
       const cx = xOf(p.r), cy = yOf(p.y);
       const isFull = p.r === cfg.full && p.y < 128;
-      bindNode(isFull ? makeBoom(cx, cy, 1.15) : (p.status === "stopped" ? makeCheckBurst(cx, cy, 1.12) : el("circle", { cx, cy, r: 5.5, fill: "#0f766e", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })), p);
+      bindNode(isFull ? makeBoom(cx, cy, 1.15) : (p.status === "stopped" ? makeCheckBurst(cx, cy, 1.12) : el("circle", { cx, cy, r: 5.5, fill: "#047857", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })), p);
     }
 
     const stopPt = slPts[slPts.length - 1];
     if (stopPt.status === "stopped") {
       const sdx = key === "sha1" ? -16 : 0;
-      svg.appendChild(el("text", { x: xOf(stopPt.r) + sdx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#14532d" }, `W1–W3 ${stopPt.r}`));
+      svg.appendChild(el("text", { x: xOf(stopPt.r) + sdx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#047857" }, `W1–W3 ${stopPt.r}`));
     }
     if (crWallPt) {
       const crX = xOf(crWallPt.r) - (sameStopCrNv ? 14 : 0);
       const crY = yOf(128) - (sameStopCrNv || key === "sha3" || key === "minishake" || key === "turboshake" || key === "ascon" ? 28 : 15);
-      svg.appendChild(el("text", { x: crX, y: crY, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, `CR safe ${crWallPt.r}`));
+      svg.appendChild(el("text", { x: crX, y: crY, "text-anchor": "middle", class: "chart-ann", fill: "#dc2626" }, `CR safe ${crWallPt.r}`));
     }
     if (key === "blake3") {
-      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
-      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive r=2 (32)"));
+      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=2 (62.6)"));
+      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#2563eb" }, "Naive r=2 (32)"));
     } else if (key === "sha3") {
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (111.9)"));
-      svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=7 (68)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (111.9)"));
+      svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#2563eb" }, "Co-col r=7 (68)"));
     } else if (key === "chacha") {
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (~104)"));
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (77.4)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (~104)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#2563eb" }, "Naive r=6 (77.4)"));
     } else if (key === "aes256" || key === "aes") {
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(61) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (61)"));
-      svg.appendChild(el("text", { x: xOf(6) - 9, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (120)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(61) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (61)"));
+      svg.appendChild(el("text", { x: xOf(6) - 9, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Naive r=6 (120)"));
     } else if (key === "ascon") {
-      svg.appendChild(el("text", { x: xOf(4) - 9, y: yOf(103) + 4, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "CR r=4 (103)"));
-      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(109) + 4, class: "chart-ann", fill: "#7c3aed" }, "128b r=5 (109)"));
+      svg.appendChild(el("text", { x: xOf(4) - 9, y: yOf(103) + 4, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "CR r=4 (103)"));
+      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(109) + 4, class: "chart-ann", fill: "#2563eb" }, "128b r=5 (109)"));
     } else if (key === "sha256") {
-      svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
+      svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=39 (85.3)"));
     } else if (key === "sha1") {
-      svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 80/80 CR (63.1)"));
+      svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 80/80 CR (63.1)"));
     } else if (key === "md5") {
-      svg.appendChild(el("text", { x: xOf(64) - 14, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 64/64 CR (18)"));
+      svg.appendChild(el("text", { x: xOf(64) - 14, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 64/64 CR (18)"));
     } else if (key === "turboshake") {
-      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(46) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=5 (46)"));
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=6 (36)"));
+      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(46) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=5 (46)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#2563eb" }, "Co-col r=6 (36)"));
     } else if (key === "minishake") {
-      svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(19.81) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=4 (19.8)"));
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#7c3aed" }, "32B-ADRS r=6 (32)"));
+      svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(19.81) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=4 (19.8)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#2563eb" }, "32B-ADRS r=6 (32)"));
     } else if (key === "md4") {
-      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Direct FULL 48/48 (102)"));
-      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 48/48 CR (2)"));
+      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Direct FULL 48/48 (102)"));
+      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 48/48 CR (2)"));
     } else if (key === "md2") {
-      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(104) + 16, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Naive FULL 18/18 (104)"));
-      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(63.3) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 18/18 CR (63.3)"));
+      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(104) + 16, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Naive FULL 18/18 (104)"));
+      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(63.3) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 18/18 CR (63.3)"));
     }
   }
   function renderOverview() {
     const svg = document.getElementById("svg-overview");
     if (!svg) return;
     svg.innerHTML = "";
-    // Showcase order: MD4, MD5, SHA-1 (broken-CR rescues), BLAKE3 (BLINCS flagship), MD2 (weakest RFC hash!), then remaining families
+    // Uniform 3 sub-rows per family (CR, Naive, Hardened W1-W3), generous row spacing, high-contrast red/blue/green palette
     const items = [
-      { key: "md4",        label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48,   hard: 19 },
-      { key: "md5",        label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46,   hard: 22 },
-      { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: 21,   hard: 16 },
-      { key: "blake3",     label: "BLAKE3 (7 r)",         full: 7,  cr: 2,  naive: 2,    hard: 1  },
-      { key: "md2",        label: "MD2 (18 r, RFC 1319)", full: 18, cr: 18, naive: 18,   hard: 8  },
-      { key: "chacha",     label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,    hard: 3  },
-      { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: 7,    hard: 4  },
-      { key: "ascon",      label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,    hard: 2  },
-      { key: "aes256",     label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,    hard: 3  },
-      { key: "aes",        label: "AES-128 (10 r)",       full: 10, cr: 6,  naive: 6,    hard: 3  },
-      { key: "sha256",     label: "SHA-256 (64 s)",       full: 64, cr: 39, naive: null, hard: 21 },
-      { key: "turboshake", label: "TurboSHAKE128 (12 r)", full: 12, cr: 5,  naive: 7,    hard: 4  },
-      { key: "minishake",  label: "MiniSHAKE128 (12 r)",  full: 12, cr: 5,  naive: 6,    hard: 4  }
+      { key: "md4",        label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48, hard: 19 },
+      { key: "md5",        label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46, hard: 22 },
+      { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: 21, hard: 16 },
+      { key: "blake3",     label: "BLAKE3 (7 r)",         full: 7,  cr: 2,  naive: 2,  hard: 1  },
+      { key: "md2",        label: "MD2 (18 r, RFC 1319)", full: 18, cr: 18, naive: 18, hard: 8  },
+      { key: "chacha",     label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,  hard: 3  },
+      { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: 7,  hard: 4  },
+      { key: "ascon",      label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,  hard: 2  },
+      { key: "aes256",     label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,  hard: 3  },
+      { key: "aes",        label: "AES-128 (10 r)",       full: 10, cr: 6,  naive: 6,  hard: 3  },
+      { key: "sha256",     label: "SHA-256 (64 s)",       full: 64, cr: 39, naive: 21, hard: 21 },
+      { key: "turboshake", label: "TurboSHAKE128 (12 r)", full: 12, cr: 5,  naive: 7,  hard: 4  },
+      { key: "minishake",  label: "MiniSHAKE128 (12 r)",  full: 12, cr: 5,  naive: 6,  hard: 4  }
     ];
-    const W = 1120, H = 560, pad = { l: 152, r: 96, t: 38, b: 36 };
+    const W = 1120, H = 840, pad = { l: 158, r: 145, t: 44, b: 40 };
     const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, rowH = ph / items.length;
     const xOf = (pct) => pad.l + (pct / 100) * pw;
 
-    const leg = [["#c2410c", "Collision Resistance (CR)"], ["#7c3aed", "Naive wrapper (when different)"], ["#0f766e", "Hardened SLINCS (W1–W3)"]];
+    const leg = [["#dc2626", "Collision Resistance (CR)"], ["#2563eb", "Naive SLINCS wrapper"], ["#047857", "Hardened SLINCS (W1–W3)"]];
     let lx = pad.l;
     for (const [col, txt] of leg) {
-      svg.appendChild(el("rect", { x: lx, y: 10, width: 13, height: 10, rx: 2, fill: col }));
-      svg.appendChild(el("text", { x: lx + 18, y: 19, class: "chart-ann", fill: "#374151" }, txt));
-      lx += txt.length * 6.5 + 34;
+      svg.appendChild(el("rect", { x: lx, y: 12, width: 14, height: 11, rx: 2, fill: col }));
+      svg.appendChild(el("text", { x: lx + 20, y: 22, class: "chart-ann", fill: "#1f2937" }, txt));
+      lx += txt.length * 6.8 + 38;
     }
-    svg.appendChild(makeCheckBurst(lx + 7, 15, 0.68));
-    svg.appendChild(el("text", { x: lx + 19, y: 19, class: "chart-ann", fill: "#14532d" }, "Reaches 2¹²⁸ T×M′"));
-    lx += 144;
-    svg.appendChild(makeBoom(lx + 7, 15, 0.68));
-    svg.appendChild(el("text", { x: lx + 19, y: 19, class: "chart-ann", fill: "#991b1b" }, "Full-round break"));
+    svg.appendChild(makeCheckBurst(lx + 7, 17, 0.72));
+    svg.appendChild(el("text", { x: lx + 20, y: 22, class: "chart-ann", fill: "#047857" }, "Reaches 2¹²⁸ T×M′"));
+    lx += 148;
+    svg.appendChild(makeBoom(lx + 7, 17, 0.72));
+    svg.appendChild(el("text", { x: lx + 20, y: 22, class: "chart-ann", fill: "#b91c1c" }, "Full-round break"));
 
     for (const pct of [0, 20, 40, 60, 80, 100]) {
       const xx = xOf(pct);
-      svg.appendChild(el("line", { x1: xx, x2: xx, y1: pad.t, y2: H - pad.b, stroke: pct === 100 ? "#b91c1c" : "#d1d5db", "stroke-dasharray": pct === 100 ? "4 3" : "none", "stroke-opacity": pct === 100 ? 0.55 : 0.7 }));
-      svg.appendChild(el("text", { x: xx, y: H - pad.b + 16, "text-anchor": "middle", class: "chart-tick" }, `${pct}%`));
+      svg.appendChild(el("line", { x1: xx, x2: xx, y1: pad.t, y2: H - pad.b, stroke: pct === 100 ? "#dc2626" : "#d1d5db", "stroke-dasharray": pct === 100 ? "4 3" : "none", "stroke-opacity": pct === 100 ? 0.5 : 0.75 }));
+      svg.appendChild(el("text", { x: xx, y: H - pad.b + 18, "text-anchor": "middle", class: "chart-tick" }, `${pct}%`));
     }
-    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 5, "text-anchor": "middle", class: "chart-label" }, "% of full rounds broken (< 2¹²⁸ T×M′)  —  lower is safer (all 13 hardened plugins ≤ 44.4%, zero CR inversions)"));
-    svg.appendChild(el("rect", { x: pad.l, y: pad.t, width: xOf(45) - pad.l, height: ph, fill: "#0f766e", opacity: 0.05 }));
+    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 6, "text-anchor": "middle", class: "chart-label" }, "% of full rounds broken (< 2¹²⁸ T×M′)  —  lower is safer (every family shows all 3 bars: CR, Naive, Hardened W1–W3)"));
+    svg.appendChild(el("rect", { x: pad.l, y: pad.t, width: xOf(45) - pad.l, height: ph, fill: "#047857", opacity: 0.045 }));
 
     items.forEach((it, idx) => {
       const cy = pad.t + idx * rowH;
-      if (idx % 2 === 1) svg.appendChild(el("rect", { x: pad.l, y: cy, width: pw, height: rowH, fill: "#f9fafb" }));
-      svg.appendChild(el("text", { x: pad.l - 10, y: cy + rowH / 2 + 4, "text-anchor": "end", class: "chart-label", fill: "#111827" }, it.label));
-      const bars = [{ val: it.cr, col: "#c2410c", tag: "CR" }];
-      if (it.naive !== null) bars.push({ val: it.naive, col: "#7c3aed", tag: "Naive" });
-      bars.push({ val: it.hard, col: "#0f766e", tag: "W1-W3" });
-      const bh = bars.length === 3 ? 9 : 11, gap = 2.5, totH = bars.length * bh + (bars.length - 1) * gap;
+      if (idx % 2 === 1) svg.appendChild(el("rect", { x: pad.l, y: cy, width: pw, height: rowH, fill: "#f8fafc" }));
+      if (idx > 0) svg.appendChild(el("line", { x1: 12, x2: W - 12, y1: cy, y2: cy, stroke: "#e5e7eb", "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: pad.l - 12, y: cy + rowH / 2 + 4, "text-anchor": "end", class: "chart-label", fill: "#111827" }, it.label));
+      const bars = [
+        { val: it.cr,    col: "#dc2626", tag: "CR" },
+        { val: it.naive, col: "#2563eb", tag: "Naive" },
+        { val: it.hard,  col: "#047857", tag: "W1–W3" }
+      ];
+      const bh = 11, gap = 4.5, totH = 3 * bh + 2 * gap;
       let by = cy + (rowH - totH) / 2;
       for (const b of bars) {
-        const pct = (b.val / it.full) * 100, bw = Math.max(2, xOf(pct) - pad.l), endX = pad.l + bw;
-        svg.appendChild(el("rect", { x: pad.l, y: by, width: bw, height: bh, rx: 2, fill: b.col, opacity: b.tag === "CR" ? 0.85 : 0.92 }));
+        const pct = (b.val / it.full) * 100, bw = Math.max(3, xOf(pct) - pad.l), endX = pad.l + bw;
+        svg.appendChild(el("rect", { x: pad.l, y: by, width: bw, height: bh, rx: 2.5, fill: b.col, opacity: 0.90 }));
         if (b.val === it.full) {
           svg.appendChild(makeBoom(endX, by + bh / 2, 0.72));
-          svg.appendChild(el("text", { x: endX + 12, y: by + bh - 1, class: "chart-ann", fill: b.col, "font-size": 10 }, `${b.val}/${it.full} (100%)`));
+          svg.appendChild(el("text", { x: endX + 12, y: by + bh - 1.5, class: "chart-ann", fill: b.col, "font-size": 10.5 }, `${b.tag} ${b.val}/${it.full} (100%)`));
         } else {
-          svg.appendChild(makeCheckBurst(endX, by + bh / 2, 0.52));
-          svg.appendChild(el("text", { x: endX + 9, y: by + bh - 1, class: "chart-ann", fill: b.col, "font-size": 10 }, `${b.val}/${it.full} (${pct.toFixed(1)}%)`));
+          svg.appendChild(makeCheckBurst(endX, by + bh / 2, 0.56));
+          svg.appendChild(el("text", { x: endX + 10, y: by + bh - 1.5, class: "chart-ann", fill: b.col, "font-size": 10.5 }, `${b.tag} ${b.val}/${it.full} (${pct.toFixed(1)}%)`));
         }
         by += bh + gap;
       }
@@ -560,7 +563,7 @@
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/20 (Diagonal-Fold Barrier; unfolded midpoint-PNB breaks 6r < 2^128)", "slincs-chacha-stop.html"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "6r rebound collision; 7r safe", "slincs-chacha-stop.html"],
       ["SHA-3 (SHA3-256)", "Hardened (W1–W3)", "1–4 / 24", "16.7%", "0–29", "16 MiB", "0–33", "broken", "1r GF(2) linear D_msg & 2r–4r cube bootstrap (3.62 s live)", "slincs-sha3-attacks.html#k2-4"],
-      ["SHA-3 (SHA3-256)", "Hardened (W1–W3)", "5 / 24", "20.8%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=5/24 (ker(theta)∩adrs={0} + d=16 cube cliff 0/256 -> 126/256; 6r CR W=inf hw(dB4)<=2 drat-trim + 6 Lean 4 chi5 theorems)", "slincs-sha3-stop.html"],
+      ["SHA-3 (SHA3-256)", "Hardened (W1–W3)", "5 / 24", "20.8%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=5/24 (ker(theta)∩adrs={0} + d=16 cube transition 0/256 -> 126/256; 6r CR W=inf hw(dB4)<=2 drat-trim + 6 Lean 4 chi5 theorems)", "slincs-sha3-stop.html"],
       ["SHA-3 (SHA3-256)", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "HashSmash sha3-256-r6 (8fdd5183); 7r safe", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["Ascon-Hash256", "Hardened (W1–W3)", "1–2 / 12", "16.7%", "0–~103", "O(1)", "0–~103", "broken", "1r inversion & 2r 256-bit D_msg preimage", "slincs-ascon-attacks.html"],
       ["Ascon-Hash256", "Hardened (W1–W3)", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=3/12 (256-bit sk_seed locality wall; 128-bit Ascon-128 inverts at 5/12)", "slincs-ascon-stop.html"],
