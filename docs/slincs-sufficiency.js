@@ -670,6 +670,23 @@
     return g;
   }
 
+  function makeCheckBurst(cx, cy, scale = 1.05) {
+    const g = el("g", { transform: `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) scale(${scale})`, class: "pt-click" });
+    const outer = [], inner = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8 - Math.PI / 2;
+      const rO = i % 2 === 0 ? 10.6 : 7.5;
+      const rI = i % 2 === 0 ? 7.4 : 5.4;
+      outer.push(`${(Math.cos(a) * rO).toFixed(1)},${(Math.sin(a) * rO).toFixed(1)}`);
+      inner.push(`${(Math.cos(a) * rI).toFixed(1)},${(Math.sin(a) * rI).toFixed(1)}`);
+    }
+    g.appendChild(el("polygon", { points: outer.join(" "), fill: "#22c55e", stroke: "#14532d", "stroke-width": 1.1, "stroke-linejoin": "round" }));
+    g.appendChild(el("polygon", { points: inner.join(" "), fill: "#86efac" }));
+    g.appendChild(el("path", { d: "M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5", fill: "none", stroke: "#14532d", "stroke-width": 4.1, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    g.appendChild(el("path", { d: "M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5", fill: "none", stroke: "#ffffff", "stroke-width": 2.3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    return g;
+  }
+
   function showTip(evt, pt, cfg, mode) {
     const pct = ((pt.r / cfg.full) * 100).toFixed(1);
     const metricLabel = mode === "time" ? "Time log₂(T)" : "HashSmash log₂(T × M′)";
@@ -762,12 +779,16 @@
       x: pad.l + pw / 2, y: H - 8, "text-anchor": "middle", class: "chart-label"
     }, `${cfg.unit} attacked → (full = ${cfg.full})`));
 
-    const crPath = crPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
+    const nvPts = cfg.naive ? cfg.naive[mode] : null;
+    const nvStopR = nvPts && nvPts[nvPts.length - 1].status === "naive-stop" ? nvPts[nvPts.length - 1].r : null;
+    const crWallR = crPts.find((p) => p.status === "cr-wall") ? crPts.find((p) => p.status === "cr-wall").r : null;
+    const sameStopCrNv = nvStopR !== null && crWallR !== null && nvStopR === crWallR;
+
+    const crPath = crPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) - (sameStopCrNv && p.status === "cr-wall" ? 9 : 0)).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
     svg.appendChild(el("path", { d: crPath, fill: "none", stroke: "#c2410c", "stroke-width": 2.2, "stroke-dasharray": "6 4" }));
 
-    const nvPts = cfg.naive ? cfg.naive[mode] : null;
     if (nvPts) {
-      const nvPath = nvPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
+      const nvPath = nvPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) + (sameStopCrNv && p.status === "naive-stop" ? 9 : 0)).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
       svg.appendChild(el("path", { d: nvPath, fill: "none", stroke: "#7c3aed", "stroke-width": 2.2, "stroke-dasharray": "3 3" }));
     }
 
@@ -780,7 +801,7 @@
       const node = isFullBreak
         ? makeBoom(cx, cy, 1.08)
         : (p.status === "cr-wall"
-          ? el("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 1.5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2, class: "pt-click" })
+          ? makeCheckBurst(sameStopCrNv ? cx - 9 : cx, cy, 0.94)
           : el("circle", { cx, cy, r: 5, fill: "#fff", stroke: "#c2410c", "stroke-width": 2.2, class: "pt-click" }));
       node.addEventListener("mouseenter", (e) => showTip(e, p, cfg, mode));
       node.addEventListener("mousemove", moveTip);
@@ -796,7 +817,7 @@
         const node = isFullBreak
           ? makeBoom(cx, cy, 1.12)
           : (p.status === "naive-stop"
-            ? el("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 1.5, fill: "#f5f3ff", stroke: "#7c3aed", "stroke-width": 2.2, class: "pt-click" })
+            ? makeCheckBurst(sameStopCrNv ? cx + 9 : cx, cy, 0.94)
             : el("polygon", {
                 points: `${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`,
                 fill: "#7c3aed", stroke: "#fff", "stroke-width": 1.2, class: "pt-click"
@@ -809,8 +830,8 @@
       }
       const nvStop = nvPts[nvPts.length - 1];
       if (nvStop.status === "naive-stop") {
-        const dx = (key === "chacha" || key === "aes256" || key === "aes") ? 14 : (key === "minishake" || key === "sha3" ? 20 : 0);
-        const dy = -12;
+        const dx = (key === "chacha" || key === "aes256" || key === "aes") ? 20 : (key === "minishake" || key === "sha3" ? 24 : (sameStopCrNv ? 14 : 0));
+        const dy = -15;
         svg.appendChild(el("text", {
           x: xOf(nvStop.r) + dx, y: yOf(128) + dy, "text-anchor": "middle", class: "chart-ann", fill: "#7c3aed"
         }, `Naive N=${nvStop.r}`));
@@ -823,7 +844,7 @@
       const node = isFullBreak
         ? makeBoom(cx, cy, 1.15)
         : (p.status === "stopped"
-          ? el("rect", { x: cx - 6, y: cy - 6, width: 12, height: 12, rx: 2, fill: "#1e3a8a", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })
+          ? makeCheckBurst(cx, cy, 1.12)
           : el("circle", { cx, cy, r: 5.5, fill: "#0f766e", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" }));
       node.addEventListener("mouseenter", (e) => showTip(e, p, cfg, mode));
       node.addEventListener("mousemove", moveTip);
@@ -836,17 +857,17 @@
     if (stopPt.status === "stopped") {
       const lbl = nvPts ? `5-req N=${stopPt.r}` : `STOP N=${stopPt.r}`;
       svg.appendChild(el("text", {
-        x: xOf(stopPt.r), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#1e3a8a"
+        x: xOf(stopPt.r), y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#14532d"
       }, lbl));
     }
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=2 (62.6)"));
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive r=2 (32)"));
-      svg.appendChild(el("text", { x: xOf(3), y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
+      svg.appendChild(el("text", { x: xOf(3) - 6, y: yOf(128) - 27, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=3"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (111.9)"));
       svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=7 (68)"));
-      svg.appendChild(el("text", { x: xOf(7) + 4, y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
+      svg.appendChild(el("text", { x: xOf(7) + 2, y: yOf(128) - 27, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=7"));
     } else if (key === "chacha") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=6 (~104)"));
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (77.4)"));
@@ -861,7 +882,7 @@
       svg.appendChild(el("text", { x: xOf(6) - 9, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#7c3aed" }, "Naive r=6 (120)"));
     } else if (key === "sha256") {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#c2410c" }, "CR r=39 (85.3)"));
-      svg.appendChild(el("text", { x: xOf(40), y: yOf(128) - 12, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
+      svg.appendChild(el("text", { x: xOf(40), y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=40"));
     } else if (key === "sha1") {
       svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(63.1) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "FULL 80/80 CR (63.1)"));
     } else if (key === "md5") {
@@ -872,7 +893,7 @@
     } else if (key === "minishake") {
       svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(19.81) + 4, class: "chart-ann", fill: "#c2410c" }, "LIVE CR r=4 (19.8)"));
       svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#7c3aed" }, "Co-col r=5 (36)"));
-      svg.appendChild(el("text", { x: xOf(5), y: yOf(128) - 24, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=5"));
+      svg.appendChild(el("text", { x: xOf(6), y: yOf(128) - 27, "text-anchor": "middle", class: "chart-ann", fill: "#c2410c" }, "CR wall r=6"));
     } else if (key === "sha1dc") {
       svg.appendChild(el("text", { x: xOf(80) - 14, y: yOf(74) - 10, "text-anchor": "end", class: "chart-ann", fill: "#c2410c" }, "Unmonitored-DV CR (~74)"));
     } else if (key === "md4") {
@@ -917,8 +938,13 @@
     for (const [col, txt] of leg) {
       svg.appendChild(el("rect", { x: lx, y: 10, width: 13, height: 10, rx: 2, fill: col }));
       svg.appendChild(el("text", { x: lx + 18, y: 19, class: "chart-ann", fill: "#374151" }, txt));
-      lx += txt.length * 6.5 + 40;
+      lx += txt.length * 6.5 + 34;
     }
+    svg.appendChild(makeCheckBurst(lx + 7, 15, 0.68));
+    svg.appendChild(el("text", { x: lx + 19, y: 19, class: "chart-ann", fill: "#14532d" }, "Reaches 2¹²⁸"));
+    lx += 116;
+    svg.appendChild(makeBoom(lx + 7, 15, 0.68));
+    svg.appendChild(el("text", { x: lx + 19, y: 19, class: "chart-ann", fill: "#991b1b" }, "Full-round break"));
 
     // Vertical grid lines (0%, 20%, 40%, 60%, 80%, 100%)
     for (const pct of [0, 20, 40, 60, 80, 100]) {
@@ -964,7 +990,8 @@
           svg.appendChild(makeBoom(endX, by + bh / 2, 0.72));
           svg.appendChild(el("text", { x: endX + 12, y: by + bh - 1, class: "chart-ann", fill: b.col, "font-size": 10 }, `${b.val}/${it.full} (100%)`));
         } else {
-          svg.appendChild(el("text", { x: endX + 5, y: by + bh - 1, class: "chart-ann", fill: b.col, "font-size": 10 }, `${b.val}/${it.full} (${pct.toFixed(1)}%)`));
+          svg.appendChild(makeCheckBurst(endX, by + bh / 2, 0.52));
+          svg.appendChild(el("text", { x: endX + 9, y: by + bh - 1, class: "chart-ann", fill: b.col, "font-size": 10 }, `${b.val}/${it.full} (${pct.toFixed(1)}%)`));
         }
         by += bh + gap;
       }
