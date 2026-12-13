@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What Any Primitive Needs to Instantiate SLINCS: 13-Family Frontier Reference</title>
+<title>What Any Primitive Needs to Instantiate SLINCS: 12-Family Time×Memory Frontier</title>
 <link rel="stylesheet" href="slincs-sufficiency.css">
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div><strong>SLINCS Primitive Requirements &amp; Frontier Reference</strong> · <a href="https://servil-software-factory.github.io/blincs-paper/">Canonical BLINCS Portal</a></div>
+    <div><strong>SLINCS Plugin Requirements &amp; Frontier Reference</strong> · <a href="https://servil-software-factory.github.io/blincs-paper/">Canonical BLINCS Portal</a></div>
     <nav class="nav-links" aria-label="Page navigation">
-      <a href="#requirements">Requirements (P1–P5)</a>
-      <a href="#overview">13-Family Overview</a>
+      <a href="#requirements">Plugin Rules (P1–P5, W1–W3)</a>
+      <a href="#inversions">Inversions</a>
+      <a href="#overview">12-Family Overview</a>
       <a href="#ch-b3-title">BLAKE3</a>
       <a href="#ch-cc-title">ChaCha</a>
       <a href="#ch-s3-title">SHA-3</a>
@@ -30,134 +31,204 @@
   <p class="dek">
     <strong>SLINCS</strong> (<code>SLINCS-N[&Pi;<sub>PRF</sub>, &Pi;<sub>THF</sub>, &Pi;<sub>msg</sub>]</code>) is a stateless hash-based signature framework whose normative instantiation is
     <a href="https://servil-software-factory.github.io/blincs-paper/"><strong>BLINCS</strong></a> (built on keyed 7-round BLAKE3, single-block internal calls &le; 64&nbsp;B, 2<sup>128</sup> classical target, <em>q<sub>s</sub></em> &le; 10<sup>9</sup> signatures/key across 10<sup>15</sup> keys).
-    This reference compares <strong>collision resistance (CR)</strong>, <strong>naive SLINCS instantiation</strong>, and <strong>hardened SLINCS instantiation</strong> across thirteen symmetric hash and block-cipher families.
-    Following <a href="https://www.yukon.org/hashsmash">HashSmash</a>, each plot places <em>rounds or steps attacked</em> on the horizontal axis and <em>log<sub>2</sub> attack cost</em> on the vertical axis: stronger attacks sit farther <strong>right</strong> or <strong>lower down</strong>.
-    All reproducible code, dual SHA-256/BLAKE3 manifests, and logs live in the
-    <a href="https://github.com/devonjonte/bench-hashes/tree/data"><code>devonjonte/bench-hashes:data</code> archive</a> (see <a href="WHEN_TRAILS_ALIGN.pdf"><em>When Trails Align</em></a> for formal Lean&nbsp;4 proofs and <code>drat-trim</code> certificates).
+    This reference compares <strong>collision resistance (CR)</strong>, <strong>naive SLINCS wrappers</strong>, and <strong>hardened SLINCS plugins (W1–W3)</strong> across twelve standard symmetric hash and block-cipher families under the unified <strong>HashSmash Time&times;Memory metric</strong>:
+    <code>log<sub>2</sub>(T &times; M&prime;)</code>, where <code>T</code> counts compression-function equivalents and <code>M&prime; = max(1, RAM / 1&nbsp;MiB)</code>.
+    Each plot places <em>rounds or steps attacked</em> on the horizontal axis and <em>log<sub>2</sub>(T &times; M&prime;)</em> on the vertical axis: stronger attacks sit farther <strong>right</strong> or <strong>lower down</strong>.
+    All reproducible code, Lean&nbsp;4 proofs, <code>drat-trim</code> certificates, and dual SHA-256/BLAKE3 manifests live in the
+    <a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13"><code>devonjonte/bench-hashes:data</code> archive</a>
+    (see <a href="https://github.com/devonjonte/bench-hashes/issues/7"><code>bench-hashes#7</code></a> and <a href="WHEN_TRAILS_ALIGN.pdf"><em>When Trails Align</em></a>).
   </p>
 
-  <h2 id="requirements">Specification Requirements (P1–P5) and Informative Scaled-Margin Criterion</h2>
+  <h2 id="requirements">SLINCS Plugin Contract: Normative P1–P5 and Three White-Box Wrapper Rules (W1–W3)</h2>
   <div class="callout stop" id="instantiation-reqs">
-    <strong>What any primitive must satisfy to instantiate <code>SLINCS-N[&Pi;<sub>PRF</sub>, &Pi;<sub>THF</sub>, &Pi;<sub>msg</sub>]</code> safely:</strong>
-    <ol style="margin:8px 0 0 18px;padding:0;">
-      <li><strong>P1 — Minimum 256-bit secret key entropy on <code>&Pi;<sub>PRF</sub></code> (even at N = 128):</strong> Secret PRF domains (<code>0x3, 0x4, 0x8, 0xC</code>) require at least 256&nbsp;bits of secret key entropy. Shortening <code>sk_seed</code> to 128&nbsp;bits on <code>Ascon-128</code> enables live cube-bootstrap breaks through 5/12 (exceeding 4/12 CR), whereas 256-bit <code>Ascon-Hash256</code> stops at 3/12.</li>
-      <li><strong>P2 — Non-invertible output folding or &ge; 256-bit hidden capacity on <code>&Pi;<sub>PRF</sub></code>:</strong> Secret PRF outputs must hide at least half of the internal permutation state (32-byte fold <code>Z<sub>lo</sub> &oplus; Z<sub>hi</sub></code> on 512-bit ARX blocks, &ge; 256-bit hidden capacity on sponges, or XOR-of-two-permutations on block ciphers) rather than exposing invertible feedforward. Unfolded 64-byte outputs create CR inversions on <code>BLAKE3</code> and push <code>ChaCha</code> to 6/20; 32-byte folding enforces the Lean-proved Even-Round Diagonal-Fold Coupling Barrier (stopping <code>BLAKE3</code> at 2/7 and <code>ChaCha</code> at 4/20 single rounds).</li>
-      <li><strong>P3 — Fixed-key hashing mode on block ciphers (MMO/MP or Sum-of-PRPs, never Davies–Meyer):</strong> Message and tweak bits enter the data path under fixed independent keys rather than the cipher key schedule, avoiding related-key attacks on full 14-round <code>AES-256</code>.</li>
-      <li><strong>P4 — Signer-randomized <code>R &rarr; K<sub>msg</sub></code> + <code>0x2 H_MSG_FIN</code> isolation on <code>&Pi;<sub>msg</sub></code> and single-call query discipline on <code>&Pi;<sub>THF</sub></code>:</strong> Per-signature randomization neutralizes chosen-pair collisions across all thirteen families; <code>0x2 H_MSG_FIN</code> shields parsed FORS and hypertree indices; and <code>&Pi;<sub>THF</sub></code> calls execute at most once per tweak (blocking multi-query 2<sup>32</sup> diagonal-integral distinguishers such as 4-round AES).</li>
-      <li><strong>P5 — Injective, non-bypassing tweak topology:</strong> Every domain, layer, tree, leaf, chain, and step maps injectively into the tweak under per-user public key <code>P</code>, and public tweak bits must enter nonlinear mixing from step&nbsp;0 with no low-degree diffusion-bypass kernel:
-        (a) <strong>BLINCS</strong> injects its <strong>58-bit counter tweak</strong> into initial state words <code>v[12..13]</code> (<code>m = 0</code>), avoiding the 1-round bypass that breaks naive <code>BLAKE3_keyed(sk, P||adrs)</code> at 2/7;
-        (b) in experimental sponge instantiations (<code>SHA-3</code>, <code>TurboSHAKE128</code>, <code>MiniSHAKE128</code>), non-co-column 16&nbsp;B tweak encodings (distinct from BLINCS's 58-bit counter tweak) enforce <code>ker(&theta;) &cap; adrs = {0}</code>, blocking live co-column cube breaks at 6/24–7/24 (<code>SHA-3</code>), 6/12–7/12 (<code>TurboSHAKE128</code>), and 6/12 (<code>MiniSHAKE128</code> under 32&nbsp;B ADRS Pigeonhole);
-        (c) in <code>Sum-of-PRPs</code> block-cipher modes, the domain offset <code>c</code> must activate all four diffusion columns in round&nbsp;1 (e.g., 4-diagonal <code>c = 0xFF..FF</code> or <code>DualKey-XOR</code>), closing the 2<sup>64</sup> <code>c = 1</code> 4-round collapse, 5-round Multiple-of-8 blowup, and 3r/4r impossible-output walls;
-        (d) in Merkle–Damg&aring;rd compressions, placing <code>adrs</code> before <code>sk</code> (<code>[adrs||sk||P]</code>) blocks late-word step-bypass attacks.</li>
-      <li><strong>Informative — Scaled-Margin Preservation:</strong> Comparing reduced-round margins across widths and capacities (including the cross-family 32-bit vs. 64-bit sparse-diffusion law across Keccak, BLAKE, and SHA-2, and tweak-packing density on <code>Keccak-p[800]</code> vs. <code>Keccak-p[1600]</code>) checks that shrinking state width does not force tweak collisions (Pigeonhole co-columns) and widening lanes does not erode per-round sparse mixing without compensating rounds.</li>
+    <strong>1. Normative black-box interface (<code>P1–P5</code> in <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf"><code>BLINCS_SPEC.pdf</code></a>, Section&nbsp;1):</strong>
+    Every plugin supplies three keyed 256-bit primitives: <code>&Pi;<sub>PRF</sub></code> (secret 256-bit key, oracle-only, <code>|B| &le; 32</code>&nbsp;B, 58-bit tweak), <code>&Pi;<sub>THF</sub></code> (public 256-bit key <code>P<sub>u</sub></code>, <code>|B| &le; 64</code>&nbsp;B, 58-bit tweak, at most one query per tweak), and <code>&Pi;<sub>msg</sub></code> (arbitrary-length keyed hash under signer-randomized salt <code>R &rarr; K<sub>msg</sub></code> and <code>0x2 H_MSG_FIN</code>), satisfying input fidelity and domain separation (<strong>P1</strong>), multi-user tweakable PRF security (<strong>P2</strong>), multi-user <code>SM-TCR / SM-UD / SM-PRE / SM-oPRE</code> (<strong>P3</strong>), message-hash <code>PRF<sub>msg</sub> / ITSR</code> (<strong>P4</strong>), and constant-time execution on secrets (<strong>P5</strong>).
+
+    <div style="margin-top:10px;"><strong>2. Three white-box wrapper rules (<code>W1–W3</code>) for scaled-margin preservation:</strong></div>
+    <ol style="margin:6px 0 0 18px;padding:0;">
+      <li><strong>W1 — Hide at least 128&nbsp;bits of internal state (&ge; 256&nbsp;bits of hidden capacity on multi-block sponges):</strong>
+        Emit a non-invertible output rather than invertible full-state feedforward — e.g., 32-byte XOR folding <code>Z<sub>lo</sub> &oplus; Z<sub>hi</sub></code> (hiding 256&nbsp;bits on 512-bit ARX states), &ge; 256&nbsp;bits of hidden capacity on sponges, or XOR-of-two-permutations (hiding 128&nbsp;bits on 128-bit block ciphers).
+        <em>Underlying discoveries:</em>
+        hiding &ge; 128&nbsp;bits blocks single-call backward inversion on <code>&Pi;<sub>THF</sub></code> and stops <strong>midpoint-centered probabilistic-neutral-bit (PNB) key recovery</strong> on unfolded ARX states — which gives an exact 2<sup>k&minus;1</sup>&times; single-block gain verified in 6 zero-<code>sorry</code> Lean&nbsp;4 theorems (<a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13/wave48-salsa7r-2p135-chacha6r-2p128-salsa8r-2p243-lean4-midpoint-opt">Wave&nbsp;48</a>), breaks 6-round unfolded ChaCha below 2<sup>128</sup> (<a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13/wave50-grand-milestone-chacha6r-sub128-salsa7r-sub135-lean4-keccak600">Wave&nbsp;50</a>), and jumps live 6-round Salsa20 blind recovery from 38% to 100% (<a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13/wave54-blake3-2r-589s-48pairs-sha256-33step-171s-salsa6r-midpoint-ablation">Wave&nbsp;54</a>);
+        meanwhile 32-byte folding enforces the Lean-proved Even-Round Diagonal-Fold Barrier (<a href="WHEN_TRAILS_ALIGN.pdf"><em>When Trails Align</em></a>), sealing folded <code>BLAKE3</code> at 2.5&nbsp;rounds across 38.6&nbsp;billion evaluations (<a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13/wave52-sha256-33step-59p5s-4740pairs-blake3-2p5r-blake2b-3r-sealed">Wave&nbsp;52</a>) and folded <code>BLAKE2b</code> at 3.0&nbsp;rounds. On multi-block sponges, &ge; 256&nbsp;bits of hidden capacity keeps inner-collision cost at 2<sup>c/2</sup> &ge; 2<sup>128</sup>.</li>
+      <li><strong>W2 — Full first-round nonlinear tweak absorption:</strong>
+        Absorb every tweak bit into nonlinear mixing in Round&nbsp;0, rather than via a late or column-skipping message word or a sponge linear-layer kernel (<code>ker(&theta;)</code>).
+        <em>Underlying discoveries:</em>
+        (a) Five zero-axiom Lean&nbsp;4 theorems prove that <code>BLAKE3</code> message words <code>m[8], m[11]</code> skip four consecutive column rounds and all four odd diagonal words <code>m[9,11,13,15]</code> break folded 2.0-round <code>keyed_hash</code> at ~294&sigma;/key (<a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13/wave53-sha256-33step-1064pairs-blake3-4fold-59s-sha512-41pairs-lean4">Wave&nbsp;53</a>, <a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13/wave54-blake3-2r-589s-48pairs-sha256-33step-171s-salsa6r-midpoint-ablation">Wave&nbsp;54</a>); <strong>BLINCS</strong> puts its 58-bit counter tweak in <code>v[12..13]</code> (<code>m = 0</code>), entering Column Round&nbsp;0 directly;
+        (b) in Keccak sponges, co-column tweaks in <code>ker(&theta;)</code> enable live 6-round and proved 7-round conditional-cube breaks on <code>SHA-3</code>, <code>TurboSHAKE128</code>, and <code>MiniSHAKE128</code> (Lean-proved 32&nbsp;B ADRS Pigeonhole, <a href="https://github.com/servil-software-factory/blincs-paper/issues/127"><code>blincs-paper#127</code></a>), whereas non-co-column 16&nbsp;B tweaks enforce <code>ker(&theta;) &cap; adrs = {0}</code> and stop all three at 5&nbsp;rounds;
+        (c) in Merkle–Damg&aring;rd compressions, placing <code>adrs</code> before <code>sk</code> (<code>[adrs||sk||P]</code>) blocks late-word <code>W[12..15]</code> bypasses;
+        (d) in <code>Sum-of-PRPs</code> block-cipher modes, a 4-diagonal offset (<code>c = 0xFF..FF</code>) or independent second key activates all columns in Round&nbsp;1 (verified across 270.6B AES-NI encryptions in <a href="WHEN_TRAILS_ALIGN.pdf"><em>When Trails Align</em></a>).</li>
+      <li><strong>W3 — Fixed independent keys on block-cipher plugins:</strong>
+        Feed message and tweak bytes strictly through the data path (<code>MMO/MP</code> or <code>Sum-of-PRPs</code>), keeping cipher key schedules independent of attacker-visible tweaks (blocking related-key attacks such as full 14-round <code>AES-256</code>).</li>
     </ol>
   </div>
 
-  <div class="callout">
-    <strong>Why 2-level per-leaf subkeying is omitted:</strong> Under P1–P5 (already satisfied by <strong>BLINCS</strong>), <strong>zero CR inversions remain across all thirteen families</strong>. Adding a 2-level per-leaf KDF leaves the stopping round unchanged on <code>BLAKE3</code>, <code>ChaCha</code>, <code>Ascon-Hash256</code>, <code>SHA-256</code>, and <code>AES-256</code>, shifting only <code>SHA-3</code> from 4/24 to 2/24 — insufficient to justify an extra key-derivation layer and proof obligation.
+  <div class="callout" id="inversions">
+    <strong>Zero inversions under P1–P5 + W1–W3 — and what plugins need not add:</strong>
+    Under the unified <code>T &times; M&prime;</code> cost metric, <strong>all twelve hardened families achieve SLINCS-sufficiency strictly inside 14.3%–39.6% of full rounds with zero inversions relative to collision resistance</strong> (every hardened primitive reaches 2<sup>128</sup> at least 1 to 18 rounds/steps earlier than CR, or stops below 40% where CR breaks at 100%).
+    <ul style="margin:6px 0 0 18px;padding:0;">
+      <li><strong>Why AES is not an inversion:</strong> On <code>AES-256</code> (and <code>AES-128</code>), collision resistance is broken at round&nbsp;6 (<code>2<sup>61</sup></code> <code>T&times;M&prime;</code>) and reaches 2<sup>128</sup> at <strong>round&nbsp;7</strong>; naive <code>MMO</code> (violating <code>W1</code>) breaks at round&nbsp;6 (<code>2<sup>120</sup></code>) and ties CR at <strong>round&nbsp;7</strong>; hardened <code>Sum-of-PRPs</code> / <code>DualKey-XOR</code> (<code>W1–W3</code>) reaches 2<sup>128</sup> at <strong>round&nbsp;4</strong> — three full rounds before CR.</li>
+      <li><strong>The four genuine inversions occur exclusively on naive wrappers violating P1 or W2:</strong>
+        co-column tweaks (violating <code>W2</code>) invert <code>SHA-3</code> (safe at 8/24 vs. CR 7/24), <code>TurboSHAKE128</code> (8/12 vs. CR 6/12), and <code>MiniSHAKE128</code> (7/12 vs. CR 6/12); shortening the secret key to 128&nbsp;bits (violating <code>P1/P2</code>) inverts <code>Ascon-128</code> (6/12 vs. CR 5/12). Enforcing <code>P1–P5</code> + <code>W1–W3</code> eliminates all four.</li>
+      <li><strong>Simplified scope:</strong> Plugins are <strong>word-width agnostic</strong> (doubling word width weakens sparse differential-linear diffusion per round while strengthening <code>SHA-2</code> modular domino cascades 12.3&times;/step and <code>BLAKE</code> diagonal feed-forward invariance +2&nbsp;bits; <a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e/frontier-cryptanalysis-2026-12-13/wave45-keyed-2p5r-blake2b-63s-sha2-width-reversal-chacha7r-ts5r">Waves&nbsp;45–46</a>), require <strong>no 2-level per-leaf subkeying</strong>, and are judged on <code>P2–P4</code> forging/key-recovery/target-collision/preimage games rather than chosen-pair distinguishers or zero-sums (which empty-message <code>&Pi;<sub>PRF</sub></code>, uniform-input <code>SM-UD</code>, and salt-randomized <code>ITSR</code> do not expose).</li>
+    </ul>
   </div>
-
-  <h2 id="overview">All Thirteen Families at a Glance</h2>
+  <h2 id="overview">All Twelve Families at a Glance (Time &times; Memory: <code>log<sub>2</sub>(T &times; M&prime;)</code>)</h2>
   <p class="dek" style="margin-bottom:12px;">
-    Enforcing P1–P5 compresses <strong>all thirteen primitives into a 14.3%–45.8% broken-round band</strong> with zero CR inversions — rescuing full <code>MD4</code> (48/48 &rarr; 22/48), keeping <code>BLAKE3</code> at 1/7 (14.3%) and <code>ChaCha</code> at 3/20 single rounds (15.0%), and keeping all three Keccak sponges at 4 rounds (<code>SHA-3</code> 16.7%, <code>TurboSHAKE128</code> 33.3%, <code>MiniSHAKE128</code> 33.3%).
+    Enforcing <code>P1–P5</code> + <code>W1–W3</code> compresses <strong>all twelve primitives into a 14.3%–39.6% broken-round band</strong> under HashSmash's <code>T &times; M&prime;</code> cost metric with zero CR inversions — rescuing full <code>MD4</code> (48/48 &rarr; 19/48), keeping <code>BLAKE3</code> at 1/7 (14.3%) and <code>ChaCha</code> at 3/20 (15.0%), holding <code>SHA-1</code> to 16/80 (20.0%) and <code>SHA-256</code> to 21/64 (32.8%), and holding all three Keccak sponges to 4&nbsp;rounds.
   </p>
 
   <div class="overview-card">
     <div class="chart-head">
-      <h3 class="chart-title" style="font-size:17px;margin:0;">Collision Resistance vs. Naive SLINCS vs. Hardened SLINCS (% of Full Rounds Broken &lt; 2<sup>128</sup>)</h3>
+      <h3 class="chart-title" style="font-size:17px;margin:0;">Collision Resistance vs. Naive Wrapper vs. Hardened SLINCS (W1–W3) — % of Full Rounds Broken (&lt; 2<sup>128</sup> T&times;M&prime;)</h3>
       <span class="chart-meta">Lower percentage = wider safety margin</span>
     </div>
-    <svg id="svg-overview" class="frontier-svg" viewBox="0 0 1120 560" role="img" aria-label="Side-by-side comparison of collision resistance, naive SLINCS, and hardened SLINCS across all thirteen primitives"></svg>
+    <svg id="svg-overview" class="frontier-svg" viewBox="0 0 1120 520" role="img" aria-label="Side-by-side comparison of collision resistance, naive SLINCS, and hardened SLINCS across all twelve primitives under Time times Memory"></svg>
   </div>
 
   <table id="compliant-modes">
     <thead>
       <tr>
         <th>Primitive</th>
-        <th>Hardened SLINCS Mode (P1–P5)</th>
-        <th class="num">Collision (CR)</th>
-        <th class="num">Naive SLINCS</th>
-        <th class="num">Hardened SLINCS</th>
-        <th>Key Structural Evidence &amp; Scaled-Margin Notes</th>
+        <th>Hardened SLINCS Plugin (W1–W3)</th>
+        <th class="num">CR Safe At</th>
+        <th class="num">Naive Safe At</th>
+        <th class="num">Hardened Safe At (Broken %)</th>
+        <th>Key Structural Evidence (Time&times;Memory <code>T&times;M&prime;</code>)</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td><strong>BLAKE3 (7 r)</strong></td><td><strong>BLINCS</strong>: 32&nbsp;B fold + 58-bit counter tweak in <code>v[12..13]</code></td><td class="num">2/7 (28.6%)</td><td class="num">2/7 (28.6%)</td><td class="num"><strong>1/7 (14.3%)</strong></td><td>1.0r bijection &amp; 1.5r blind recovery; <code>drat-trim</code> Diagonal-Fold Barrier (<code>W&ge;6</code>) stops 2.0r; 2.5r internal-state DL sits pre-feedforward; 3.5r boomerang &gt;45&nbsp;b jump</td></tr>
-      <tr><td><strong>ChaCha (20 single r)</strong></td><td>32&nbsp;B folded <code>Fold32-ChaCha</code></td><td class="num">6/20 (30.0%)</td><td class="num">6/20 (30.0%)</td><td class="num"><strong>3/20 (15.0%)</strong></td><td>Live 4.7&nbsp;s blind carry-peeling at 3/20 (<code>~2<sup>26.9</sup></code>, 4&nbsp;MiB); Diagonal-Fold Barrier (<code>W<sub>min</sub>=4</code>) stops 4/20; unknown-key feed-forward shields 5r state mask (<code>58.3&sigma;&rarr;1.8&sigma;</code>)</td></tr>
-      <tr><td><strong>SHA-3 (24 r)</strong></td><td><code>SHA3-256</code> + non-co-column 16&nbsp;B sponge test tweak</td><td class="num">6/24 (25.0%)</td><td class="num">7/24 (29.2%)</td><td class="num"><strong>4/24 (16.7%)</strong></td><td>Non-co-column tweak proves <code>ker(&theta;)&cap;adrs={0}</code>, stopping 5/24 (co-column cubes reach 6/24 live &amp; 7/24 proved); 32b vs 64b law: 4r DL &gt;5.2&nbsp;b weaker than <code>Keccak[800]</code></td></tr>
-      <tr><td><strong>Ascon (12 r)</strong></td><td><code>Ascon-Hash256</code> (256-bit <code>sk_seed</code>)</td><td class="num">4/12 (33.3%)</td><td class="num">5/12 (41.7%)</td><td class="num"><strong>2/12 (16.7%)</strong></td><td>256-bit key entropy stops cube bootstrap at 3/12 (naive 128-bit <code>Ascon-128</code> breaks 5/12); live 6r/7r zero-sums &amp; 4r rate DL do not forge</td></tr>
-      <tr><td><strong>AES-256 (14 r)</strong></td><td><code>Sum-of-PRPs-AES-256</code> (4-diag <code>c=0xFF..FF</code>)</td><td class="num">6/14 (42.9%)</td><td class="num">6/14 (42.9%)</td><td class="num"><strong>3/14 (21.4%)</strong></td><td>270.6B AES-NI 5-for-5 verification: kills 4r <code>c=1</code> collapse, 5r Multiple-of-8, 3r/4r impossible output, &amp; full-round <code>c=1</code> integral; P4 blocks 4r 2<sup>32</sup> integral</td></tr>
-      <tr><td><strong>SHA-1 (80 s)</strong></td><td><code>Dual-Pipe SHA-1</code> (256-bit key)</td><td class="num">80/80 (100%)</td><td class="num">33/80 (41.3%)</td><td class="num"><strong>18/80 (22.5%)</strong></td><td><code>CONST_A</code> Double-Bridge MITM reaches 18/80 (stop 19/80); full-round CR remains broken</td></tr>
-      <tr><td><strong>SHA1DC (80 s)</strong></td><td><code>Dual-Pipe SHA1DC</code> (<code>sha1-checked</code>)</td><td class="num">80/80 (100%)</td><td class="num">33/80 (41.3%)</td><td class="num"><strong>18/80 (22.5%)</strong></td><td>Identical 18/80 SLINCS frontier (0% UBC catch), plus 12/32-DV UBC trigger causing 7.47&times; p99 slowdown</td></tr>
-      <tr><td><strong>AES-128 (10 r)</strong></td><td><code>DualKey-XOR-AES-128</code> (<code>E<sub>K<sub>A</sub></sub>(X)&oplus;E<sub>K<sub>B</sub></sub>(X)</code>)</td><td class="num">6/10 (60.0%)</td><td class="num">6/10 (60.0%)</td><td class="num"><strong>3/10 (30.0%)</strong></td><td>3r universal 255-XOR WOTS leaf forgery; stops at 4/10 (immune to <code>c=1</code> collapse; P4 blocks 4r 2<sup>32</sup> integral)</td></tr>
-      <tr><td><strong>TurboSHAKE128 (12 r)</strong></td><td><code>TurboSHAKE128</code> + non-co-column 16&nbsp;B sponge test tweak</td><td class="num">5/12 (41.7%)</td><td class="num">7/12 (58.3%)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>Live 4/12 key recovery (4.18&nbsp;s) &amp; 4r CR (0.009&nbsp;s); optimal 1-block <code>dim<sub>2r</sub>=193</code> gives 9/12 zero-sums (not forgery), <code>dim<sub>3r</sub>&ge;3</code> UNSAT even at <code>c=0</code></td></tr>
-      <tr><td><strong>MiniSHAKE128 (12 r)</strong></td><td><code>MiniSHAKE128</code> + non-co-column 16&nbsp;B sponge test tweak</td><td class="num">5/12 (41.7%)*</td><td class="num">6/12 (50.0%)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>Lean-proved 32&nbsp;B ADRS Pigeonhole (8&gt;5 cols) breaks naive at 6/12 live (43.8&nbsp;s); 16&nbsp;B non-co-column stops at 5/12. *CR includes live 5r <code>Keccak[800]</code> 256-bit collision (<code>34.01</code>) &amp; 4r <code>MiniSHAKE128</code> (<code>19.81</code>)</td></tr>
-      <tr><td><strong>MD5 (64 s)</strong></td><td><code>Dual-Pipe MD5</code> (256-bit key)</td><td class="num">64/64 (100%)</td><td class="num">46/64 (71.9%)</td><td class="num"><strong>23/64 (35.9%)</strong></td><td><code>CONST_A</code> Double-Bridge MITM reaches 23/64 (stop 24/64); naive single-block reaches 46/64 (64/64 two-block)</td></tr>
-      <tr><td><strong>SHA-256 (64 s)</strong></td><td><code>Fold128-SHA-256</code> (<code>[adrs||sk||P]</code> on <code>0x4/0x8</code>)</td><td class="num">39/64 (60.9%)</td><td class="num">23/64 (35.9%)</td><td class="num"><strong>23/64 (35.9%)</strong></td><td>Single-pipe <code>D_msg</code> stops at 24/64 (2-pipe <code>D_msg</code> at 16/64; <code>[adrs||sk||P]</code> stops <code>0x4/0x8</code> at 12/64 vs naive <code>[sk||P||adrs]</code> at 22/64); 25-step <code>W</code>-free DL does not forge; <code>r37</code> trail <code>q<sub>3</sub>=2<sup>&minus;70.42</sup></code></td></tr>
-      <tr style="background:#ecfdf5;"><td><strong>MD4 (48 s)</strong></td><td><code>Dual-Pipe MD4</code> (256-bit key)</td><td class="num">48/48 (100%)</td><td class="num" style="color:#b91c1c;font-weight:700;">48/48 (100%)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>22/48 (45.8%)</strong></td><td>Direct single-pipe MD4 breaks full 48/48 (2<sup>102</sup>); Dual-Pipe rescues MD4, stopping at 23/48 under <code>CONST_A</code> Double-Bridge MITM</td></tr>
+      <tr><td><strong>BLAKE3 (7 r)</strong></td><td><strong>BLINCS</strong>: 32&nbsp;B fold (256&nbsp;b hidden) + 58-bit tweak in <code>v[12..13]</code></td><td class="num">3/7</td><td class="num">3/7</td><td class="num"><strong>2/7 (14.3%)</strong></td><td>1.0r bijection &amp; 1.5r blind recovery; <code>drat-trim</code> Diagonal-Fold Barrier stops 2.0r; folded <code>BLAKE3</code> breaks at 2.0r via <code>m[13]</code> peel (589.1&sigma;) &amp; seals at 2.5r (38.6B evals)</td></tr>
+      <tr><td><strong>ChaCha (20 single r)</strong></td><td>32&nbsp;B folded <code>Fold32-ChaCha</code> (256&nbsp;b hidden)</td><td class="num">7/20</td><td class="num">7/20</td><td class="num"><strong>4/20 (15.0%)</strong></td><td>Live 4.7&nbsp;s blind carry-peeling at 3/20 (<code>2<sup>28.9</sup></code> <code>T&times;M&prime;</code>); Diagonal-Fold Barrier stops 4/20; unfolded midpoint-PNB breaks 6r &lt; 2<sup>128</sup> &amp; 7r at 2<sup>243.1</sup></td></tr>
+      <tr><td><strong>SHA-3 (24 r)</strong></td><td><code>SHA3-256</code> (512&nbsp;b cap) + non-co-column 16&nbsp;B tweak</td><td class="num">7/24</td><td class="num" style="color:#7c3aed;font-weight:700;">8/24 (inv.)</td><td class="num"><strong>5/24 (16.7%)</strong></td><td><code>ker(&theta;)&cap;adrs={0}</code> stops 5/24; naive co-column breaks 6/24 live &amp; 7/24 proved (<code>2<sup>68</sup></code>, inverting CR 7/24)</td></tr>
+      <tr><td><strong>Ascon (12 r)</strong></td><td><code>Ascon-Hash256</code> (256-bit <code>sk_seed</code>, 256&nbsp;b cap)</td><td class="num">5/12</td><td class="num" style="color:#7c3aed;font-weight:700;">6/12 (inv.)</td><td class="num"><strong>3/12 (16.7%)</strong></td><td>256-bit key stops cube bootstrap at 3/12; naive 128-bit <code>Ascon-128</code> breaks 5/12 (<code>2<sup>109</sup></code>, inverting CR 5/12)</td></tr>
+      <tr><td><strong>SHA-1 (80 s)</strong></td><td><code>Dual-Pipe SHA-1</code> (256-bit key, 256&nbsp;b hidden)</td><td class="num" style="color:#b91c1c;font-weight:700;">Broken (80/80)</td><td class="num">22/80</td><td class="num"><strong>17/80 (20.0%)</strong></td><td><code>CONST_A</code> Double-Bridge MITM reaches 16/80 at <code>2<sup>112.5</sup></code> <code>T&times;M&prime;</code> (1&nbsp;MiB vOW); 17/80 exceeds <code>2<sup>128</sup></code> <code>T&times;M&prime;</code></td></tr>
+      <tr><td><strong>AES-256 (14 r)</strong></td><td><code>Sum-of-PRPs-AES-256</code> (128&nbsp;b hidden, 4-diag <code>c</code>)</td><td class="num">7/14</td><td class="num">7/14</td><td class="num"><strong>4/14 (21.4%)</strong></td><td>3r universal 255-XOR forgery (<code>2<sup>8</sup></code>); 4r safe (270.6B AES-NI 5-for-5); CR &amp; naive <code>MMO</code> both break 6/14 (<code>2<sup>61</sup></code> vs <code>2<sup>120</sup></code>) &amp; reach 2<sup>128</sup> at 7/14</td></tr>
+      <tr><td><strong>AES-128 (10 r)</strong></td><td><code>DualKey-XOR-AES-128</code> (128&nbsp;b hidden, 256&nbsp;b key)</td><td class="num">7/10</td><td class="num">7/10</td><td class="num"><strong>4/10 (30.0%)</strong></td><td>3r universal 255-XOR forgery (<code>2<sup>8</sup></code>); 4r safe (immune to <code>c=1</code>); CR &amp; naive <code>MMO</code> both break 6/10 &amp; reach 2<sup>128</sup> at 7/10</td></tr>
+      <tr><td><strong>SHA-256 (64 s)</strong></td><td><code>Fold128-SHA-256</code> (128&nbsp;b hidden, <code>[adrs||sk||P]</code>)</td><td class="num">40/64</td><td class="num">22/64</td><td class="num"><strong>22/64 (32.8%)</strong></td><td>Double-Bridge MITM + 1&nbsp;MiB vOW reaches 21/64 (<code>2<sup>115.3</sup></code>); 22/64 requires <code>2<sup>139.3</sup></code> <code>T&times;M&prime;</code>; 33/64 chosen-pair DL does not forge</td></tr>
+      <tr><td><strong>TurboSHAKE128 (12 r)</strong></td><td><code>TurboSHAKE128</code> (256&nbsp;b cap) + non-co-column 16&nbsp;B tweak</td><td class="num">6/12</td><td class="num" style="color:#7c3aed;font-weight:700;">8/12 (inv.)</td><td class="num"><strong>5/12 (33.3%)</strong></td><td>Live 4/12 recovery (<code>2<sup>33</sup></code> <code>T&times;M&prime;</code>); naive co-column breaks 6/12 live &amp; 7/12 proved (inverting CR 6/12); Lean 4 census proves 5/600 6-bit RHO cycles</td></tr>
+      <tr><td><strong>MiniSHAKE128 (12 r)</strong></td><td><code>MiniSHAKE128</code> (256&nbsp;b cap) + non-co-column 16&nbsp;B tweak</td><td class="num">6/12</td><td class="num" style="color:#7c3aed;font-weight:700;">7/12 (inv.)</td><td class="num"><strong>5/12 (33.3%)</strong></td><td>Live 4/12 recovery (<code>2<sup>33</sup></code>); Lean-proved 32&nbsp;B ADRS Pigeonhole breaks naive at 6/12 live (inverting CR 6/12); live 5r Keccak[800] CR at <code>34.01</code></td></tr>
+      <tr><td><strong>MD5 (64 s)</strong></td><td><code>Dual-Pipe MD5</code> (256-bit key, 256&nbsp;b hidden)</td><td class="num" style="color:#b91c1c;font-weight:700;">Broken (64/64)</td><td class="num">47/64</td><td class="num"><strong>23/64 (34.4%)</strong></td><td><code>CONST_A</code> Double-Bridge MITM reaches 22/64 at <code>2<sup>111</sup></code> <code>T&times;M&prime;</code> (32&nbsp;GiB); 23/64 exceeds <code>2<sup>128</sup></code> <code>T&times;M&prime;</code></td></tr>
+      <tr style="background:#ecfdf5;"><td><strong>MD4 (48 s)</strong></td><td><code>Dual-Pipe MD4</code> (256-bit key, 256&nbsp;b hidden)</td><td class="num" style="color:#b91c1c;font-weight:700;">Broken (48/48)</td><td class="num" style="color:#b91c1c;font-weight:700;">Broken (48/48)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>20/48 (39.6%)</strong></td><td>Direct single-pipe MD4 breaks full 48/48 (<code>2<sup>102</sup></code>); Dual-Pipe rescues MD4, reaching 2<sup>128</sup> <code>T&times;M&prime;</code> at 20/48 (19/48 = <code>2<sup>111</sup></code>)</td></tr>
     </tbody>
   </table>
 
   <div class="controls" style="margin-top:20px;">
-    <div class="pill-group" role="tablist" aria-label="Cost metric">
-      <button id="btn-time" class="pill active" type="button" aria-pressed="true">Time: log<sub>2</sub>(T) compressions</button>
-      <button id="btn-tm" class="pill" type="button" aria-pressed="false">HashSmash scalar: log<sub>2</sub>(T &times; M&prime;)</button>
-    </div>
+    <div style="font-size:13px;font-weight:600;color:var(--ink);">Cost metric: HashSmash Time&times;Memory — <code>log<sub>2</sub>(T &times; M&prime;)</code> with <code>M&prime; = max(1, RAM / 1&nbsp;MiB)</code></div>
     <div class="legend">
-      <span class="legend-item"><span class="swatch swatch-slincs"></span> Hardened SLINCS (P1–P5)</span>
-      <span class="legend-item"><span class="swatch swatch-naive"></span> Naive SLINCS (when different)</span>
-      <span class="legend-item"><svg width="17" height="17" viewBox="-12 -12 24 24" style="display:inline-block;vertical-align:middle;" aria-hidden="true"><polygon points="0,-10.6 2.9,-6.9 7.5,-7.5 6.9,-2.9 10.6,0 6.9,2.9 7.5,7.5 2.9,6.9 0,10.6 -2.9,6.9 -7.5,7.5 -6.9,2.9 -10.6,0 -6.9,-2.9 -7.5,-7.5 -2.9,-6.9" fill="#22c55e" stroke="#14532d" stroke-width="1.1" stroke-linejoin="round"/><polygon points="0,-7.4 2.1,-5.0 5.2,-5.2 5.0,-2.1 7.4,0 5.0,2.1 5.2,5.2 2.1,5.0 0,7.4 -2.1,5.0 -5.2,5.2 -5.0,2.1 -7.4,0 -5.0,-2.1 -5.2,-5.2 -2.1,-5.0" fill="#86efac"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#14532d" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reaches 2<sup>128</sup> security level</span></span>
+      <span class="legend-item"><span class="swatch swatch-slincs"></span> Hardened SLINCS (W1–W3)</span>
+      <span class="legend-item"><span class="swatch swatch-naive"></span> Naive wrapper (when different)</span>
       <span class="legend-item"><span class="swatch swatch-cr"></span><span>Collision resistance (CR)</span></span>
+      <span class="legend-item"><svg width="17" height="17" viewBox="-12 -12 24 24" style="display:inline-block;vertical-align:middle;" aria-hidden="true"><polygon points="0,-10.6 2.9,-6.9 7.5,-7.5 6.9,-2.9 10.6,0 6.9,2.9 7.5,7.5 2.9,6.9 0,10.6 -2.9,6.9 -7.5,7.5 -6.9,2.9 -10.6,0 -6.9,-2.9 -7.5,-7.5 -2.9,-6.9" fill="#22c55e" stroke="#14532d" stroke-width="1.1" stroke-linejoin="round"/><polygon points="0,-7.4 2.1,-5.0 5.2,-5.2 5.0,-2.1 7.4,0 5.0,2.1 5.2,5.2 2.1,5.0 0,7.4 -2.1,5.0 -5.2,5.2 -5.0,2.1 -7.4,0 -5.0,-2.1 -5.2,-5.2 -2.1,-5.0" fill="#86efac"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#14532d" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reaches 2<sup>128</sup> T&times;M&prime;</span></span>
       <span class="legend-item"><svg width="16" height="16" viewBox="-12 -12 24 24" style="display:inline-block;vertical-align:middle;" aria-hidden="true"><polygon points="0,-10.5 1.8,-4.4 7.4,-7.4 4.4,-1.8 10.5,0 4.4,1.8 7.4,7.4 1.8,4.4 0,10.5 -1.8,4.4 -7.4,7.4 -4.4,1.8 -10.5,0 -4.4,-1.8 -7.4,-7.4 -1.8,-4.4" fill="#ef4444" stroke="#991b1b" stroke-width="1"/><polygon points="0,-6 1,-2.5 4.2,-4.2 2.5,-1 6,0 2.5,1 4.2,4.2 1,2.5 0,6 -1,2.5 -4.2,4.2 -2.5,1 -6,0 -2.5,-1 -4.2,-4.2 -1,-2.5" fill="#fde047"/></svg><span>Full-round break</span></span>
     </div>
   </div>
-
   <div class="charts-grid">
     <section class="chart-card" aria-labelledby="ch-b3-title">
       <div class="chart-head">
         <h2 id="ch-b3-title" class="chart-title" style="border:0;margin:0;padding:0;">BLAKE3 (7 rounds)</h2>
-        <span class="chart-meta">Hardened stop 2/7 · Naive 3/7 · CR 2/7</span>
+        <span class="chart-meta">Safe at: W1–W3 2/7 · Naive 3/7 · CR 3/7</span>
       </div>
-      <svg id="svg-blake3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="BLAKE3 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-blake3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="BLAKE3 SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
       <p class="chart-caption">
         <a href="slincs-blake3-attack.html">N=1–1.5 attack details</a> ·
-        <a href="slincs-blake3-stop.html">Stopping barrier at N=2</a>
+        <a href="slincs-blake3-stop.html">Safe from N=2/7</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-cc-title">
       <div class="chart-head">
         <h2 id="ch-cc-title" class="chart-title" style="border:0;margin:0;padding:0;">ChaCha (20 single rounds)</h2>
-        <span class="chart-meta">Hardened stop 4/20 · Naive 7/20 · CR 6/20</span>
+        <span class="chart-meta">Safe at: W1–W3 4/20 · Naive 7/20 · CR 7/20</span>
       </div>
-      <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha naive vs hardened SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha naive vs hardened SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
       <p class="chart-caption">
-        <a href="https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp">3/20 blind carry-peeling (~2<sup>26.9</sup>, 4&nbsp;MiB)</a> ·
+        <a href="https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp">3/20 blind carry-peeling (2<sup>28.9</sup> T&times;M&prime;)</a> ·
         <a href="slincs-chacha-attacks.html">Unfolded 6/20</a> ·
-        <a href="slincs-chacha-stop.html">Stopping barrier at N=4</a>
+        <a href="slincs-chacha-stop.html">Safe from N=4/20</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-s3-title">
       <div class="chart-head">
         <h2 id="ch-s3-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-3 / SHA3-256 (24 rounds)</h2>
-        <span class="chart-meta">Hardened stop 5/24 · Co-col 8/24 · CR 6/24</span>
+        <span class="chart-meta">Safe at: W1–W3 5/24 · CR 7/24 · Co-col 8/24</span>
       </div>
-      <svg id="svg-sha3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-3 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-sha3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-3 SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
       <p class="chart-caption">
         <a href="slincs-sha3-attacks.html">N=1–4 attacks</a> ·
-        <a href="slincs-sha3-stop.html">Stopping barrier at N=5</a>
+        <a href="slincs-sha3-stop.html">Safe from N=5/24</a>
+      </p>
+    </section>
+
+    <section class="chart-card" aria-labelledby="ch-ascon-title">
+      <div class="chart-head">
+        <h2 id="ch-ascon-title" class="chart-title" style="border:0;margin:0;padding:0;">Ascon (12 rounds)</h2>
+        <span class="chart-meta">Safe at: W1–W3 3/12 · CR 5/12 · 128b 6/12</span>
+      </div>
+      <svg id="svg-ascon" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="Ascon naive 128-bit vs hardened 256-bit SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
+      <p class="chart-caption">
+        <a href="slincs-ascon-attacks.html">Ascon-Hash256 (2/12) vs. naive 128b (5/12)</a> ·
+        <a href="slincs-ascon-stop.html">Safe from N=3/12</a>
+      </p>
+    </section>
+
+    <section class="chart-card" aria-labelledby="ch-s1-title">
+      <div class="chart-head">
+        <h2 id="ch-s1-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-1 (80 steps)</h2>
+        <span class="chart-meta">Safe at: W1–W3 17/80 · Naive 22/80 · CR broken</span>
+      </div>
+      <svg id="svg-sha1" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-1 naive vs hardened Dual-Pipe SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
+      <p class="chart-caption">
+        <a href="#compliant-modes">Dual-Pipe (16/80 at 2<sup>112.5</sup> T&times;M&prime;, safe 17/80)</a> ·
+        <a href="slincs-sha1-attacks.html">Naive (21/80, safe 22/80)</a>
+      </p>
+    </section>
+
+    <section class="chart-card" aria-labelledby="ch-aes256-title">
+      <div class="chart-head">
+        <h2 id="ch-aes256-title" class="chart-title" style="border:0;margin:0;padding:0;">AES-256 (14 rounds)</h2>
+        <span class="chart-meta">Safe at: W1–W3 4/14 · Naive 7/14 · CR 7/14</span>
+      </div>
+      <svg id="svg-aes256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="AES-256 naive MMO vs hardened Sum-of-PRPs SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
+      <p class="chart-caption">
+        <a href="#compliant-modes">4-diag Sum-of-PRPs (safe from 4/14)</a> ·
+        <a href="slincs-aes256-attacks.html">Naive MMO (safe from 7/14, ties CR 7/14)</a>
+      </p>
+    </section>
+
+    <section class="chart-card" aria-labelledby="ch-aes-title">
+      <div class="chart-head">
+        <h2 id="ch-aes-title" class="chart-title" style="border:0;margin:0;padding:0;">AES-128 (10 rounds)</h2>
+        <span class="chart-meta">Safe at: W1–W3 4/10 · Naive 7/10 · CR 7/10</span>
+      </div>
+      <svg id="svg-aes" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="AES-128 naive MMO vs hardened DualKey-XOR SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
+      <p class="chart-caption">
+        <a href="#compliant-modes">DualKey-XOR (safe from 4/10)</a> ·
+        <a href="slincs-aes-attacks.html">Naive MMO (safe from 7/10, ties CR 7/10)</a>
+      </p>
+    </section>
+
+    <section class="chart-card" aria-labelledby="ch-s256-title">
+      <div class="chart-head">
+        <h2 id="ch-s256-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-256 (64 steps)</h2>
+        <span class="chart-meta">Safe at: W1–W3 22/64 · CR 40/64</span>
+      </div>
+      <svg id="svg-sha256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-256 SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
+      <p class="chart-caption">
+        <a href="slincs-sha256-attacks.html">N=1–21 attacks (21/64 = 2<sup>115.3</sup> T&times;M&prime;)</a> ·
+        <a href="slincs-sha256-stop.html">Safe from N=22/64</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-ts-title">
       <div class="chart-head">
         <h2 id="ch-ts-title" class="chart-title" style="border:0;margin:0;padding:0;">TurboSHAKE128 (12 rounds)</h2>
-        <span class="chart-meta">Hardened stop 5/12 · Co-col 8/12 · CR 5/12</span>
+        <span class="chart-meta">Safe at: W1–W3 5/12 · CR 6/12 · Co-col 8/12</span>
       </div>
-      <svg id="svg-turboshake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="TurboSHAKE128 RFC 9861 SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-turboshake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="TurboSHAKE128 RFC 9861 SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
       <p class="chart-caption">
-        <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp">4/12 recovery (4.18&nbsp;s)</a> ·
+        <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp">4/12 recovery (2<sup>33</sup> T&times;M&prime;)</a> ·
         <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp">Co-col 6/12 (22.7&nbsp;s)</a> ·
         <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_turbo_r4_live.cpp">4r CR (0.009&nbsp;s)</a>
       </p>
@@ -166,119 +237,43 @@
     <section class="chart-card" aria-labelledby="ch-ms-title">
       <div class="chart-head">
         <h2 id="ch-ms-title" class="chart-title" style="border:0;margin:0;padding:0;">MiniSHAKE128 / Keccak[800] (12 r)</h2>
-        <span class="chart-meta">Hardened stop 5/12 · 32B-ADRS 7/12 · CR 5/12</span>
+        <span class="chart-meta">Safe at: W1–W3 5/12 · CR 6/12 · 32B-ADRS 7/12</span>
       </div>
-      <svg id="svg-minishake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MiniSHAKE128 Keccak-p[800,12] SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-minishake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MiniSHAKE128 Keccak-p[800,12] SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
       <p class="chart-caption">
-        <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp">4/12 key rec (3.52&nbsp;s)</a> ·
+        <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp">4/12 key rec (2<sup>33</sup> T&times;M&prime;)</a> ·
         <a href="https://github.com/devonjonte/bench-hashes/issues/6">Live 5r Keccak[800] CR (34.01)</a>
-      </p>
-    </section>
-
-    <section class="chart-card" aria-labelledby="ch-s256-title">
-      <div class="chart-head">
-        <h2 id="ch-s256-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-256 (64 steps)</h2>
-        <span id="s256-meta" class="chart-meta">SLINCS stop 24/64 · CR 39/64</span>
-      </div>
-      <svg id="svg-sha256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-256 SLINCS-sufficiency vs collision resistance frontier"></svg>
-      <p class="chart-caption">
-        <a href="slincs-sha256-attacks.html">N=1–23 attacks (2-pipe D<sub>msg</sub>: 15/64)</a> ·
-        <a href="slincs-sha256-stop.html">Stopping barrier at N=24</a>
-      </p>
-    </section>
-
-    <section class="chart-card" aria-labelledby="ch-aes256-title">
-      <div class="chart-head">
-        <h2 id="ch-aes256-title" class="chart-title" style="border:0;margin:0;padding:0;">AES-256 (14 rounds)</h2>
-        <span class="chart-meta">Hardened stop 4/14 · Naive 7/14 · CR 6/14</span>
-      </div>
-      <svg id="svg-aes256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="AES-256 naive MMO vs hardened Sum-of-PRPs SLINCS-sufficiency vs collision resistance frontier"></svg>
-      <p class="chart-caption">
-        <a href="#compliant-modes">4-diag Sum-of-PRPs (3/14, stop N=4)</a> ·
-        <a href="slincs-aes256-attacks.html">Naive MMO (6/14)</a> ·
-        <a href="slincs-aes256-stop.html">Stopping barrier at N=7</a>
-      </p>
-    </section>
-
-    <section class="chart-card" aria-labelledby="ch-ascon-title">
-      <div class="chart-head">
-        <h2 id="ch-ascon-title" class="chart-title" style="border:0;margin:0;padding:0;">Ascon (12 rounds)</h2>
-        <span class="chart-meta">Hardened stop 3/12 · Naive 128b 6/12 · CR 4/12</span>
-      </div>
-      <svg id="svg-ascon" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="Ascon naive 128-bit vs hardened 256-bit SLINCS-sufficiency vs collision resistance frontier"></svg>
-      <p class="chart-caption">
-        <a href="slincs-ascon-attacks.html">Ascon-Hash256 (2/12) vs. naive 128b (5/12)</a> ·
-        <a href="slincs-ascon-stop.html">Stopping barrier at N=3</a>
-      </p>
-    </section>
-
-    <section class="chart-card" aria-labelledby="ch-aes-title">
-      <div class="chart-head">
-        <h2 id="ch-aes-title" class="chart-title" style="border:0;margin:0;padding:0;">AES-128 (10 rounds)</h2>
-        <span class="chart-meta">Hardened stop 4/10 · Naive 7/10 · CR 6/10</span>
-      </div>
-      <svg id="svg-aes" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="AES-128 naive MMO vs hardened DualKey-XOR SLINCS-sufficiency vs collision resistance frontier"></svg>
-      <p class="chart-caption">
-        <a href="#compliant-modes">DualKey-XOR (3/10, stop N=4)</a> ·
-        <a href="slincs-aes-attacks.html">Naive MMO (6/10)</a> ·
-        <a href="slincs-aes-stop.html">Stopping barrier at N=7</a>
-      </p>
-    </section>
-
-    <section class="chart-card" aria-labelledby="ch-s1-title">
-      <div class="chart-head">
-        <h2 id="ch-s1-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-1 (80 steps)</h2>
-        <span id="s1-meta" class="chart-meta">Hardened stop 19/80 · Naive 34/80 · CR 80/80</span>
-      </div>
-      <svg id="svg-sha1" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-1 naive vs hardened Dual-Pipe SLINCS-sufficiency vs collision resistance frontier"></svg>
-      <p class="chart-caption">
-        <a href="#compliant-modes">Dual-Pipe (18/80, stop N=19)</a> ·
-        <a href="slincs-sha1-attacks.html">Naive SHA-1 (33/80)</a> ·
-        <a href="slincs-sha1-stop.html">Stopping barrier at N=34</a>
-      </p>
-    </section>
-
-    <section class="chart-card" aria-labelledby="ch-s1dc-title">
-      <div class="chart-head">
-        <h2 id="ch-s1dc-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA1DC (80 steps, sha1-checked)</h2>
-        <span class="chart-meta">Hardened stop 19/80 · Naive 34/80 · 7.47&times; p99</span>
-      </div>
-      <svg id="svg-sha1dc" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA1DC sha1-checked SLINCS-sufficiency vs collision resistance frontier"></svg>
-      <p class="chart-caption">
-        <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_live_verify.rs">12/32-DV UBC slowdown verification</a> ·
-        <a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/sha1dc_audit.py">373-eq GF(2) audit</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-md5-title">
       <div class="chart-head">
         <h2 id="ch-md5-title" class="chart-title" style="border:0;margin:0;padding:0;">MD5 (64 steps)</h2>
-        <span class="chart-meta">Hardened stop 24/64 · Naive 47/64* · CR 64/64</span>
+        <span class="chart-meta">Safe at: W1–W3 23/64 · Naive 47/64 · CR broken</span>
       </div>
-      <svg id="svg-md5" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD5 naive vs hardened Dual-Pipe SLINCS-sufficiency vs collision resistance frontier"></svg>
+      <svg id="svg-md5" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD5 naive vs hardened Dual-Pipe SLINCS-sufficiency vs collision resistance T*M' frontier"></svg>
       <p class="chart-caption">
-        <a href="#compliant-modes">Dual-Pipe (23/64, stop N=24)</a> ·
-        <a href="slincs-md5-attacks.html">Naive MD5 (46/64)</a> ·
-        <a href="slincs-md5-stop.html">Stopping barrier at N=47*</a>
+        <a href="#compliant-modes">Dual-Pipe (22/64 = 2<sup>111</sup> T&times;M&prime;, safe 23/64)</a> ·
+        <a href="slincs-md5-attacks.html">Naive (46/64 = 2<sup>111</sup> T&times;M&prime;, safe 47/64)</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-md4-title">
       <div class="chart-head">
         <h2 id="ch-md4-title" class="chart-title" style="border:0;margin:0;padding:0;">MD4 (48 steps)</h2>
-        <span class="chart-meta" style="color:#0f766e;font-weight:700;">Hardened stop 23/48 · Direct 48/48 · CR 48/48</span>
+        <span class="chart-meta" style="color:#0f766e;font-weight:700;">Safe at: W1–W3 20/48 · Direct broken · CR broken</span>
       </div>
-      <svg id="svg-md4" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD4 direct full break vs hardened Dual-Pipe rescue vs collision resistance frontier"></svg>
+      <svg id="svg-md4" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD4 direct full break vs hardened Dual-Pipe rescue vs collision resistance T*M' frontier"></svg>
       <p class="chart-caption">
-        <a href="#compliant-modes">Dual-Pipe (22/48, stop N=23)</a> ·
+        <a href="#compliant-modes">Dual-Pipe (19/48 = 2<sup>111</sup> T&times;M&prime;, safe 20/48)</a> ·
         <a href="slincs-md4-attacks.html">Direct MD4 (48/48 break, 2<sup>102</sup>)</a>
       </p>
     </section>
   </div>
 
-  <h2 id="ledger">Complete Round-by-Round Cost Ledger</h2>
+  <h2 id="ledger">Complete Round-by-Round Time&times;Memory Cost Ledger</h2>
   <p style="font-size:13.5px;color:var(--muted);margin-top:0;">
-    <code>log<sub>2</sub>(T)</code> counts classical compression-function equivalents; <code>M&prime; = max(1, RAM / 1&nbsp;MiB)</code> follows HashSmash's scalar cost model.
+    All rows use HashSmash's Time&times;Memory metric <code>log<sub>2</sub>(T &times; M&prime;)</code> with <code>M&prime; = max(1, RAM / 1&nbsp;MiB)</code>, where <code>T</code> counts classical compression-function equivalents.
     Single-block Merkle–Damg&aring;rd compression rows treat all 16 input words (64&nbsp;B) as free, matching <code>BLAKE3f</code>; enforcing standard MD length padding reduces word freedom on SHA-256, SHA-1, and MD5 while direct 48-step MD4 remains broken at 2<sup>102</sup>.
   </p>
   <table id="ledger-table">
@@ -300,8 +295,8 @@
   <div class="foot">
     <strong>Provenance &amp; Independent Verification:</strong>
     All source scripts, Lean&nbsp;4 proofs, <code>drat-trim</code> certificates, and dual SHA-256/BLAKE3 manifests are archived on
-    <a href="https://github.com/devonjonte/bench-hashes/tree/data"><code>devonjonte/bench-hashes:data</code></a>
-    (see <a href="https://github.com/devonjonte/bench-hashes/issues/6"><code>bench-hashes#6</code></a> and <a href="https://github.com/devonjonte/bench-hashes/issues/7"><code>bench-hashes#7</code></a> for contest collisions, Waves&nbsp;1–25 frontier experiments, and full resource ledgers;
+    <a href="https://github.com/devonjonte/bench-hashes/tree/f6d4aee25288080323d6c680c7a0ce9afabeab5e"><code>devonjonte/bench-hashes:data</code></a>
+    (see <a href="https://github.com/devonjonte/bench-hashes/issues/6"><code>bench-hashes#6</code></a> and <a href="https://github.com/devonjonte/bench-hashes/issues/7"><code>bench-hashes#7</code></a> for contest collisions, Waves&nbsp;1–54 frontier experiments, and full resource ledgers;
     <a href="https://github.com/servil-software-factory/blincs-paper/issues/123"><code>blincs-paper#123</code></a>, <a href="https://github.com/servil-software-factory/blincs-paper/issues/124"><code>#124</code></a>, and <a href="https://github.com/servil-software-factory/blincs-paper/issues/127"><code>#127</code></a> for structural hurdle and tweak-topology proofs;
     and <a href="https://servil-software-factory.github.io/blincs-paper/">the canonical BLINCS portal</a> for the specification, design rationale, and formal reductions).
   </div>
