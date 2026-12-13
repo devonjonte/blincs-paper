@@ -31,10 +31,9 @@
         { r: 7, y: 128,  t: 128,  ram: "N/A",    status: "naive-stop", name: "Naive 64 B unfolded ChaCha reaches 2^128 T×M' at N=7/20 (7r midpoint-PNB = 2^243.1)", href: "slincs-chacha-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,    t: 0,    ram: "O(1)",    status: "broken", name: "W1–W3 Fold32-ChaCha (256 b hidden): 1 single round O(1) column inversion", href: "slincs-chacha-attacks.html" },
-        { r: 2, y: 34,   t: 34,   ram: "<16 KiB", status: "broken", name: "W1–W3 Fold32-ChaCha: 2 single rounds forward R1-PNB (~2^34 T×M')", href: "slincs-chacha-attacks.html" },
-        { r: 3, y: 28.9, t: 26.9, ram: "4 MiB",   status: "broken", name: "W1–W3 Fold32-ChaCha: 3/20 live blind carry-peeling (4.7 s, 2^26.9 × 4 MiB = 2^28.9 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp" },
-        { r: 4, y: 128,  t: 128,  ram: "N/A",     status: "stopped", name: "Safe from N=4/20 single rounds (Diagonal-Fold Barrier W_min=4)", href: "slincs-chacha-stop.html" }
+        { r: 1, y: 0,    t: 0,    ram: "O(1)",  status: "broken", name: "W1–W3 Fold32-ChaCha (256 b hidden): 1 single round O(1) column inversion", href: "slincs-chacha-attacks.html" },
+        { r: 3, y: 28.9, t: 26.9, ram: "4 MiB", status: "broken", name: "W1–W3 Fold32-ChaCha: 2–3/20 live blind carry-peeling (4.7 s, 2^26.9 × 4 MiB = 2^28.9 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp" },
+        { r: 4, y: 128,  t: 128,  ram: "N/A",   status: "stopped", name: "Safe from N=4/20 single rounds (Diagonal-Fold Barrier W_min=4)", href: "slincs-chacha-stop.html" }
       ],
       cr: [
         { r: 2, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "2-round ChaCha collision (O(1))", href: "slincs-chacha-stop.html" },
@@ -271,7 +270,7 @@
         { r: 4,  y: 24,  t: 24,  ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=4 live exact 128-bit key recovery via t-carry peel (0.072 s)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
         { r: 8,  y: 56,  t: 56,  ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=8 t-carry peel (2^56 O(1)-RAM key recovery)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
         { r: 12, y: 88,  t: 88,  ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=12 t-carry peel (2^88 O(1)-RAM key recovery)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 16, y: 120, t: 120, ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=16 t-carry peel (2^120 O(1)-RAM key recovery; image <= 2^120)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 14, y: 104, t: 104, ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=14 t-carry peel reaches 2^104 O(1)-RAM (matching Muller's <=2^104 ceiling for R=14..18)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
         { r: 18, y: 104, t: 104, ram: "O(1)", status: "naive", name: "Naive FULL 18/18 MD2 broken (Muller 2^104 O(1)-RAM preimage; multi-user 128-bit key 2^78.2)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" }
       ],
       slincs: [
@@ -478,7 +477,7 @@
       svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Direct FULL 48/48 (102)"));
       svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 48/48 CR (2)"));
     } else if (key === "md2") {
-      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(104) + 16, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Naive FULL 18/18 (104)"));
+      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(104) - 10, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Naive FULL 18/18 (104)"));
       svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(63.3) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 18/18 CR (63.3)"));
     }
   }
