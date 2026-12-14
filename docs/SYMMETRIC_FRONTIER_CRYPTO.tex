@@ -1,0 +1,441 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.92in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\IfFileExists{microtype.sty}{\usepackage{microtype}}{}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{placeins}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\emergencystretch=1.8em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\newcommand{\cor}{\mathrm{cor}}
+\newcommand{\wt}{\mathrm{wt}}
+\newcommand{\hw}{\mathrm{hw}}
+\newcommand{\naf}{\mathrm{NAF}}
+\newcommand{\tz}{\mathrm{tz}}
+\newcommand{\maj}{\mathrm{Maj}}
+\newcommand{\chf}{\mathrm{Ch}}
+\newcommand{\HR}{\mathsf{HR}}
+\newcommand{\BLINCS}{\mathsf{BLINCS}}
+\newcommand{\SLINCS}{\mathsf{SLINCS}}
+
+\title{\textbf{Exact Algebraic Structure at the Symmetric Frontier:}\\[3pt]
+\large Midpoint-Centered PNBs, Exact Signed-Hull Counting on SHA-256,\\
+Affine-Hull Impossibility on Keccak, and Bidirectional Width Laws}
+\author{Zooko Wilcox (Shielded Labs) with extensive use of AI}
+\date{14 December 2026}
+
+\begin{document}
+\maketitle
+
+\vspace{-8pt}
+\begin{abstract}\small
+Modern automated symmetric cryptanalysis routinely relies on five heuristics: zero-initialized probabilistic neutral bits (PNBs), sequential Monte Carlo (SMC) tail estimation, key-averaged Parseval linear hulls, independent-round Markov composition, and informal width extrapolation. Replacing all five with exact algebraic invariants, exact rational counting, and machine-checked proofs---$180$ zero-\texttt{sorry}, zero-\texttt{native\_decide} Lean~4.34.1 theorems and $29$ \texttt{drat-trim} UNSAT certificates---yields new frontier attacks and zero-assumption impossibilities across deployed ARX, SHA-2, sponge, and SPN standards:
+
+\begin{enumerate}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\setlength{\topsep}{1pt}
+  \item \textbf{Midpoint-Centered PNBs (\S\ref{sec:midpoint_pnb}):} We prove symbolically for all widths $k \ge 1$ that centering $k$-bit PNB blocks at $2^{k-1}$ reduces carry-borrow error by an exact $2^{k-1}\times$ over zero initialization, winning $19/19$ ARX benchmarks ($1.5\times$--$5.20\times$ bias, up to $27\times$ fewer queries), crossing $2^{128}$ on 6r RFC~8439 \textsc{ChaCha20} ($\approx 2^{127.3}$, $10.1\sigma$ at $N{=}2^{27}$), improving 8r \textsc{Salsa20} by $8.1$\,b over FSE~2008 ($\approx 2^{242.9}$), and lifting live 6r \textsc{Salsa20} blind key recovery from $38\%$ to $100\%$ ($16/16$ keys).
+  \item \textbf{Exact Signed-Hull Counting \& Carrier $K_{31}$ on \textsc{SHA-256} (\S\ref{sec:sha2}):} We solve Open Problem~1 of Porechna et al.\ (\texttt{arXiv:2611.38903}) in exact rationals (externally integrated into live 39-step \textsc{SHA-256} collisions at $86.364074$), prove in Lean~4 that the second-order schedule commutator vanishes uniquely at $b{=}31$ with $3w$ free bits $(W_{13..15})$ via 7-word back-compensation, and construct carrier $K_{31}$: exact Rows~18--38 probability $27{,}707{,}692{,}730{,}248{,}725/2^{128} = 2^{-73.378864}$ ($2^{-73.3660}$ two-carrier, $+0.951$\,b over the 36-carrier $K_P$ union), with \textbf{zero dead $\sigma_0(W_{11})$ sign classes} ($0/128$ vs.\ $72/128$) and $+2.588$\,b ($6.01\times$) higher mean, plus the exact $39 \to 40$-step $\mathrm{GF}(2)$ phase transition and universal $L_{\min}{=}9$ floor.
+  \item \textbf{All-Width $(K,V)$ Affine-Hull Engine on \textsc{Keccak} (\S\ref{sec:keccak}):} The unique $1/800$-branch orbit $(3,1){+}(3,4)$ yields machine-checked, live $100\%$ deterministic ($1$-pair) $7/12$r ($58.3\%$) output-hash distinguishers on RFC~9861 \textsc{TurboSHAKE128} ($287/287$) and FIPS~202 \textsc{SHAKE128} ($236/236$), plus $6/24$r deterministic distinguishers on \textsc{SHA3-256} ($11/256$) and \textsc{SHA3-224} ($9/224$). Composing $(K,V)$ with $\chi_5$ Row-0 cancellation proves \emph{zero-independence concrete-pair impossibility} over all $2^{1600}$ states and arbitrary round constants for all $50/50$ $2$-b $\ker(\theta)$ orbits, $\mathrm{cyc}[0,6]$, $\mathrm{cyc}_8[17]$, $23/25$ $4$-b $1$-col orbits, and $37{,}096/64{,}000$ ($57.96\%$) $2$-col $4$-b orbits, while closing all $54/54$ simple $6/8/10$-b $\rho$-cycles below $107$\,b. Constructively, we exhibit a live concrete 256-b full ordinary collision on 5r \textsc{Keccak[800]} ($415$\,s, score $34.01$ vs.\ $266.00$) and $334{,}714$\,collisions/s on 4r \textsc{SHA3-256}.
+  \item \textbf{Exact Signed Hulls, Ghosts, \& Bidirectional Width Laws (\S\ref{sec:hulls}--\ref{sec:width_blake}):} We unify exact full-$2^{128}$ 3r \textsc{AES} hulls ($+8.65$\,b / $402\times$ alignment; $40{,}547$-trail $0/2^{128}$ cancellation), $718/718$ Z3 \textsc{BLAKE3} coupled-carry ghosts, and all-weights $\infty\times$ sponge RC separations with a bidirectional $32$- vs.\ $64$-b width law across \textsc{BLAKE}, \textsc{SHA-2}, and \textsc{Keccak}, universal \textsc{BLAKE} $G$-annihilation laws ($3.0$r unknown-key \textsc{BLAKE2b}-MAC $100\%$ parity recovery; $2.5$r \textsc{BLAKE3} $899.8\sigma$), five \texttt{drat-trim} certificates proving $W(\mathrm{R1}{+}\mathrm{R2}) \le 128$ UNSAT directly on the real 3.0r 256-b \textsc{BLAKE3} output hash, and wrapper rules (\texttt{W1}--\texttt{W3}) eliminating all collision-resistance inversions across 13 families.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Automated SAT, MILP, and SMT cryptanalysis has transformed reduced-round evaluation of symmetric primitives~\cite{LM01,Wallen03,MP13,BLT20,CS21}. Yet turning single-trail solver bounds into accurate concrete security statements still depends heavily on five heuristic approximations: (i)~setting probabilistic neutral bits (PNBs) to zero in ARX backward decryption~\cite{AFK+08}; (ii)~estimating multi-path collision tails via sequential Monte Carlo (SMC) sampling~\cite{Porechna26}; (iii)~replacing fixed-instance signed linear-hull sums with key-averaged Parseval root-mean-square sums~\cite{Nyberg94,DR07}; (iv)~assuming Markov round independence when composing differential trails or proving impossibilities~\cite{XLJWM22}; and (v)~extrapolating per-round resistance linearly when widening words from $32$ to $64$ bits.
+
+Each approximation hides substantial structure---both \emph{offensive} (missing $2\times$--$400\times$ attacks or deterministic $1$-pair distinguishers) and \emph{defensive} (missing exact algebraic obstructions that hold unconditionally across all concrete states). This paper collects and unifies our exact-algebraic cryptanalysis program across twelve standard symmetric families, pairing live silicon runs and exact rational counters with $180$ zero-\texttt{sorry}, zero-\texttt{native\_decide} Lean~4.34.1 kernel theorems~\cite{dMU21} and $29$ \texttt{drat-trim}~\cite{WHH14} UNSAT proof certificates archived with dual SHA-256 and BLAKE3 manifests~\cite{FrontierArchive,HCFRepo}.
+
+\paragraph{Attack-class precision and verification boundary.}
+Every result below studies \emph{reduced-round} instances; no full-round deployed standard is broken. To avoid conflating security notions, we label every result by its exact attack class: \textbf{full ordinary collision} ($\hw{=}0$, real fixed IV), \textbf{near-collision}, \textbf{free-start collision}, \textbf{key recovery}, \textbf{output-hash distinguisher}, \textbf{keyed-MAC distinguisher}, or \textbf{structural impossibility}. Table~\ref{tab:overview} summarizes the headline results across all five pillars.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of main results across deployed symmetric families, grouped strictly by attack class and verification tier (Lean~4.34.1 kernel proof, \texttt{drat-trim} UNSAT certificate, exact rational count, or held-out silicon run)~\cite{FrontierArchive,HCFRepo}.}
+\label{tab:overview}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.55cm} @{}}
+\toprule
+\bfseries Primitive & \bfseries Attack Class & \bfseries Main Result & \bfseries Assurance Tier \\
+\midrule
+\textsc{ChaCha20} / \textsc{Salsa20} & Key recovery (PNB) & Midpoint-PNB gives exact $2^{k-1}\times$ borrow gain ($19/19$ wins): $6$r \textsc{ChaCha20} ${\approx}2^{127.3}$ ($10.1\sigma$), $7$r \textsc{Salsa20} ${\approx}2^{133.4}$, $8$r \textsc{Salsa20} ${\approx}2^{242.9}$ ($-8.1$\,b vs.\ FSE~2008), live $6$r \textsc{Salsa20} $38\%{\to}100\%$ & 6 symbolic Lean~4 thms + $N{=}2^{27}$ fresh silicon \\
+\textsc{SHA-256} (39--40s) & Full ordinary collision & Exact rational $K_P$ tail ($2^{-74.4378}$, live record $86.364$); unique $b{=}31$ double-commutator carrier $K_{31}$ ($2^{-73.3660}$ 2-carrier, $0/128$ dead classes, $+2.588$\,b mean); $39{\to}40$s $\mathrm{GF}(2)$ phase transition & Exact rational count + Lean~4 + \texttt{drat-trim} + real FIPS verification \\
+\textsc{TurboSHAKE128} / \textsc{SHAKE128} & Output-hash dist.\ \& near-coll. & Unique $1/800$ miracle orbit $(3,1){+}(3,4)$: \textbf{$100\%$ deterministic ($1$-pair) $7/12$r ($58.3\%$)} distinguisher; $6$r $127/256$-det.\ \& $224/256$ near-collision & Symbolic Lean~4 $(K,V)$ proof + live RFC~9861 / FIPS~202 runs \\
+\textsc{SHA3-256} (4--6r) / \textsc{Keccak[800]} & Full coll., dist., \& impossibility & Live $5$r \textsc{Keccak[800]} full 256-b collision ($415$\,s, score $34.01$); $6/24$r \textsc{SHA3-256} $11/256$ det.\ dist.; all-$2^{1600}$ concrete-pair $(K,V)$ impossibilities ($50/50$ $2$-b, $\mathrm{cyc}[0,6]$, $\mathrm{cyc}_8[17]$, $37{,}096/64{,}000$ $2$-col $4$-b) + $54/54$ $\rho$-cycles $W{\le}106$ UNSAT & Symbolic Lean~4 $(K,V)$ bridge + \texttt{drat-trim} + live verifier \\
+\textsc{AES}, \textsc{SPECK}, \textsc{SHA-1}, \textsc{Ascon} & Exact signed hulls \& ghosts & Exact $2^{128}$ $3$r \textsc{AES} ($+8.65$\,b / $402\times$ \& $40{,}547$-trail $0/2^{128}$); $1{,}136$-trail $0$ on $12$s \textsc{SHA-256}; $718/718$ Z3 \textsc{BLAKE3} ghosts; all-$w$ $\infty\times$ sponge RC separations & 64 Lean~4 thms + \texttt{drat-trim} + exact $2^{128}$ / $N{=}2^{35}$ runs \\
+\textsc{BLAKE3}, \textsc{BLAKE2s/2b} & Width law, MAC, \& real-output wall & Controlled $32$- vs.\ $64$-b bidirectional law; $3.0$r unknown-key \textsc{BLAKE2b}-MAC ($8/8$ keys, $100\%$ parity rec.); $2.5$r \textsc{BLAKE3} $899.8\sigma$ \& $2.0$r $238/256$; \textbf{real $3.0$r 256-b \textsc{BLAKE3} output hash $W{\le}128$ UNSAT} ($m[9,11,13,15]$) & Symbolic Lean~4 $G$-laws + 5 \texttt{drat-trim} $W{\le}128/80$ certs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Universal Midpoint-Centered PNB Cryptanalysis of ARX Ciphers}
+\label{sec:midpoint_pnb}
+
+In differential-linear key recovery on ARX stream ciphers (\textsc{Salsa20}, \textsc{ChaCha20})~\cite{AFK+08}, the adversary partitions the $256$-bit key into $m_{\mathrm{sig}}$ \emph{significant key bits} (guessed exhaustively) and $256 - m_{\mathrm{sig}}$ \emph{probabilistic neutral bits} (PNBs), which are fixed to a constant placeholder $g$ during partial backward decryption from the keystream block $Z = X^{(R)} \boxplus X^{(0)}$ to a mid-round distinguisher at round $r$. For nearly two decades, every PNB attack fixed every PNB block to $g = 0$.
+
+\paragraph{Why zero-PNB wastes a factor of $2^{k-1}$ per contiguous $k$-bit block.}
+Consider a contiguous $k$-bit PNB block ($M = 2^k = 2m$) inside a $32$-bit key word subtracted modulo $2^{32}$ during backward reversal $X^{(R)} = Z \boxminus X^{(0)}$. Let the true secret block $s \in [0, M)$ and the keystream word's corresponding $k$-bit slice $z \in [0, M)$ be uniform and independent. When the attacker replaces $s$ by a fixed guess $g \in [0, M)$, a borrow error occurs at bit $k$ (corrupting the significant key bits immediately above the PNB block!) whenever the true borrow $\mathbf{1}[z < s]$ disagrees with the guessed borrow $\mathbf{1}[z < g]$. Counting disagreeing pairs $(s, z) \in [0, M)^2$ defines the exact integer borrow-error count
+\[
+  \mathrm{borrowErr}(M, g) \;=\; \sum_{s=0}^{M-1} \sum_{z=0}^{M-1} \mathbf{1}\!\bigl[\mathbf{1}[z < s] \neq \mathbf{1}[z < g]\bigr] \;=\; \sum_{s=0}^{M-1} |s - g|.
+\]
+
+\begin{theorem}[Universal Midpoint-Centered PNB Optimality~\cite{FrontierArchive}]
+\label{thm:midpoint_pnb}
+For every integer $m \ge 1$ (block modulus $M = 2m$, including every binary block width $M = 2^k$ with $m = 2^{k-1}$) and every guess $g \in \{0, \dots, 2m-1\}$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item $2\,\mathrm{borrowErr}(2m, g) = g(g+1) + (2m-g)(2m-g-1)$, hence $\mathrm{borrowErr}(2m, g) \ge m^2$ with equality if and only if $g \in \{m, m-1\}$ (binary midpoints $\mathtt{0x8000}\ldots$ and $\mathtt{0x7fff}\ldots$).
+  \item At the unique midpoints $g \in \{m, m-1\}$, the borrow-error probability is exactly $P_{\mathrm{err}} = m^2 / (4m^2) = \mathbf{1/4}$ (exact signed borrow correlation $1 - 2P_{\mathrm{err}} = \mathbf{+1/2}$, independent of block width $k$!).
+  \item At standard zero-PNB ($g = 0$), $\mathrm{borrowErr}(2m, 0) = m(2m-1)$, giving signed borrow correlation $1 - 2P_{\mathrm{err}} = \mathbf{1/(2m) = 2^{-k}}$. Thus midpoint-centered PNB amplifies signed borrow agreement over zero-PNB by the exact ratio
+  \[
+    \frac{\mathrm{corr}_{\mathrm{mid}}}{\mathrm{corr}_{\mathrm{zero}}} \;=\; m \;=\; 2^{k-1} \qquad (\text{exact query reduction } 4^{k-1}\times \text{ per } k\text{-bit block!}).
+  \]
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:midpoint_pnb} is verified symbolically for all $m : \mathbb{N}$ in six zero-\texttt{sorry} Lean~4.34.1 theorems (\texttt{two\_\allowbreak mul\_\allowbreak borrowErr\_\allowbreak eq}, \texttt{borrowErr\_\allowbreak midpoint\_\allowbreak eq}, \texttt{borrowErr\_\allowbreak midpoint\_\allowbreak optimal}, \texttt{midpoint\_\allowbreak vs\_\allowbreak zero\_\allowbreak pnb\_\allowbreak exact\_\allowbreak gain}, axioms \texttt{[propext, Quot.sound]} only)~\cite{FrontierArchive}. Replacing zero-PNB with midpoint-PNB requires flipping one constant bit per contiguous PNB run (zero extra runtime cost) and compounds multiplicatively across disjoint PNB blocks.
+
+\begin{table}[htbp]
+\centering
+\caption{Head-to-head zero-PNB vs.\ midpoint-centered PNB key-recovery benchmarks on RFC~8439 \textsc{ChaCha20} and \textsc{Salsa20} ($19/19$ tested configurations won by midpoint-PNB; wrong-key controls $\le 0.7\sigma$)~\cite{FrontierArchive}.}
+\label{tab:midpoint_pnb}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.5cm} c c c c c >{\raggedright\arraybackslash}X @{}}
+\toprule
+\bfseries Target (Rounds) & \bfseries $m_{\mathrm{sig}}$ & \bfseries $N$ & \bfseries Zero-PNB & \bfseries Midpoint-PNB & \bfseries Gain & \bfseries Complexity / Payoff \\
+\midrule
+\textsc{ChaCha20} (6/20) & 104 & $2^{27}$ & noise & $+0.000872$ ($10.1\sigma$; ctrl $0.7\sigma$) & sub-$2^{128}$ & \textbf{$\approx 2^{127.3}$} ($128.7$\,b below $2^{256}$) \\
+\textsc{ChaCha20} (7/20) & 217 & $2^{25}$ & $6.8\sigma$ & $11.0\sigma$ & $1.62\times$ & \textbf{$\approx 2^{243.1}$} ($-4.9$\,b vs.\ FSE~2008) \\
+\textsc{Salsa20} (7/20) & 115 & $2^{23}$ & $1.4\sigma$ & $-0.002494$ ($7.2\sigma$) & \textbf{$5.20\times$ ($27\times$ q.)} & $\approx 2^{135.3}$ ($m_{\mathrm{sig}}{=}110$, $N{=}2^{27}$: $9.7\sigma \Rightarrow \mathbf{\approx 2^{133.4}}$) \\
+\textsc{Salsa20} (8/20) & 220 & $2^{25}$ & $0.8\sigma$ & $-0.000996$ ($5.8\sigma$) & $> 3.16\times$ & \textbf{$\approx 2^{242.9}$} ($-8.1$\,b vs.\ FSE~2008's $2^{251}$) \\
+\textsc{Salsa20} (6/20) & live & $16$ keys & $6/16$ ($38\%$) & \textbf{$16/16$ ($100\%$)} & $+62\%$ exact & Live blind $k[4][19{:}16]$ recovery ($0.30$\,s/key) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\section{Exact Rational Signed-Hull Counting, Carrier $K_{31}$, and the $39 \to 40$-Step Phase Transition on \textsc{SHA-256}}
+\label{sec:sha2}
+
+Full ordinary collisions ($\hw{=}0$, real fixed FIPS~180-4 IV) on $39$- and $40$-step \textsc{SHA-256} sit at the current open frontier of \textsc{SHA-2} cryptanalysis~\cite{Porechna26}. In Porechna et al.'s recent 39-step collision attack (\texttt{arXiv:2611.38903}), a $10$-step nonlinear core ($\text{Steps } 8\text{--}17$) feeds a sparse 21-step multi-path tail ($\text{Steps } 18\text{--}38$) anchored on carrier $K_P$ ($\Delta W_{16}{=}\pm 2^{30}$). Computing the exact probability of that tail over all carry paths---Open Problem~1 of~\cite{Porechna26}---was left to sequential Monte Carlo estimation.
+
+\subsection{Exact Rational Solution to Open Problem~1 ($K_P$, $b{=}30$)}
+Projecting the Step~$18\text{--}23$ modular-addition conditions onto their active bit supports and counting surviving carry transitions by sorted semicircle enumeration replaces Monte Carlo sampling with exact integer arithmetic~\cite{FrontierArchive}:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{Exact Rows~18--23 probability:} $23{,}089{,}744{,}206{,}719 / 2^{106} = 2^{-61.607683}$, cleanly resolving all carry couplings across $\text{Steps } 18\text{--}23$.
+  \item \textbf{Exact $\sigma_0(W_{11})$ sign-class partition ($128$ classes):} Grouping all $128$ sign configurations of $\sigma_0(W_{11})$ reveals an exact $8 / 16 / 16 / 16 / 72$ distribution in which \textbf{$72/128$ ($56.25\%$) of classes are identically dead ($0$ solutions)}!
+  \item \textbf{Exact Row~28 and full good-class tail:} Row~28 holds with exact probability $9/128$; combining all factors gives the exact single-carrier good-class tail probability
+  \[
+    P_{\mathrm{tail}}(K_P, \text{good}) \;=\; \frac{207{,}807{,}697{,}860{,}471}{2^{122}} \;=\; 2^{-74.437758} \qquad (+5.977279\text{\,bits multi-path gain}).
+  \]
+\end{itemize}
+This exact rational counter was independently verified and integrated into Porechna's live HashSmash \textsc{SHA256-r39} submission (\texttt{devonjonte/bench-hashes\#4}), lowering the live 39-step full ordinary collision record by $0.120754$\,bits to \textbf{$86.364074$}~\cite{FrontierArchive}.
+
+\subsection{Commutator Uniqueness at $b{=}31$, $3w$-Bit Free Back-Compensation, and Carrier $K_{31}$}
+Inspecting why $K_P$ ($b{=}30$) loses probability at bit~$31$ of $A_{18}$, $E_{22}$, $W_{26}$, and $E_{28}$ uncovers a deeper algebraic symmetry of the \textsc{SHA-2} message schedule:
+
+\begin{theorem}[Schedule Commutator Uniqueness \& Universal $3w$-Bit Free Back-Compensation~\cite{HCFRepo}]
+\label{thm:sha2_commutator}
+Let $\sigma_0(x) = \mathrm{rotr}_7(x) \oplus \mathrm{rotr}_{18}(x) \oplus (x \gg 3)$ and $\sigma_1(x) = \mathrm{rotr}_{17}(x) \oplus \mathrm{rotr}_{19}(x) \oplus (x \gg 10)$ be the FIPS~180-4 \textsc{SHA-256} schedule functions. Then:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item $\sigma_1(\sigma_0(2^b)) = \sigma_0(\sigma_1(2^b))$ if and only if $b \in \{28, 29, 30, 31\}$, and the second-order commutator $\sigma_1(\sigma_1(\sigma_0(2^b))) \oplus \sigma_0(\sigma_1(\sigma_1(2^b)))$ vanishes \textbf{uniquely at $b = 31$} ($\hw{=}0$).
+  \item For \textbf{every} word width $w \ge 1$ and arbitrary $w$-bit functions $\sigma_0, \sigma_1$, changing the three words $(W_{13}, W_{14}, W_{15})$ arbitrarily ($3w$ completely free bits: $96$\,bits in \textsc{SHA-256}, $192$\,bits in \textsc{SHA-512}) and back-compensating the seven earlier words $W_0, \dots, W_6$ leaves $W_{16}, \dots, W_{27}$ and all $39$ modular message differences $\Delta W_0, \dots, \Delta W_{38}$ \textbf{identically invariant}.
+  \item At Row~28, shifting $\Delta A_{26} = \Delta E_{26}$ from $b{=}30$ to $b{=}31$ eliminates the bit-31 modular carry on $\Sigma_1(E_{28})$, increasing the exact Row~28 transition probability from $9/128$ to \textbf{$1/8$} ($+0.830075$\,bits).
+\end{enumerate}
+\end{theorem}
+
+All three statements are Lean~4.34.1 kernel-checked in \texttt{proofs/Sha2ScheduleAndRecords.lean}~\cite{HCFRepo}. Shifting $K_P$ ($b{=}30$) left by one bit with bit-$0$ carry flip ($\Delta E_{17} = \mathtt{0x00fac801}$, $\Delta W_{16} = \mathtt{0x80000000}$) yields our new 39-step carrier \textbf{$K_{31}$}, whose exact zero-Monte-Carlo analysis is compared against $K_P$ in Table~\ref{tab:k31}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact zero-Monte-Carlo comparison of $K_P$ ($b{=}30$, live $86.364$ record) vs.\ our new $b{=}31$ carrier $K_{31}$ on $\text{Rows } 18\text{--}38$ of $39$-step \textsc{SHA-256}~\cite{FrontierArchive,HCFRepo}.}
+\label{tab:k31}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.35cm} @{}}
+\toprule
+\bfseries Tail Component & \bfseries $K_P$ ($b{=}30$) & \bfseries $K_{31}$ ($b{=}31$, \texttt{flip-b0}) & \bfseries $K_{31}$ Advantage \\
+\midrule
+$\text{Rows } 18\text{--}20$ & Exact coupled with 21--23 & $369{,}435{,}903{,}069{,}983 / 2^{96}$ & Zero bit-31 carry \\
+$\text{Rows } 21\text{--}25$ & $1/32{,}768$ ($2^{-15}$) & \textbf{$1/16{,}384$} ($2^{-14}$) & \textbf{$+1.000000$\,bit} \\
+$\text{Row } 28$ (Lean~4 proved) & $9/128$ ($2^{-3.830075}$) & \textbf{$1/8$} ($2^{-3.000000}$) & \textbf{$+0.830075$\,bit} \\
+Dead $\sigma_0(W_{11})$ sign classes & $72 / 128$ dead ($56.25\%$) & \textbf{$0 / 128$ dead ($0\%$!)} & $72/128$ beat $K_P$'s best \\
+Exact single-carrier best & $207{,}807{,}697{,}860{,}471 / 2^{122} = 2^{-74.4378}$ & \textbf{$27{,}707{,}692{,}730{,}248{,}725 / 2^{128} = 2^{-73.3789}$} & \textbf{$+1.0589$\,bits} \\
+Multi-carrier union best & $36$-carrier union: $2^{-74.3174}$ & \textbf{$2$-carrier ($Y_0{\times}Z_0 + Y_0{\times}Z_3$): $2^{-73.3660}$} & \textbf{$+0.9513$\,bits} \\
+Unfiltered $128$-class mean & $2^{-76.7939}$ & \textbf{$2^{-74.2058}$} (2-carrier) & \textbf{$+2.5881$\,bits ($6.01\times$)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We validated $K_{31}$ directly on unmodified FIPS~180-4 39-step \textsc{SHA-256} ($0/100{,}000$ Step~18--19 mismatches; $158/524{,}288$ full 38-step collisions vs.\ $150.0$ exact expectation) and formalized a concrete $21$-round ($\text{Steps } 18\text{--}38$) full-schedule collision witness in Lean~4.34.1 (\texttt{sha256\_\allowbreak r39\_\allowbreak k31\_\allowbreak concrete\_\allowbreak steps18\_\allowbreak 38\_\allowbreak full\_\allowbreak schedule\_\allowbreak collision\_\allowbreak witness}). Using our exact signed-bit $\{0,+,-\}$ SAT solver, we also certified the exact global online-tail activity optima at $b{=}31$ via \texttt{drat-trim}: $\text{Steps } 16\text{--}38$ has $\mathrm{act} \le 16$ UNSAT ($== 17$ SAT), and $\text{Steps } 15\text{--}38$ has $\mathrm{act} \le 22$ UNSAT ($== 23$ SAT), lifting $b{=}31$ to a concrete $29$-round ($\text{Steps } 10\text{--}38$) full-schedule witness in $3.10$\,s (while $b{=}29$ is UNSAT in $0.81$\,s). Synthesizing a concrete $\text{Steps } 8\text{--}17$ nonlinear core matching $K_{31}$ remains the sole step to push live \textsc{SHA256-r39} below $85.4$\,bits.
+
+\subsection{The Exact $39 \to 40$-Step $\mathrm{GF}(2)$ Phase Transition and Universal $L_{\min}{=}9$ Floor}
+Why does $40$-step \textsc{SHA-256} resist straightforward extension of 39-step local collisions? Two exact structural barriers explain the transition~\cite{HCFRepo}:
+
+\begin{theorem}[$39 \to 40$-Step $\mathrm{GF}(2)$ Phase Transition \& Universal $L_{\min}{=}9$ Bound~\cite{HCFRepo}]
+\label{thm:sha2_r40}
+Over $\mathrm{GF}(2)$ (and concretely over $\mathbb{Z}/2^{32}\mathbb{Z}$ for NAF optima):
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item At $R \in \{38, 39\}$, the $\mathrm{GF}(2)$ schedule admits a $2$-dimensional sparse eigen-schedule ($\hw{=}25$, $9$ active words across $\text{Steps } 0\text{--}38$, verified by a concrete modular witness in Lean~4). At $R = 40$, the identical $L{=}9$ quiet-zone constraint universally forces $W_0 = \mathtt{0x80000000}$ ($\dim = 0$ at $s{=}28$), and exhaustive $2^{32}{-}1$ $\mathrm{GF}(2)$ sweeps prove minimum total weight $\ge 302$ across all nonzero single-word seeds.
+  \item Across \textbf{all} word widths $w$ (both \textsc{SHA-256} and \textsc{SHA-512}), any non-trivial local collision spanning $\Delta W_s \neq 0$ with quiet interior requires span $L \ge 9$ ($q{=}14$ forced $\sigma_1$ re-ignition proved in Lean~4). Four \texttt{drat-trim} certificates fix exact concrete-pair NAF schedule optima: $\naf{=}3$ for $39$-step \textsc{SHA-256} ($\Delta W_{16..38}$ with $20/23$ zero words) and $\naf{=}6$ for $40$-step \textsc{SHA-256} (theoretical maximum $15$-step quiet zone $\Delta W_{17..31}{=}0$ via the period-3 anti-periodic $\sigma_1$ eigen-loop $+4 \to -2^{15} \to -2^{28}-2^5 \to -4$).
+\end{enumerate}
+\end{theorem}
+
+\section{Universal $(K,V)$ Affine-Hull Engine on \textsc{Keccak}: Deterministic $7/12$-Round Distinguishers, All-$2^{1600}$ Impossibilities, and a Live $5$-Round Collision}
+\label{sec:keccak}
+
+Differential cryptanalysis of \textsc{Keccak}-$f[b]$~\cite{BDPVA11,DDS12,QSLG17,Guo22} typically tracks single trails or relies on Markov independence across $\chi$ layers. We instead introduce an \textbf{all-width symbolic $(K,V)$ affine-hull invariant} verified once and for all in Lean~4.34.1 (\texttt{proofs/Keccak.lean})~\cite{HCFRepo}: for any lane width $w \ge 1$ and any concrete state pair $(A, B)$, write $(A, B) \models (K, V)$ when $((A \oplus B) \oplus K) \land \neg V = 0$ (bits outside mask $V$ have \emph{deterministic} difference $K$; bits inside $V$ may vary arbitrarily).
+
+\begin{theorem}[All-Width $(K,V)$ Soundness \& Concrete-Pair $3$-Round \textsc{SHA3-256} Impossibility Bridge~\cite{HCFRepo}]
+\label{thm:keccak_kv}
+For every lane width $w \ge 1$, every round constant $\mathrm{rc}$, and every pair $(A, B) \models (K, V)$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item The linear layer $L = \pi \circ \rho \circ \theta$ maps $(K, V)$ deterministically to $(L(K), V')$, where $V'$ tracks every output bit depending on any variable bit in $V$.
+  \item The nonlinear layer $\chi_5$ maps each 5-bit row $(k, v)$ soundly to $(k_{\mathrm{out}}, v_{\mathrm{out}})$ over all $2^{10}$ concrete row pairs, and $\iota_{\mathrm{rc}}$ leaves $(K, V)$ \textbf{completely invariant for every round constant $\mathrm{rc}$}.
+  \item \textbf{Concrete-pair $3$-round \textsc{SHA3-256} impossibility:} If propagating $(K_3, 0)$ through $2.5$ rounds yields a $(K_5, V_5)$ whose Row-$0$ output lanes $(0,0)\dots(3,0)$ cannot match any of the $10/32$ $\chi_5$-cancellable Row-$0$ patterns (necessary for $\Delta \mathrm{digest} = 0$ in \textsc{SHA3-256}), then \textbf{no concrete pair $(A_3, B_3)$ among all $2^{1600}$ states} with $A_3 \oplus B_3 = K_3$ can produce a $3$-round \textsc{SHA3-256} collision, for \textbf{any} three round constants $(\mathrm{rc}_3, \mathrm{rc}_4, \mathrm{rc}_5)$ and with \textbf{zero differential-independence assumptions}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Offense: Unique $1/800$ Miracle Orbit $(3,1){+}(3,4)$ and $1$-Pair Deterministic $7/12$-Round Distinguishers}
+Applying the $(K,V)$ engine offensively across all $50 \times 16 = 800$ $\chi_3$ branches of $2$-bit $\ker(\theta)$ differences in \textsc{Keccak}-$f[1600]$ reveals a \textbf{globally unique ($1/800$) miracle orbit}: $(3,1){+}(3,4)$ (\texttt{count800BranchesLe12 = 1}, Lean~4 verified). At Round~4, five active bits cancel inside parity bit $D_4[0].56$, collapsing the post-$\chi_4$ weight to $\hw(\Delta B_4) = 12$ and keeping $\hw(V_5) = 24$---leaving \textbf{one full bit of the $7$-round output digest identically zero for every pair in the affine connector}! Similarly, a $5$-bit $\chi_3$ collapse ($\mathrm{DDT}[20][16]$) on the unique capacity-free $6$-bit $\rho$-cycle $\mathrm{cyc}[0] = ((0,1,3),(1,3,2))$ (proved unique among all $600$ templates with zero axioms in Lean~4) yields deterministic $6$-round breaks on real single-block \textsc{SHA3-256} and \textsc{SHA3-224} (Table~\ref{tab:keccak}).
+
+\begin{table}[htbp]
+\centering
+\caption{Live silicon \& Lean~4 verified \textsc{Keccak} breaks (all real official padding \& constants) and concrete-pair impossibilities~\cite{FrontierArchive,HCFRepo}.}
+\label{tab:keccak}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.65cm} >{\raggedright\arraybackslash}p{2.15cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.3cm} @{}}
+\toprule
+\bfseries Standard (Rounds) & \bfseries Attack Class & \bfseries Verified Result & \bfseries Mechanism / Proof \\
+\midrule
+\textsc{TurboSHAKE128} (7/12, $58.3\%$) & Output-hash distinguisher & \textbf{$100.000\%$ deterministic ($1$-pair!):} $\Delta\mathrm{out}[3].b_{53} \equiv 0$ ($287/287$ RFC~9861 335-B pairs); $-1/2$ bias ($\sim 4$ pairs) on $3$ $V_5$-locked bits & Unique $(3,1){+}(3,4)$ orbit; Lean~4 symbolic proof \\
+\textsc{SHAKE128} (7/12 \& 6/12) & Output-hash dist.\ \& near-coll. & \textbf{$100\%$ det.\ $7$r} ($236/236$ FIPS~202 167-B pairs); $6$r $127/256$ uncond.\ det.\ + \textbf{$224/256$} near-collision ($2^{-120.36}$); $5$r full $160/160$ + $254/256$ & Lean~4 $(K,V)$ + concrete witness \\
+\textsc{SHA3-256} / \textsc{224} (6/24, $25\%$) & Output-hash distinguisher & \textbf{$100\%$ det.\ $6$r:} $11/256$ det.\ bits on 135-B \textsc{SHA3-256} ($500/500$); $9/224$ det.\ bits on 143-B \textsc{SHA3-224} ($65{,}029/65{,}029$) & $\mathrm{cyc}[0]$ $\mathrm{DDT}[20][16]$ $5$-b collapse; Lean~4 proof \\
+\textsc{SHA3-256} (4/24) & Full ordinary collision & \textbf{$334{,}714$\,collisions/s} ($1{,}309{,}167/2^{28}$ in $3.91$\,s, $p{=}2^{-7.68}$, $O(1)$ RAM; $>20\times$ faster than HashSmash $2^{12}$); $5$r $244/256$ near-coll. & $112$-dim bilinear-radical 2r connector (rank $4$) \\
+\textsc{Keccak[800]} (5/22) & Full ordinary collision & \textbf{Live concrete 256-bit full ordinary collision} in $415$\,s (64 cores): counted score \textbf{$34.01$} vs.\ baseline $266.00$ & Zero-$w_4$ partial-mask lin.\ + 39-lvl disjoint coset DFS \\
+\textsc{SHA3-256} (6/24) & Structural impossibility & \textbf{Concrete-pair impossible over all $2^{1600}$ states \& any RCs:} $50/50$ $2$-b $\ker(\theta)$ ($3{,}200$ states), $\mathrm{cyc}[0,6]$, $\mathrm{cyc}_8[17]$, $23/25$ $4$-b $1$-col, \textbf{$37{,}096/64{,}000$ ($57.96\%$)} $2$-col $4$-b; all $54/54$ simple $6/8/10$-b $\rho$-cycles $W_3{+}W_4{+}W_5 \le 106$ UNSAT & Lean~4 $(K,V)$ bridge + \texttt{drat-trim} ($1.28\mathrm{M}$ $\hw{\le}2$ $W{=}\infty$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Defense and Constructive Collisions: Closing Sparse $\rho$-Cycles and Breaking 5-Round \textsc{Keccak[800]}}
+Flipping Theorem~\ref{thm:keccak_kv} into defense closes huge swathes of the 6-round \textsc{SHA3-256} search space \emph{without} assuming round independence: all $50/50$ $2$-bit $\ker(\theta)$ orbits ($3{,}200$ states), $6$-bit $\mathrm{cyc}[0]$ and $\mathrm{cyc}[6]$, $8$-bit $4$-column $\mathrm{cyc}_8[17]$ ($z{=}48$), $23/25$ single-column $4$-bit orbits, and $37{,}096 / 64{,}000$ ($57.96\%$, $2{,}374{,}144$ states) of all $2$-column $4$-bit $\ker(\theta)$ orbits are concrete-pair impossible across all $2^{1600}$ states and arbitrary round constants (and all $32/32$ tested survivors are $W{=}\infty$ UNSAT). Independently, SAT + \texttt{drat-trim} closes all $54/54$ ($0$ timeouts) simple $6/8/10$-bit $\rho$-cycles below the live $107$-bit record ($W_3{+}W_4{+}W_5 \le 106$ UNSAT) and all $1{,}280{,}800$ $\hw(\Delta B_4) \le 2$ targets at $W{=}\infty$ ($42.20$\,s), while our Lean~4 \texttt{Chi5DerivativeLinearization.lean} module proves the exact $640$-dimensional $A_1$-constant-space obstruction and $0/1{,}858$ triple-in-kernel $\rho$-cycle anti-chaining law across widths $w \in \{8,16,32,64\}$ plus $200$ random $\rho$ tables~\cite{HCFRepo}.
+
+Constructively, on $4$-round \textsc{SHA3-256}, discovering that all $12$ degree-$\le 2$ $\chi_1$ control polynomials on $\mathrm{cyc}[0]$ have total bilinear rank only $4$ yields a $112$-dimensional ($2^{112}$) exact $2$-round affine connector generating \textbf{$334{,}714$ full 256-bit collisions/s} ($p = 2^{-7.68}$). On $5$-round \textsc{Keccak[800]}, zero-$w_4$ partial-mask linearization combined with a $39$-level disjoint coset DFS yields a live, official-verifier-checked \textbf{concrete 256-bit full ordinary collision} in $415$\,s on 64 cores (score \textbf{$34.01$} vs.\ baseline $266.00$)~\cite{FrontierArchive}.
+
+\FloatBarrier
+\section{Exact Signed Linear Hulls, Quasidifferential Automata, and Coupled-Carry Ghosts}
+\label{sec:hulls}
+
+Standard linear and differential trail solvers estimate hull bias via key-averaged Parseval root-mean-square sums $\sqrt{\sum_\tau c_\tau^2}$ and estimate ARX differential probability by multiplying per-addition $\mathrm{xdp}^+$ factors~\cite{Nyberg94,LM01,Wallen03}. Our companion foundational study~\cite{WhenTrailsAlign} (64 zero-\texttt{sorry} Lean~4.34.1 theorems across four standalone files) replaces both approximations with an \textbf{all-$n$ exact $2 \times 2$ bit-serial quasidifferential automaton} for modular addition and exact fixed-instance signed hull evaluation across nine primitive families:
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Exact full-$2^{128}$ $3$-round \textsc{AES} signed hulls:} Factoring 3-round \textsc{AES} along its diagonal-to-column product structure evaluates the exact signed correlation over \emph{all} $2^{128}$ plaintexts without sampling. A single weak-key mask aligns $50{,}394$ trails constructively to $+8.65$\,bits ($402\times$ over single-trail Parseval prediction), whereas a paired key/mask cancels $40{,}547$ nonzero trails to an exact \textbf{$0 / 2^{128}$} zero correlation; the same factorization yields exact Sum-of-PRPs involution laws and MDS branch-$5$ impossible-output theorems.
+  \item \textbf{Exact cancellation on \textsc{SHA-256} and ghost keys on \textsc{SPECK-32/64}:} On $12$-step \textsc{SHA-256}, $1{,}136$ trails cancel to exact zero correlation ($0/2^{n}$); on \textsc{SPECK-32/64}, exact key-conditioned quasidifferential evaluation exposes exact zero-correlation ghost keys ranging from $7/256$ at reduced rounds to $119/192$ at $10$ rounds.
+  \item \textbf{Coupled-carry ghosts on \textsc{BLAKE3} and all-weights sponge round-constant separations:} Across two consecutive ARX additions sharing a carry-coupled input, the exact all-$n$ bit-serial automaton proves universal LSB-involution and complement carry-involution laws (\texttt{arx\_coupled\_carry\_exact\_all\_n}), confirming \textbf{$718/718$ Z3-proved coupled-carry ghost trails} on \textsc{BLAKE3} whose independent-$\mathrm{xdp}^+$ weight is finite yet whose true concrete probability is strictly $0$ (alongside exact geometric hulls of factor $4/3$, $16/9$, and $8/3$ verified in Lean~4). Conversely, on \textsc{SHA3-256}, \textsc{TurboSHAKE128}, \textsc{MiniSHAKE128}, and \textsc{Ascon}, \texttt{drat-trim} proves all-weights $\infty\times$ separations induced solely by real round constants.
+\end{itemize}
+
+\section{Bidirectional $32$- vs.\ $64$-Bit Width Laws, Universal \textsc{BLAKE} $G$-Resonance, and Design Principles}
+\label{sec:width_blake}
+
+\subsection{The Bidirectional $32$-Bit vs.\ $64$-Bit Width Law}
+A recurring design question---central to hash-based signatures comparing \textsc{BLAKE3}, \textsc{BLAKE2s}, and \textsc{SHA-256} against \textsc{BLAKE2b} and \textsc{SHA-512}---is whether widening words from $32$ to $64$ bits uniformly strengthens or weakens per-round resistance. Controlled experiments across all three major families establish a \textbf{bidirectional width law} (Table~\ref{tab:width_law})~\cite{FrontierArchive,HCFRepo}:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item \textbf{The sparse-diffusion tax (favors $32$-bit per round):} Under a fixed-weight input difference ($\hw{=}1$ or $2$), a $64$-bit word has twice as many quiet bit lanes as a $32$-bit word, so a single round diffuses over a smaller \emph{fraction} of the state. On \textsc{BLAKE}, this lets a $64$-bit \textsc{BLAKE2b} trail survive $0.5$--$1.0$ more rounds than $32$-bit \textsc{BLAKE2s}/\textsc{BLAKE3} (e.g., live $3.0$r folded \textsc{BLAKE2b} at $+19.63\sigma$ and $3.0$r unknown-key \textsc{BLAKE2b}-MAC at $8/8$ keys, while $3.0$r folded \textsc{BLAKE2s} is sealed at $\le 1.96\sigma$); on \textsc{Keccak}, $32$-bit \textsc{Keccak[800]} falls to a live concrete $5$-round collision ($34.01$) while $64$-bit \textsc{SHA3-256} holds at $42.9$ (HashSmash) with wider capacity.
+  \item \textbf{Carry-chained modular cascades (favors $64$-bit per round, \emph{specific to recursive \textsc{SHA-2} schedules}):} In \textsc{SHA-512}, the recursive message schedule $\sigma_0/\sigma_1$ chains modular carries across $64$-bit words with rotation distances that collapse random-pair $\sigma_0$ SAT rates by \textbf{$12.3\times$/step} ($5.38\%$ in \textsc{SHA-256} $\to 0.44\%$ in \textsc{SHA-512}, $p_{64} \approx p_{32}^2$), eliminate all $\sigma_1$ $\naf{=}1{\to}1$ transitions ($18/64$ in \textsc{SHA-256} vs.\ \textbf{$0/128$ in \textsc{SHA-512}} [\texttt{drat-trim}]), and raise \textsc{BLAKE2b}'s $0.5$-round diagonal feed-forward floor from $W_{\mathrm{ff}}{=}5$ (\textsc{BLAKE3}) to \textbf{$W_{\mathrm{ff}}{=}7$}. Crucially, because \textsc{BLAKE} has \emph{no} recursive message schedule, \textsc{SHA-512}'s $12.3\times$/step modular-cascade hardening does \emph{not} transfer to \textsc{BLAKE2b}: for \textsc{BLAKE}-family security margins, the compounding $64$-bit sparse-diffusion tax balanced against total round count ($7$ vs.\ $10$ vs.\ $12$ rounds) is the decisive structural factor.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Controlled $32$-bit vs.\ $64$-bit width comparisons across \textsc{BLAKE}, \textsc{SHA-2}, and \textsc{Keccak}~\cite{FrontierArchive,HCFRepo}.}
+\label{tab:width_law}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\bfseries Family & \bfseries $32$-Bit Sibling & \bfseries $64$-Bit Sibling & \bfseries Controlling Mechanism \\
+\midrule
+\textsc{BLAKE} (unkeyed \& MAC) & \textsc{BLAKE3} ($7$r) / \textsc{BLAKE2s} ($10$r): $2.5$r dist., $3.0$r folded sealed ($\le 1.96\sigma$) & \textsc{BLAKE2b} ($12$r): live $3.0$r folded ($+19.63\sigma$, $\sim 102$ pairs cond.) \& $3.0$r unknown-key MAC ($8/8$ keys, $100\%$ parity rec.) & \textbf{Sparse-diffusion tax} (no recursive schedule; $64$-b loses $0.5$r per round, offset only by $+5$ full rounds) \\
+\textsc{BLAKE} ($0.5$r Diag) & \textsc{BLAKE3}: $\min W_{\mathrm{ff}} = 5$ & \textsc{BLAKE2b}: $\min W_{\mathrm{ff}} = 7$ ($W_{\mathrm{ff}}{\le}6$ UNSAT, $52.1$\,s) & Local rotation-pair modular-carry reversal ($+2$\,bits) \\
+\textsc{SHA-2} (schedule) & \textsc{SHA-256} ($64$s): $\sigma_0$ SAT $5.38\%$; $\sigma_1$ $18/64$ $\naf{=}1{\to}1$; live $33$s ($171.2\sigma$) & \textsc{SHA-512} ($80$s): $\sigma_0$ SAT $0.44\%$ ($12.3\times$/step harder); $\sigma_1$ \textbf{$0/128$} [\texttt{drat-trim}]; live $29$s ($394\sigma$) & \textbf{Carry-chained recursive schedule} ($p_{64} \approx p_{32}^2$; $64$-b strictly harder per step!) \\
+\textsc{Keccak} (sponge) & \textsc{Keccak[800]} ($22$r): live concrete $5$r full 256-b collision ($34.01$) & \textsc{SHA3-256} ($24$r): $5$r HashSmash $42.9$ ($+8.9$\,b); $6$r live $107$\,b & Smaller $w{=}32$ slice makes partial-mask linearization \& DFS $2^{8.9}\times$ cheaper \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Universal All-Width \textsc{BLAKE} $G$-Annihilation Laws and the Real-Output \textsc{BLAKE3-r3} $W \le 128$ Barrier}
+Two symbolic Lean~4.34.1 quarter-round laws (\texttt{proofs/Blake3.lean}) govern both the sharpest reduced-round \textsc{BLAKE} breaks and the sharp barrier at $3.0$ rounds:
+
+\begin{theorem}[Universal All-Width \textsc{BLAKE} $G$-Annihilation Laws \& \textsc{BLAKE3-r3} Real-Output Barrier~\cite{HCFRepo}]
+\label{thm:blake_g}
+For \textbf{every} word width $w \ge 2$ and \textbf{every} rotation quadruple $(r_1, r_2, r_3, r_4)$ of the \textsc{BLAKE} quarter-round $G(a,b,c,d; m_x, m_y)$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+  \item \textbf{Bitwise-NOT Annihilation:} $G(a, -1, 0, 0; -a, 0)$ maps $(a, -1, 0, 0)$ to $(0, 0, 0, 0)$ with $\Delta a = \Delta c = 0$, immediately generating $O(1)$ full-state $1.5$-round collisions on \textsc{BLAKE2s} ($512/512$\,bits) and \textsc{BLAKE2b} ($1{,}024/1{,}024$\,bits), exact-floor $2.0$-round near-collisions ($228/256$ \textsc{BLAKE2s}, $484/512$ \textsc{BLAKE2b}), and live $3.0$-round unknown-key $512$-bit \textsc{BLAKE2b}-MAC breaks ($8/8$ keys, $+38.95\sigma$ combined, $100\%$ blind secret parity recovery).
+  \item \textbf{Modular $2$-Bit Resonance ($\Delta b = \Delta d = 0$):} For all $0 < b \le r_1 < w$, injecting $\Delta a = \Delta c = 2^{b+w-r_1} + 1$ yields zero carry into $(b, d)$ across the first half-$G$, producing the $\Delta c_7 = \Delta c_{15} = 0$ channel on \textsc{BLAKE3} ($2.0$r $238/256$ near-collision, $2.5$r $899.8\sigma$ unconditional / $3{,}208\sigma$ conditional output-hash distinguisher and $181/256$ near-collision) plus $3.0$r free-start \textsc{BLAKE2b} ($2{,}002\sigma$, $342/512$).
+  \item \textbf{Real-Output \textsc{BLAKE3-r3} Barrier past $128$-Bit Birthday:} Directly on the real $3.0$-round folded $256$-bit \textsc{BLAKE3} output hash (with \emph{all of Round~0 completely free}), five \texttt{drat-trim} certificates (\texttt{s VERIFIED}) prove that every single Round-0 diagonal-$m_y$ word $m_9, m_{11}, m_{13}, m_{15}$ satisfies \textbf{$W(\mathrm{R1}{+}\mathrm{R2}) \le 128$ UNSAT} (and their joint set $\{m_9, m_{11}, m_{13}, m_{15}\}$ satisfies $W(\mathrm{R1}{+}\mathrm{R2}) \le 80$ UNSAT; $m_{8,10,12,14} \le 96$ UNSAT; all $16/16$ single words $\le 32$ UNSAT).
+\end{enumerate}
+\end{theorem}
+
+\subsection{From White-Box Laws to Wrapper Rules (\texttt{W1}--\texttt{W3}) for Hash-Based Signatures}
+Translating these white-box invariants into hash-based signature schemes (such as SLINCS and BLINCS~\cite{BlincsWhitebox}) distills cleanly into \textbf{three minimal wrapper rules}:
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item \textbf{\texttt{W1} (Hidden state / capacity):} Hide at least $128$ bits of internal compression state (and $\ge 256$ bits of hidden capacity on multi-block sponges), blocking public-state meet-in-the-middle and sponge inner-collision attacks.
+  \item \textbf{\texttt{W2} (Full Round-0 nonlinear key--tweak coupling):} Couple secret key and public tweak nonlinearly in Round~0 without leaking untouched message lanes. On \textsc{Keccak}, requiring $\ker(\theta) \cap \mathrm{adrs} = \{0\}$ alone fails (24/25 single $58$-bit lanes have $\alpha \in [24,30]$, yielding live $6$-round breaks on \textsc{TurboSHAKE128} and \textsc{SHA3-256} in $2^{33}$ calls); our zero-\texttt{Classical.choice} Lean~4 theorem proves that \textbf{lane $(3,1)$ is the unique ($1/25$) triangle lane} with $\alpha(3,1) = 16$ (and zero-cost duplicated tweak $(0,0)+(1,0)$ drops $\alpha$ to $7$--$8$), restoring $5$-round resistance across all three \textsc{Keccak} variants. On \textsc{Fold128-SHA-256}, keyed IV ($W_0, W_1$) seals our closed-form Pre-Key Smuggler (which otherwise breaks $11$-step $8/8$ keys at $306\sigma$); on BLINCS, keeping message inputs $\le 32$\,B prevents Round-0 diagonal bypass ($+14$\,bits proved via \texttt{drat-trim}).
+  \item \textbf{\texttt{W3} (Fixed independent block-cipher keys):} Never feed public tweaks into a block cipher's key schedule.
+\end{itemize}
+Across all $13$ audited primitive families (including full \textsc{MD4} and \textsc{MD2}, whose $t$-carry bottleneck we mechanized in five Lean~4 theorems and rescued via Dual-Pipe), \texttt{W1}--\texttt{W3} eliminate \textbf{all $4/13$ collision-resistance inversions} ($0/13$ inversions, every hardened plugin reaching $128$-bit SLINCS-sufficiency below $40\%$ of full rounds). Furthermore, because physical Grover search parallelizes only as $\sqrt{S}$ under finite serial depth (\texttt{MAXDEPTH}) and incurs heavy 2D surface-code routing overhead, realistic quantum search is \emph{less efficient than a classical computer performing the same search}~\cite{Zalka99,Bernstein09,NIST16,BlincsWhitebox}; hence $128$-bit SLINCS-sufficiency is already quantum-safe without inflating hash outputs for Grover.
+
+\FloatBarrier
+\section{Conclusion and Mechanized Verification Index}
+\label{sec:conclusion}
+
+Replacing five heuristic shortcuts of automated cryptanalysis with exact algebraic invariants, exact rational counting, and machine-checked proofs pays off on both sides of the symmetric frontier. Offensively, midpoint-centered PNBs break a twenty-year barrier on ARX stream ciphers (crossing $2^{128}$ on 6-round \textsc{ChaCha20} and shaving $8.1$\,bits off 8-round \textsc{Salsa20}), exact rational counting and the unique $b{=}31$ double-commutator carrier $K_{31}$ advance the live 39-step \textsc{SHA-256} collision frontier (with zero dead $\sigma_0(W_{11})$ sign classes), the unique $1/800$ orbit $(3,1){+}(3,4)$ yields $1$-pair deterministic $7/12$-round distinguishers on \textsc{TurboSHAKE128} and \textsc{SHAKE128}, and partial-mask linearization produces a live concrete $5$-round \textsc{Keccak[800]} full 256-bit collision. Defensively, the exact same $(K,V)$ affine-hull soundness engine and \texttt{drat-trim} SAT certificates establish zero-independence concrete-pair impossibilities over all $2^{1600}$ states of \textsc{SHA3-256}, certify $W(\mathrm{R1}{+}\mathrm{R2}) \le 128$ UNSAT directly on the real 3.0-round 256-bit \textsc{BLAKE3} output hash, explain the $39 \to 40$-step \textsc{SHA-256} phase transition, and distill into three wrapper rules (\texttt{W1}--\texttt{W3}) with zero collision-resistance inversions across 13 primitive families.
+
+\paragraph{Reproducibility and mechanized artifact index.}
+Every Lean~4.34.1 theorem in this paper compiles with zero \texttt{sorry} and zero \texttt{native\_decide}, every UNSAT claim is independently checked by \texttt{drat-trim} (\texttt{s VERIFIED}), and all raw logs, witnesses, and dual SHA-256 / BLAKE3 manifests are archived publicly (Table~\ref{tab:artifacts}).
+
+\begin{table}[htbp]
+\centering
+\caption{Publicly verifiable Lean~4.34.1 proof modules, \texttt{drat-trim} certificate suite, and dual-hashed experimental archives~\cite{HCFRepo,FrontierArchive,WhenTrailsAlign}.}
+\label{tab:artifacts}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{5.95cm} c >{\raggedright\arraybackslash}X @{}}
+\toprule
+\bfseries Module / Artifact & \bfseries Count & \bfseries Scope \& Public Repository Location \\
+\midrule
+\texttt{proofs/Keccak.lean} & 34 thms & All-width $(K,V)$ engine, $(3,1){+}(3,4)$ 7r det.\ \& 1/800 uniqueness, $\mathrm{cyc}[0]$ 6r \textsc{SHA3-256/224}, all-$2^{1600}$ concrete-pair impossibilities (\texttt{hash-collision-frontier @ dad8c48}) \\
+\texttt{proofs/Sha2ScheduleAndRecords.lean} & 27 thms & $b{=}31$ commutator uniqueness, universal $3w$-bit back-comp, Row~28 $1/8$ vs.\ $9/128$, $K_{31}$ 21r witness, $39{\to}40$s $\mathrm{GF}(2)$ transition (\texttt{hash-collision-frontier @ dad8c48}) \\
+\texttt{proofs/Blake3.lean} & 20 thms & Universal Bitwise-NOT \& $2$-bit $\Delta b{=}\Delta d{=}0$ $G$-laws, $\Delta c_7{=}\Delta c_{15}{=}0$, \textsc{BLAKE3}/\textsc{BLAKE2s/2b} records (\texttt{hash-collision-frontier @ dad8c48}) \\
+\texttt{proofs/Chi5DerivativeLinearization.lean} & 8 thms & $640$-dim $A_1$-constant obstruction \& triple-in-kernel anti-chaining (\texttt{hash-collision-frontier @ dad8c48}) \\
+\texttt{proofs/Sha2DoubleClaw.lean} & 6 thms & Universal all-width $L_{\min}{=}9$ local-collision floor \& $\sigma_1$ anti-periodic eigen-loop (\texttt{hash-collision-frontier @ dad8c48}) \\
+\texttt{datasets/drat\_receipts.tsv} & 29 certs & \texttt{BLAKE3-r3} real-output $W{\le}128/80$, \textsc{SHA256-r39/40} signed-bit \& NAF optima, \textsc{SHA3-256-r6} $1.28\mathrm{M}$ $\hw{\le}2$ $W{=}\infty$ (\texttt{hash-collision-frontier @ dad8c48}) \\
+\texttt{wave48d} / \texttt{wave50c} / \texttt{wave60} / \texttt{wave70b} & 21 thms & Symbolic Midpoint-PNB optimality ($2^{k-1}\times$), 600-template unique $\mathrm{cyc}[0]$, \textsc{MD2} $t$-carry bottleneck, unique \textsc{Keccak} $(3,1)$ triangle lane (\texttt{bench-hashes:data @ b6263c69c}) \\
+\texttt{WHEN\_TRAILS\_ALIGN} Lean~4 suite & 64 thms & All-$n$ $2\times 2$ bit-serial ARX quasidiff automaton, exact $2^{128}$ 3r \textsc{AES} hulls, ARX LSB/complement involutions, MDS branch-5 (\texttt{blincs-paper}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\begin{thebibliography}{99}\setlength{\itemsep}{2pt}
+
+\bibitem{AFK+08}
+J.-P.~Aumasson, S.~Fischer, S.~Khazaei, W.~Meier, and C.~Rechberger.
+New features of Latin dances: Analysis of Salsa, ChaCha, and Rumba.
+In \emph{FSE~2008}, LNCS~5086, pp.~470--488, Springer, 2008.
+
+\bibitem{BDPVA11}
+G.~Bertoni, J.~Daemen, M.~Peeters, and G.~Van Assche.
+The Keccak reference, Version~3.0, 2011. (Standardized as NIST FIPS~202, 2015, and RFC~9861 \textsc{TurboSHAKE}, 2025.)
+
+\bibitem{Bernstein09}
+D.~J.~Bernstein.
+Cost analysis of hash collisions: Will quantum computers make SHARCS obsolete?
+In \emph{SHARCS~2009}, pp.~105--116, 2009.
+
+\bibitem{BLT20}
+C.~Beierle, G.~Leander, and Y.~Todo.
+Improved differential-linear attacks with applications to ARX ciphers.
+In \emph{CRYPTO~2020}, LNCS~12172, pp.~329--358, Springer, 2020.
+
+\bibitem{CS21}
+M.~Coutinho and T.~C.~Souza Neto.
+Improved linear approximations to ARX ciphers and attacks against ChaCha.
+In \emph{EUROCRYPT~2021}, LNCS~12696, pp.~711--740, Springer, 2021.
+
+\bibitem{DDS12}
+I.~Dinur, O.~Dunkelman, and A.~Shamir.
+New attacks on Keccak-224 and Keccak-256.
+In \emph{FSE~2012}, LNCS~7549, pp.~442--461, Springer, 2012.
+
+\bibitem{dMU21}
+L.~de Moura and S.~Ullrich.
+The Lean~4 theorem prover and programming language.
+In \emph{CADE~2021}, LNCS~12699, pp.~625--635, Springer, 2021.
+
+\bibitem{DR07}
+J.~Daemen and V.~Rijmen.
+Probability distributions of correlation and differentials in block ciphers.
+\emph{J.\ Math.\ Cryptol.}, 1(3):221--242, 2007.
+
+\bibitem{Guo22}
+J.~Guo, G.~Liao, G.~Liu, M.~Liu, K.~Qiao, and L.~Song.
+Practical collision attacks against round-reduced SHA-3.
+\emph{J.\ Cryptology}, 35(4):27, 2022.
+
+\bibitem{LM01}
+H.~Lipmaa and S.~Moriai.
+Efficient algorithms for computing differential properties of addition.
+In \emph{FSE~2001}, LNCS~2355, pp.~336--350, Springer, 2001.
+
+\bibitem{MP13}
+N.~Mouha and B.~Preneel.
+Towards finding optimal differential characteristics for ARX: Application to Salsa20.
+IACR ePrint 2013/328, 2013.
+
+\bibitem{NIST16}
+NIST.
+Submission requirements and evaluation criteria for the post-quantum cryptography standardization process (MAXDEPTH security categories), 2016.
+
+\bibitem{Nyberg94}
+K.~Nyberg.
+Linear approximation of block ciphers.
+In \emph{EUROCRYPT~1994}, LNCS~950, pp.~439--444, Springer, 1994.
+
+\bibitem{Porechna26}
+D.~Porechna et al.
+Improved collision attacks on 39-step SHA-256.
+\texttt{arXiv:2611.38903}, 2026 (live HashSmash record updated with exact rational tail counting via \texttt{devonjonte/bench-hashes\#4}).
+
+\bibitem{QSLG17}
+K.~Qiao, L.~Song, M.~Liu, and J.~Guo.
+New collision attacks on round-reduced Keccak.
+In \emph{EUROCRYPT~2017}, LNCS~10212, pp.~216--243, Springer, 2017.
+
+\bibitem{Wallen03}
+J.~Wall\'en.
+Linear approximations of addition modulo $2^n$.
+In \emph{FSE~2003}, LNCS~2887, pp.~261--273, Springer, 2003.
+
+\bibitem{WHH14}
+N.~Wetzler, M.~J.~H.~Heule, and W.~A.~Hunt~Jr.
+DRAT-trim: Efficient checking and trimming using expressive clausal proofs.
+In \emph{SAT~2014}, LNCS~8561, pp.~422--429, Springer, 2014.
+
+\bibitem{XLJWM22}
+Z.~Xiang, J.~Liu, C.~Jin, W.~Wang, and X.~Wang.
+Quasidifferential trails: A new framework for differential cryptanalysis.
+In \emph{EUROCRYPT~2022}, LNCS~13275, pp.~565--595, Springer, 2022.
+
+\bibitem{Zalka99}
+C.~Zalka.
+Grover's quantum searching algorithm is optimal.
+\emph{Phys.\ Rev.\ A}, 60(4):2746--2751, 1999.
+
+\bibitem{WhenTrailsAlign}
+D.~Jonte (Shielded Labs).
+\emph{When Trails Align: Exact Signed Linear Hulls, Quasidifferential Interference, and Coupled-Carry Ghosts across ARX, SPN, and Sponge Primitives}, December 2026.
+Public PDF: \url{https://devonjonte.github.io/blincs-paper/WHEN_TRAILS_ALIGN.pdf}.
+
+\bibitem{BlincsWhitebox}
+Z.~Wilcox (Shielded Labs) with extensive use of AI.
+\emph{BLINCS White-Box Security Analysis} (incl.\ \S6 2D surface-code Grover costs and \S8 $>128$-bit vs.\ $128$-bit SLINCS-sufficiency trade-offs), December 2026.
+Interactive SLINCS-sufficiency graphs: \url{https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html}.
+
+\bibitem{HCFRepo}
+D.~Jonte.
+\emph{hash-collision-frontier}: Machine-checked Lean~4.34.1 theorems, \texttt{drat-trim} certificates, and SAT/algebraic cryptanalysis tools (commit \texttt{dad8c48}, 95 checked theorems, 29 \texttt{drat-trim} receipts), December 2026.
+\url{https://github.com/devonjonte/hash-collision-frontier}.
+
+\bibitem{FrontierArchive}
+D.~Jonte.
+\emph{bench-hashes:data}: Dual-hashed (SHA-256 + BLAKE3) experimental logs, exact rational counters, and Waves~1--133 cryptanalysis archive (commit \texttt{b6263c69c}), December 2026.
+\url{https://github.com/devonjonte/bench-hashes/tree/data}.
+
+\end{thebibliography}
+
+\end{document}
