@@ -43,8 +43,8 @@
 
 \title{\textbf{White-Box Cryptanalysis, 2D Quantum Cost Modeling,\\and Whole-System Design Analysis of $\BLINCS$}\\[4pt]
 \large Evaluating BLAKE3 inside the $\SLINCS\text{-}N[\Pi_{\mathrm{PRF}}, \Pi_{\mathrm{THF}}, \Pi_{\mathrm{msg}}]$ Stateless Hash-Based Signature Framework}
-\author{Devon Jonte (Shielded Labs)}
-\date{13 December 2026\footnote{Aligned with the \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{\emph{SLINCS and BLINCS Design Rationale}}, \emph{BLINCS Specification}~\cite{BLINCSSpec}, \emph{SLINCS-$N$ Security Reduction}~\cite{BLINCSRed}, and companion signed-hull study \emph{When Trails Align}~\cite{WhenTrailsAlign}.}}
+\author{Zooko Wilcox (Shielded Labs) with extensive use of AI}
+\date{14 December 2026\footnote{Aligned with the \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{\emph{SLINCS and BLINCS Design Rationale}}, \emph{BLINCS Specification}~\cite{BLINCSSpec}, \emph{SLINCS-$N$ Security Reduction}~\cite{BLINCSRed}, and companion signed-hull study \emph{When Trails Align}~\cite{WhenTrailsAlign}.}}
 
 \begin{document}
 \maketitle
@@ -76,7 +76,7 @@ $\BLINCS$ is architected to admit unusually clean black-box reductions: four sin
 \end{itemize}
 
 \paragraph{Contributions and organization.}
-Section~\ref{sec:interface} maps all twelve domains of $\BLINCS$ onto BLAKE3's registers and states the universal 32-byte folded-output invariant. Section~\ref{sec:decomp} formalizes the Tree-PRF decomposition, QROM assumption roadmap, and 48-byte verifying-key preprocessing bounds. Section~\ref{sec:catalog} maps 18 hypothetical BLAKE3 break classes to an architectural threat-surface map. Section~\ref{sec:whitebox} presents our classical and quantum white-box ARX campaigns---CBDP, large-sample DL/$\SMUD$/boomerang sweeps, SAT bounds with 1,000-key Z3 carry-coupling, $N{=}2^{28}$-validated PNB attacks on 64-byte XOF vs.\ Proposition~\ref{thm:pnb_immune}, machine-checked full-7-round single-trail bounds, exact multi-trail hull enumeration with coherent interference and ghost-trail verification (\S\ref{sec:study_hulls}), and dual-kernel Lean~4 / HOL~Light~3.2.0 mechanization (\S\ref{sec:formal}). Section~\ref{sec:crqc} presents our bit-exact verified reversible circuits, 400-run 2D planar surface-code AT-volume comparison of $\mathrm{BLAKE3f}$ vs.\ AES-128, and 2D BHT/CNS/HRS16/FORS boundaries; Section~\ref{sec:wholesystem} analyzes uniform-fault $\mathrm{WOTS\text{-}MT}$ hardening, multi-user $\skseed$, multi-chunk \texttt{PARENT}-node scaling, and engineering boundaries; and Appendix~\ref{app:repro} archives dual SHA-256 and BLAKE3 proof digests.
+Section~\ref{sec:interface} maps all twelve domains of $\BLINCS$ onto BLAKE3's registers and states the universal 32-byte folded-output invariant. Section~\ref{sec:decomp} formalizes the Tree-PRF decomposition, QROM assumption roadmap, and 48-byte verifying-key preprocessing bounds. Section~\ref{sec:catalog} maps 18 hypothetical BLAKE3 break classes to an architectural threat-surface map. Section~\ref{sec:whitebox} presents our classical and quantum white-box ARX campaigns---CBDP, large-sample DL/$\SMUD$/boomerang sweeps, SAT bounds with 1,000-key Z3 carry-coupling, $N{=}2^{28}$-validated PNB attacks on 64-byte XOF vs.\ Proposition~\ref{thm:pnb_immune}, machine-checked full-7-round single-trail bounds, exact multi-trail hull enumeration with coherent interference and ghost-trail verification (\S\ref{sec:study_hulls}), and dual-kernel Lean~4 / HOL~Light~3.2.0 mechanization (\S\ref{sec:formal}). Section~\ref{sec:crqc} presents our bit-exact verified reversible circuits, 400-run 2D planar surface-code AT-volume comparison of $\mathrm{BLAKE3f}$ vs.\ AES-128, and 2D BHT/CNS/HRS16/FORS boundaries; Section~\ref{sec:wholesystem} analyzes uniform-fault $\mathrm{WOTS\text{-}MT}$ hardening, multi-user $\skseed$, multi-chunk \texttt{PARENT}-node scaling, and engineering boundaries; Section~\ref{sec:gt128_tradeoffs} evaluates the white-box cryptanalytic trade-offs of targeting $>128$-bit versus $128$-bit security for $\SLINCS$-sufficiency (including \texttt{BLAKE3}/\texttt{BLAKE2s}/\texttt{BLAKE2b} and \texttt{SHA-256}/\texttt{SHA-512} comparisons); and Appendix~\ref{app:repro} archives dual SHA-256 and BLAKE3 proof digests.
 
 \section{BLINCS Architecture and BLAKE3 Call Interface}
 \label{sec:interface}
@@ -589,6 +589,111 @@ White-box whole-system inspection also identifies two concrete scaling boundarie
 \paragraph{Packed 64-bit R1CS circuits (Ironwood), Cortex-M33 caches, and operational boundaries.}
 $\BLINCS$'s 560-compression verifier keeps $492/560$ ($87.9\%$) of calls at $b\le 32$\,B while saving 126 compressions ($22.5\%$ fewer packed 64-bit R1CS constraints) over $\BinFold$. Eliminating ROM tables ($0$\,B via on-the-fly CNS binomials strictly $<2^{62}$) and counter grinding yields $\approx 1$--$3$\,KiB bare-metal Cortex-M33 stack and smooth non-secret layer-2 binary-heap cache cutoffs~\cite{BLINCSSpec}: 512\,KiB full host ($240{,}832$ compressions pre-C3), 256\,KiB internal ($241{,}252$ pre-C3), 16\,KiB Flash ($250{,}552$ pre-C3), and 4\,KiB Flash ($280{,}312$ pre-C3). Any loaded cache must pass three self-contained integrity checks: root binding against $\mathsf{VK}[32{:}48)$ (C1), pruned-subtree recomputation match when $h_{\min}{>}0$ (C2), and upper authentication-path verification to $\mathsf{VK}[32{:}48)$ (C3). Pre-release self-verification runs \texttt{VerifyCore}---the specification's internal verifier entry point that reuses the signing pass's message digest $X$ to verify the FORS and hypertree layers without re-reading $M$ ($+557$ compressions $= +0.23\%$)---which satisfies C3 automatically. Operationally, $\BLINCS$ mandates an indivisible 64-byte $(\skseed\,\|\,P)$ seed and strictly hedged signing via $K_{\mathrm{salt}}$: an explicit RNG error triggers a fail-closed abort, whereas silent RNG repetition (which abort logic cannot detect) still keeps $K_{\mathrm{salt}}$ pseudorandom under $\skprf$~\cite{Heninger12,RY10} (moving \texttt{H\_SALT} to the static-key tree-PRF regime, Proposition~\ref{thm:treeprf}). The specification further assumes straight-line constant-time secret operations (noting that compiler-level binary verification and ARX masking or key isolation are required whenever physical power/EM side channels on exposed MCUs are in scope) and adopts a crash-only software contract (handling failures by clean abort/restart rather than relying on compiler-unverifiable secret-zeroization mandates).
 
+\section{White-Box Trade-Offs of Targeting $>128$-Bit vs.\ $128$-Bit Security for $\SLINCS$-Sufficiency}
+\label{sec:gt128_tradeoffs}
+
+A recurring question for post-quantum hash-based signature profiles is whether targeting a security level strictly above $128$ bits---for example $N\in\{144,160,192,256\}$---increases real-world security, decreases it, or creates incomparable trade-offs relative to $\SLINCS\text{-}128$ ($\BLINCS$). Drawing on our 133-wave cross-family cryptanalysis archive~\cite{FrontierArchive}, 95 machine-checked Lean~4.34.1 theorems and 29 \texttt{drat-trim} receipts~\cite{HCFRepo}, and the 2D quantum-cost model of Section~\ref{sec:crqc}, we find that targeting $>128$ bits produces \textbf{genuinely incomparable trade-offs} across three distinct layers: (i)~generic classical and depth-bounded quantum search bounds, (ii)~bidirectional white-box properties of wider symmetric primitives, and (iii)~scheme-level single-block and wrapper complexity.
+
+\subsection{Generic Search Bounds, Grover Efficiency, and Operational Overuse Margin}
+\label{sec:gt128_generic}
+
+Every unambiguous gain from widening internal tree nodes from $N{=}128$ to $N\in\{144,160,192,256\}$ sits in generic search bounds and operational signing-overuse headroom:
+\begin{itemize}
+  \item \textbf{Generic brute-force and why Grover is not a real threat:} Because $\SLINCS$ eliminates collision resistance via fresh 256-bit per-user keys $P_u$ and injective 58-bit counter tweaks $t$, $N$-bit nodes provide $2^N$ classical $\SMPRE$/$\SMTCR$/$\SMoPRE$ security. Grover's quantum search is \textbf{not a real threat} to $128$-bit symmetric search: because Grover parallelizes only as $\sqrt{S}$ under any finite serial circuit-depth or wall-clock bound ($\mathsf{MAXDEPTH}$) and carries heavy surface-code and 2D routing overhead, realistic physical Grover search is \emph{less efficient than a classical computer performing the same search} (see Zalka~\cite{Zalka99}, Bernstein's SHARCS cost analysis~\cite{DJB09}, NIST $\mathsf{MAXDEPTH}$~\cite{NIST16}, and our 2D surface-code circuit evaluation in Section~\ref{sec:crqc}, where $\BLINCS$ already reaches $2^{127.18}$--$2^{128.67}$\,q-s at $\mathsf{MAXDEPTH}{=}2^{40}$, above 2-block AES-128 at $2^{126.72}$\,q-s). Consequently, widening nodes beyond $128$ bits buys generic policy margin against hypothetical constant-factor shifts rather than remediating a quantum break.
+  \item \textbf{FORS signing-overuse cushion:} At the normative $10^9$ signatures/key limit ($U{=}10^{15}$), $\BLINCS$ ($128$\,b), $\SLINCS\text{-}144$, and $\SLINCS\text{-}160$ hold $133.2$\,b, $146.1$\,b, and $164.1$\,b classical idealized-\texttt{H\_msg} FORS margins; at $100\times$ overuse ($10^{11}$ signatures), those degrade to $69.6$\,b, $78.1$\,b ($+8.5$\,b), and $96.1$\,b ($+26.5$\,b)~\cite{BLINCSRed}.
+  \item \textbf{What wider nodes do \emph{not} improve:} Multi-user seed separation ($\binom{U}{2}/2^{256} < 2^{-157.34}$ at $U{=}10^{15}$) and cross-user preprocessing ($O(UST/2^{256}+T/2^{128})$, Section~\ref{sec:vk48}) are already anchored by 256-bit $(P_u, \skseed, \skprf)$ inside $\SLINCS\text{-}128$.
+\end{itemize}
+
+\subsection{Bidirectional White-Box Trade-Offs of Wider Primitives ($32$-Bit vs.\ $64$-Bit and Wider Keys)}
+\label{sec:gt128_width}
+
+When targeting $>128$ bits motivates switching from a 32-bit primitive to a 64-bit sibling (\texttt{BLAKE2s}/\texttt{BLAKE3} $\to$ \texttt{BLAKE2b}, \texttt{SHA-256} $\to$ \texttt{SHA-512}, \texttt{Keccak-f[800]} $\to$ \texttt{Keccak-f[1600]}) or widening a block-cipher key (\texttt{AES-128} $\to$ \texttt{AES-256}), controlled white-box experiments expose a \textbf{genuinely bidirectional trade-off} (Table~\ref{tab:gt128_width}).
+
+\begin{table}[htbp]
+\centering
+\caption{Controlled 32-bit vs.\ 64-bit white-box comparison across BLAKE, SHA-2, and Keccak (KAT-verified implementations, dual-hashed archives~\cite{FrontierArchive}, Lean~4.34.1 and \texttt{drat-trim} proofs~\cite{HCFRepo}). Top block: per-round sparse-diffusion tax (64-bit weaker at matched round counts). Bottom block: structural reversals (64-bit stronger).}
+\label{tab:gt128_width}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.1cm}@{}}
+\toprule
+\bfseries Family & \bfseries Attack Class & \bfseries 32-Bit Primitive & \bfseries 64-Bit Sibling & \bfseries Measured Gap \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Per-round sparse-diffusion tax (32-bit stronger per round)}} \\
+\addlinespace[1.5pt]
+\textbf{BLAKE} & 2.0r fixed-IV DL (identical RFC~7693 $\sigma$) & \texttt{BLAKE2s}: $2^{-6.98}$ ($45.9\sigma$) & \texttt{BLAKE2b}: $2^{-0.78}$ ($3{,}375\sigma$) & $+6.20$\,b weaker \\
+\textbf{BLAKE} & 1.5r / 2.0r boomerang (\texttt{EBCT}) & \texttt{BLAKE3}: $2^{-3.25}$ / ${<}2^{-24}$ & \texttt{BLAKE2b}: $1.000$ (det.) / $2^{-13.00}$ & $+3.25$\,b / ${>}11$\,b weaker \\
+\textbf{BLAKE} & Folded output ($v_i{\oplus}v_{i+8}$, unkeyed \& keyed MAC) & \texttt{BLAKE3} (7r): 2.0r $589.1\sigma$, 2.5r diff-len $899.8\sigma$, \textbf{3.0r sealed}; \texttt{BLAKE2s} (10r): \textbf{3.0r sealed} (${\le}1.96\sigma$) & \texttt{BLAKE2b} (12r): \textbf{3.0r unkeyed} ($+19.63\sigma$, $\approx 102$ pairs cond.) \& \textbf{3.0r unknown-key MAC} ($8/8$ keys, $+38.95\sigma$, 100\% parity rec.) & $+0.5$\,r deeper break (same $25\%$ share vs.\ \texttt{2s}) \\
+\textbf{BLAKE} & Free-start $\Delta b{=}\Delta d{=}0$ near-coll.\ ($\Delta S_0[12]{=}d$) & \texttt{BLAKE2s} 2.5r: $214/256$ ($83.6\%$); 3.0r $38.6\sigma$ & \texttt{BLAKE2b} 2.5r: $471/512$ ($92.0\%$); 3.0r $2{,}002\sigma$ \& $342/512$ & Stronger 3.0r signal \\
+\textbf{SHA-2} & Step-26 $W$-free 4-step peel DL ($\Delta W[15]$) & \texttt{SHA-256}: noise ($2.5\sigma$ even filtered) & \texttt{SHA-512}: $46.6\sigma$ unmasked / $480.5\sigma$ ($2^{-2.59}$, $\approx 36$ pairs) filtered & ${>}7.5$\,b weaker \\
+\textbf{Keccak} & 4r DL \& 3r boomerang (both 256-b digests) & \texttt{Keccak-f[800]} ($w{=}32$): 4r DL noise ($3.5\sigma$); 3r Bmg $2^{-10.67}$ & \texttt{SHA3-256} ($w{=}64$): 4r DL $129.7\sigma$ ($2^{-5.98}$); 3r Bmg $2^{-9.50}$ & ${>}5.2$\,b DL / $+1.17$\,b Bmg \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Structural reversals (64-bit stronger)}} \\
+\addlinespace[1.5pt]
+\textbf{SHA-2} & $\sigma_0$ modular domino cascade ($1{,}600$ SAT) & \texttt{SHA-256}: $86/1{,}600$ ($5.38\%$); 33/64s ($51.6\%$) DL, 24/64s $O(1)$ coll. & \texttt{SHA-512}: $7/1{,}600$ ($0.44\%$); 31/80s ($38.8\%$) DL, 21/80s $O(1)$ coll. & $12.3\times$/step harder ($p_{64}\approx p_{32}^2$) \\
+\textbf{SHA-2} & $\sigma_1$ single-bit $\mathrm{NAF}{=}1{\to}1$ (\texttt{drat-trim}) & \texttt{SHA-256}: $18/64$ transitions (enables 39r $K_{31}$ $2^{-73.37}$ tail) & \texttt{SHA-512}: $0/128$ UNSAT (\texttt{drat-trim} $0.204$\,s, $\mathrm{NAF}_{\mathrm{out}}\ge 2$) & Complete elimination \\
+\textbf{SHA-2} & $s_0$ fixed-point trailing-zero ceiling (Lean~4) & \texttt{SHA-256}: $\mathrm{tz}(D)\le 17$; CR frontier $39/64$ ($60.9\%$, $86.36$\,b) & \texttt{SHA-512}: $\mathrm{tz}(D)\le 7$; CR frontier ${\approx}38$--$39/80$ ($47.5$--$48.8\%$) & ${>}2\times$ tighter $\mathrm{tz}$ \\
+\textbf{BLAKE} & 0.5r diag.\ feed-forward linear floor (SAT) & \texttt{BLAKE3}: $\min W_{\mathrm{ff}} = 6$ ($\le 5$ UNSAT) & \texttt{BLAKE2b}: $\min W_{\mathrm{ff}} = 7$ ($\le 6$ UNSAT $52.1$\,s) & $+2$\,b local floor \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Interpreting the width trade-off fairly.}
+Doubling word or lane width from $32$ to $64$ bits while keeping per-round mixing taps fixed halves the fraction of bits touched by a sparse perturbation per word or slice, producing the sparse-diffusion tax in the upper block of Table~\ref{tab:gt128_width}. Full-round \texttt{BLAKE2b} ($12$ rounds vs.\ $10$ for \texttt{BLAKE2s} and $7$ for \texttt{BLAKE3}) and \texttt{SHA-512} ($80$ steps vs.\ $64$ for \texttt{SHA-256}) largely buy back that per-round tax by running $20\%$--$71\%$ more rounds: as a fraction of full rounds, \texttt{BLAKE2b}'s $3.0/12$ ($25.0\%$) folded-output break ties \texttt{BLAKE2s} ($2.5/10{=}25.0\%$) and sits below \texttt{BLAKE3} ($2.5/7{=}35.7\%$ under different-length \texttt{47v63B}, or $2.0/7{=}28.6\%$ fixed-length). On Keccak sponges, raising capacity from $256$ bits (\texttt{SHAKE128}, rate $1344$\,b) to $512$ bits (\texttt{SHA3-256}, rate $1088$\,b) strictly strengthens resistance against linear-structure and collision attacks (our $192$-bit capacity-conflict shielding theorem collapses $\dim_{2\mathrm{r}}$ from $193$ on \texttt{SHAKE128} to $0$ on \texttt{SHA3-256}, and \texttt{SHA3-256} holds 6-round collisions to $107$\,b vs.\ $7/12$-round deterministic distinguishers on \texttt{SHAKE128}); yet even $512$-bit capacity does \emph{not} stop naive wrapper breaks using co-column or 2-lane $(1,0){+}(4,0)$ ($\alpha{\ge}41$) tweaks at $6/24$--$7/24$ rounds~\cite{FrontierArchive}. Conversely, widening key schedules can introduce brand-new white-box failure classes: \texttt{AES-256} ($14$r) admits a full-round $2^{99.5}$ 4-key related-key attack~\cite{BK09} absent on \texttt{AES-128} ($10$r). Only when wrapper rule \texttt{W3} (fixed independent keys, tweaks strictly in the data path) excludes related keys does \texttt{Sum-of-PRPs-AES-256} ($4/14{=}21.4\%$ broken, single-key biclique $2^{254.4}$~\cite{BKR11}) achieve a larger untouched round fraction than \texttt{DualKey-XOR-AES-128} ($4/10{=}30.0\%$, $2^{126.1}$).
+
+\subsection{Fixed-Primitive Margin Compression and Scheme-Level Thresholds}
+\label{sec:gt128_scheme}
+
+Three concrete mechanisms show why raising a nominal security target above $128$ bits can compress relative white-box margins or actively \emph{decrease} real-world security:
+\begin{enumerate}
+  \item \textbf{Fixed-primitive margin compression:} Raising the security bar from $2^{128}$ to $2^{192}$ or $2^{256}$ on the same fixed-round primitive automatically classifies more reduced rounds as broken. On unfolded \texttt{ChaCha20} ($20$r), midpoint-centered PNB key recovery breaks $6$r at $2^{127.3}$ and $7$r at $2^{243.1}$ (safe at $128$/$192$\,b, broken at $256$\,b); on \texttt{Salsa20}, $8$r costs $2^{242.9}$ (safe at $128$/$192$\,b, broken at $256$\,b)~\cite{FrontierArchive}. On \texttt{BLAKE3} ($7$r) fixed-IV full-state \texttt{R2\_Col} MSB differentials with free Round~0, $W(\mathrm{R1}{+}\mathrm{R2}) \le 160$ is UNSAT and $\le 200$ is SAT (with real 256-bit folded output certified $W \le 128$ UNSAT via \texttt{drat-trim} across all four \texttt{R0\_Diag} $m_y$ words $m[9,11,13,15]$~\cite{HCFRepo}), clearing $128$- and $160$-bit collision bars at $3.0$r while a $256$-bit bar pushes clean trails to $3.5$--$4.0$r. By contrast, under \texttt{W1}--\texttt{W3}, all $13/13$ tested symmetric families achieve $128$-bit $\SLINCS$-sufficiency inside $14.3\%$--$39.6\%$ of full rounds (\texttt{BLINCS/BLAKE3} $2/7$, \texttt{SHA3-256} $5/24$, \texttt{Ascon-Hash256} $3/12$, \texttt{AES-256} $4/14$, \texttt{SHA-256} $22/64$, \texttt{TurboSHAKE128} $5/12$), with zero collision-resistance inversions~\cite{FrontierArchive}.
+  \item \textbf{Breaking single-block confinement (the $160$\,b $\to$ $192$/$256$\,b threshold):} At $N{=}128$ ($16$\,B nodes), $\QuadFold$ packs $4{\times}16{=}64$\,B into one compression block, confining all 12 internal $\BLINCS$ domains to a single block. At $N{=}144$ ($18$\,B) or $N{=}160$ ($20$\,B), 4-ary single-block fit breaks; 3-ary \texttt{TriFold} ($54$\,B / $60$\,B) preserves single-block calls while enlarging signatures $+25\%$--$53\%$ ($6{,}656 \to 8{,}348 \to 10{,}172$\,B), raising signing work $+30\%$--$87\%$ ($240{,}832 \to 314{,}112 \to 449{,}831$ compressions), and forcing \texttt{u128} CNS arithmetic instead of \texttt{u64}. Pushing to $N{=}192$ ($24$\,B) or $N{=}256$ ($32$\,B) on a 64-byte-block compression function leaves zero room for in-block tweak/address bytes inside even a 2-node Merkle call ($2{\times}32{=}64$\,B), forcing \textbf{multi-block internal chaining} unless one switches to 128-byte-block primitives (\texttt{SHA-512}, \texttt{BLAKE2b}, or \texttt{Keccak}). Multi-block message freedom is historically the largest real-world amplifier of hash breaks---including Perlner, Kelsey, and Cooper's break of Category-5 ($256$-bit) \texttt{SPHINCS+-SHA-256}~\cite{PKC22} while $128$-bit Category-1 stood.
+  \item \textbf{Wrapper dominance and audit-focus dilution:} Across all 13 families, wrapper defects violating \texttt{W1}--\texttt{W3} shift security by $30$--$100{+}$ bits (Section~\ref{sec:study_quadxof}: $64$-B unfolded BLAKE3 XOF opened $2.5$r $2^{41}$ / $3.0$r $2^{203.7}$ PNB key recovery; naive Keccak tweaks broke $6$--$7$r; unkeyed pre-key steps in \texttt{SHA-256} opened $11$-step blind key recovery)---dwarfing $128$ vs.\ $160$ bits of nominal node width. Concentrating Lean~4/HOL~Light proofs, Z3-verified SIMD/Thumb-2 kernels, and \texttt{drat-trim} audits on one \texttt{u64} single-block profile avoids splitting assurance across \texttt{u128} arithmetic, multiple folding arities, or dual hash engines.
+\end{enumerate}
+
+\subsection{\texttt{BLAKE3} vs.\ \texttt{BLAKE2s} vs.\ \texttt{BLAKE2b} Against ``Unknown Unknown'' Threats}
+\label{sec:gt128_blake}
+
+For the BLAKE family specifically (\texttt{BLAKE3}, \texttt{BLAKE2s}, and \texttt{BLAKE2b}), we ask which white-box consideration matters more against future ``unknown unknown'' cryptanalytic or brute-force attacks: the 64-bit sparse-diffusion tax or carry-chained modular attacks? \textbf{The evidence shows decisively that the sparse-diffusion tax (balanced against absolute round count) is far more important than carry-chained modular attacks against unknown-unknown cryptanalysis, while neither affects generic brute force:}
+\begin{itemize}
+  \item \textbf{Carry-chained modular hardening is a \texttt{SHA-512} phenomenon, not a \texttt{BLAKE2b} phenomenon:} \texttt{SHA-512}'s $12.3\times$/step hardening over \texttt{SHA-256} comes from \texttt{SHA-2}'s nonlinear recursive message expansion ($W_i = \sigma_1(W_{i-2}){+}W_{i-7}{+}\sigma_0(W_{i-15}){+}W_{i-16}$). By contrast, \texttt{BLAKE3}, \texttt{BLAKE2s}, and \texttt{BLAKE2b} use a pure word permutation (\texttt{MSG\_PERM} / \texttt{SIGMA}) with no recursive schedule. Inside the quarter-round $G$ itself, both of our universal Lean~4 carry-chained modular annihilation identities (\texttt{blake\_G\_universal\_all\_width\_bitwise\_not\_annihilation} and \texttt{blake\_G\_universal\_all\_width\_dbd0\_2bit\_modular\_identity}~\cite{HCFRepo}) hold \emph{identically} for $w{=}32$ and $w{=}64$. In fact, 64-bit words make low-weight modular/carry propagation inside $G$ \emph{easier} to preserve across rounds (a 2-bit modular resonance or 14-bit zero-carry $G(\Delta m_x{=}{+}1)$ leaves $50/64$ bits quiet on \texttt{BLAKE2b} vs.\ $18/32$ on \texttt{BLAKE2s}/\texttt{BLAKE3}, driving $471/512$ [$92.0\%$] at $2.5$r and $2{,}002\sigma$ at $3.0$r on \texttt{BLAKE2b} vs.\ $214/256$ [$83.6\%$] and $38.6\sigma$ on \texttt{BLAKE2s}). The sole reversal favoring \texttt{BLAKE2b} is $+2$\,b ($W_{\mathrm{ff}}{=}7$ vs.\ $6$) on a single $0.5$-round diagonal linear mask.
+  \item \textbf{The sparse-diffusion tax compounds across rounds against ARX attack families:} Every major attack family on \texttt{Salsa}/\texttt{ChaCha}/\texttt{BLAKE} (differential-linear, boomerang, rotational-XOR, PNB/midpoint-PNB, integral/cube, and SAT/ML-guided trail stitching) exploits slow diffusion of sparse perturbations. On \texttt{BLAKE}, \texttt{BLAKE2b}'s gap over $32$-bit siblings widens from $+3.25$\,b at $1.5$r boomerang to ${>}11$\,b at $2.0$r boomerang, $+6.20$\,b at $2.0$r fixed-IV DL (identical \texttt{SIGMA} vs.\ \texttt{BLAKE2s}), and $+0.5$ full rounds on folded unkeyed and unknown-key $3.0$r \texttt{BLAKE2b-MAC} (while \texttt{BLAKE2s} and \texttt{BLAKE3} both seal at $3.0$r).
+  \item \textbf{Comparing the three BLAKE variants against a hypothetical $+2$--$3$-round unknown-unknown ARX leap (Table~\ref{tab:blake_unknown}):} \texttt{BLAKE2s} ($32$-bit, $10$ rounds) avoids \texttt{BLAKE2b}'s 64-bit sparse-diffusion tax while carrying $+3$ extra rounds over \texttt{BLAKE3} ($7.0$--$7.5$ untouched rounds, $70\%$--$75\%$ margin); \texttt{BLAKE2b} ($64$-bit, $12$ rounds) pays the compounding sparse-diffusion tax and buys it back via $12$ rounds ($8.5$ untouched rounds, $70.8\%$ margin), $512$-bit hidden folded state, and $128$-B blocks; and \texttt{BLAKE3} ($32$-bit, $7$ rounds) trades those extra rounds for $1.4\times$--$2\times$ throughput, compact $\mathbb{F}_2$-R1CS circuits, and native $v[12..13]$ tweakable keying (avoiding \texttt{BLAKE2}'s \texttt{SIGMA[1]} $\{m_0,m_1\}$ $1.5$r full-state collision) while retaining $4.0$--$5.0$ untouched rounds ($64\%$--$71\%$ margin) under $\BLINCS$'s \texttt{W1}--\texttt{W3} hardening. Against generic unknown-unknown brute force, neither sparse diffusion nor modular carry structure plays any role: classical cost depends solely on $N$, $256$-bit key/seed widths, and ${\ge}256$ hidden folded state bits (shared by all three), and Grover remains less efficient than classical search~\cite{Zalka99,DJB09,NIST16}.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{White-box $\SLINCS$-sufficiency comparison of \texttt{BLAKE3}, \texttt{BLAKE2s}, and \texttt{BLAKE2b} against future ``unknown unknown'' ARX cryptanalysis (folded output under \texttt{W1}--\texttt{W3})~\cite{FrontierArchive,HCFRepo}.}
+\label{tab:blake_unknown}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l c c >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\bfseries Variant & \bfseries Width & \bfseries Full r & \bfseries Folded-Output Safe & \bfseries Untouched r & \bfseries Trade-Off vs.\ Unknown $+2$--$3$r ARX Leap \\
+\midrule
+\texttt{BLAKE3} ($\BLINCS$) & 32-b & 7 & 2.0r ($\Pi_{\mathrm{PRF}}$) / 3.0r ($\Pi_{\mathrm{THF}}$) & 4.0--5.0r (64--71\%) & Fast 32-b diffusion + clean $v[12..13]$ tweak (no \texttt{SIGMA[1]} $1.5$r coll.); fewest absolute rounds (7). \\
+\texttt{BLAKE2s} & 32-b & 10 & 3.0r (diff-len) / 2.0--2.5r (fixed) & 7.0--7.5r (70--75\%) & Strongest per-round diffusion $\times$ round-count product: avoids 64-b sparse-diffusion tax + 3 extra rounds over \texttt{BLAKE3}. \\
+\texttt{BLAKE2b} & 64-b & 12 & 3.5r (3.0r unkeyed \& MAC broken) & 8.5r (70.8\%) & Pays compounding 64-b sparse-diffusion tax ($+0.5$r at 3r), offset by 12 rounds, 512-b hidden folded state, and 128-B blocks. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of real-world security trade-offs for targeting $>128$-bit vs.\ $128$-bit security inside $\SLINCS$.}
+\label{tab:gt128_summary}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\bfseries Target Level & \bfseries Net Security Effect vs.\ $\BLINCS$ & \bfseries Key White-Box and Architectural Trade-Off \\
+\midrule
+\textbf{128\,b} ($\BLINCS$, 256-b $P,\skseed$) & Strongest simplicity, formal-audit density, single-block $\QuadFold$, \texttt{u64} CNS, and $14.3\%$--$39.6\%$ hardened round fraction across all 13 families. & $69.6$\,b FORS at $100\times$ overuse ($10^{11}$ sigs); Grover less efficient than classical search~\cite{Zalka99,DJB09,NIST16}. \\
+\textbf{$144$ or $160$\,b} ($\SLINCS\text{-}144/160$, \texttt{TriFold}) & \textbf{Incomparable trade-off} (higher policy/overuse cushion, zero multi-block regression). & Keeps single-block calls ($54$/$60$\,B $\le 64$\,B) and adds $+8.5$/$+26.5$\,b $100\times$-overuse FORS cushion, paying \texttt{u128} CNS, $+25\%$--$53\%$ sig size, $+30\%$--$87\%$ Sign work, and split audit focus. \\
+\textbf{$192$ or $256$\,b} on 64-B-block hashes & \textbf{Can decrease real-world security} unless paired with 128-B-block primitives. & Breaks single-block tree confinement (the Category-5 \texttt{SPHINCS+-SHA-256} failure class~\cite{PKC22}) and compresses relative reduced-round margins. \\
+\textbf{$192$ or $256$\,b} on 64-b / 128-B-block hashes & \textbf{Incomparable trade-off} (stronger generic bounds and \texttt{SHA-512} modular cascades vs.\ per-round sparse-diffusion tax bought back with extra rounds). & Real security is dominated far more by enforcing \texttt{W1}--\texttt{W3} and single-block confinement than by choosing $256$ over $128$--$160$ bits. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
 \section{Conclusion}
 \label{sec:conclusion}
 
@@ -602,7 +707,7 @@ The white-box analysis of $\BLINCS$~\cite{BLINCSSpec} confirms our central thesi
 Open research directions include: (i)~standalone symmetric-cryptanalysis work extending exact shell-by-shell AllSAT coherent hull analysis across ARX primitives (BLAKE3, ChaCha, Salsa20) and pushing unrestricted $D_{14}$ and \texttt{0xA} bounds further; (ii)~standalone quantum-architecture work extending our 2D planar surface-code lattice-surgery AT-volume methodology across PQC hash and symmetric standards; and (iii)~automated Charon/Aeneas Rust-to-Lean extraction plus binary/side-channel assurance for \texttt{blincs-verify} and \texttt{blake3-servil-core}.
 
 \section*{Acknowledgments}
-We thank Jason Hadler, John Servil, Zooko, Daira-Emma Hopwood, Dev Ojha, Kobi Gurkan, Ulrich Hab\"ock, Mark Henderson, and Sam Smith for discussions, architectural collaboration, and critical review.
+We thank Jason Hadler, John Servil, Daira-Emma Hopwood, Dev Ojha, Kobi Gurkan, Ulrich Hab\"ock, Mark Henderson, and Sam Smith for discussions, architectural collaboration, and critical review.
 
 \appendix
 \section{Reproducibility and Dual-Hashed Proof Digests}
@@ -699,6 +804,11 @@ $D_{\mathrm{outZero256}}(\HR{=}2,m{=}0)@15$ ($=16$) & \texttt{e036594cebd4} & \t
 \bibitem{Genet18} A.\ Gen\^et, M.~J.\ Kannwischer, H.\ Pelletier, and A.\ McLauchlan. Practical fault injection attacks on SPHINCS. IACR ePrint 2018/674, 2018.
 \bibitem{Heninger12} N.\ Heninger, Z.\ Durumeric, E.\ Wustrow, and J.~A.\ Halderman. Mining your Ps and Qs: Detection of widespread weak keys in network devices. \emph{USENIX Security 2012}, 2012.
 \bibitem{RY10} T.\ Ristenpart and S.\ Yilek. When good randomness goes bad: Virtual machine reset vulnerabilities and hedging deployed cryptography. \emph{NDSS 2010}, 2010.
+\bibitem{PKC22} R.\ Perlner, J.\ Kelsey, and D.\ Cooper. Breaking Category Five SPHINCS$^+$ with SHA-256. \emph{PQCrypto 2022}, LNCS 13512, 2022.
+\bibitem{BK09} A.\ Biryukov and D.\ Khovratovich. Related-key cryptanalysis of the full AES-192 and AES-256. \emph{ASIACRYPT 2009}, LNCS 5912, pp.\ 1--18, 2009.
+\bibitem{BKR11} A.\ Bogdanov, D.\ Khovratovich, and C.\ Rechberger. Biclique cryptanalysis of the full AES. \emph{ASIACRYPT 2011}, LNCS 7073, pp.\ 344--371, 2011.
+\bibitem{FrontierArchive} D.\ Jonte. Frontier Cryptanalysis and SLINCS-Sufficiency Dual-Hashed Data Archive (Waves 1--133, branch \texttt{data} @ \texttt{b6263c69c}). December 2026, \url{https://github.com/devonjonte/bench-hashes/tree/b6263c69c}.
+\bibitem{HCFRepo} D.\ Jonte. \texttt{hash-collision-frontier}: Machine-Checked Lean~4.34.1 Proofs (95 Theorems) and \texttt{drat-trim} Certificates (29 Receipts) for Reduced-Round Hash Frontiers (commit \texttt{dad8c48}). December 2026, \url{https://github.com/devonjonte/hash-collision-frontier}.
 \end{thebibliography}
 
 \end{document}
