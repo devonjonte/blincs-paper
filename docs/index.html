@@ -766,14 +766,14 @@
       <section id="tradeoffs">
         <h2>Trade-Offs &amp; Comparison</h2>
         <p>
-          Single-core native measurements on <strong>Apple&nbsp;M6</strong> comparing <strong>Sign time</strong> against <strong>Verify time</strong> across eight post-quantum signature schemes. Closer to the bottom-left is faster on both axes. On 64&nbsp;B messages, <strong>BLINCS</strong> (<strong>1.63 ms</strong> sign, <strong>9.07 µs</strong> verify &mdash; exact zero-grinding fixed work) strictly dominates every other hash-based scheme and FAEST on both signing and verification simultaneously, and verifies faster than FN-DSA-512; on 1&nbsp;MiB payloads, BLINCS verifies in <strong>148 µs</strong>, ahead of every other scheme including ML-DSA-44 and FN-DSA-512.
+          Single-core native measurements on <strong>Apple&nbsp;M6</strong> comparing <strong>Sign time</strong> against <strong>Verify time</strong> across post-quantum signature schemes, loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/metrics.json"><code>bench-sigs/metrics.json</code></a>. Closer to the bottom-left is faster on both axes. On 64&nbsp;B messages, <strong>BLINCS</strong> runs exact zero-grinding fixed work (560 BLAKE3 compressions to verify), outperforming every other hash-based scheme and FAEST on verification while remaining competitive with lattice verifiers; on 1&nbsp;MiB payloads, streaming BLAKE3 verification puts BLINCS ahead of every contender.
         </p>
 
         <div class="m6-pareto-card">
           <div class="m6-pareto-head">
             <div>
               <strong>Apple M6 &mdash; Sign time vs. Verify time</strong>
-              <span class="m6-sub">Single-core native medians &middot; both axes logarithmic &middot; bottom-left is faster</span>
+              <span class="m6-sub">Single-core native medians loaded live from <code>bench-sigs</code> &middot; both axes logarithmic &middot; bottom-left is faster</span>
             </div>
             <div class="m6-toggle" role="group" aria-label="Message size">
               <button type="button" class="m6-pill active" data-m6-size="64">64 B message</button>
@@ -787,13 +787,14 @@
             <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><circle cx="6" cy="6" r="4.4" fill="#1d3c78"/></svg> Hash-based (solid circle)</span>
             <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6 1.5 L10.5 6 L6 10.5 L1.5 6 Z" fill="#fff" stroke="#475569" stroke-width="1.8"/></svg> Lattice (open diamond)</span>
             <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><rect x="2" y="2" width="8" height="8" fill="#fff" stroke="#a16207" stroke-width="1.8"/></svg> Symmetric AES+VOLE (open square)</span>
+            <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><polygon points="6,1.5 10.8,10 1.2,10" fill="#fff" stroke="#9d174d" stroke-width="1.8"/></svg> Multivariate MQ (open triangle)</span>
             <span style="margin-left:auto;color:var(--muted)">Hover any point or row for details</span>
           </p>
         </div>
 
-        <h3 style="margin-top:1.75rem;margin-bottom:0.4rem">Sizes &amp; exact Apple M6 figures</h3>
+        <h3 style="margin-top:1.75rem;margin-bottom:0.4rem">Sizes &amp; live Apple M6 figures</h3>
         <p style="margin-top:0;font-size:0.94rem;color:var(--muted)">
-          Signature size, public key size, and exact single-core Apple&nbsp;M6 medians (64&nbsp;B and 1&nbsp;MiB), all in microseconds (&micro;s).
+          Signature size, public key size, and live single-core Apple&nbsp;M6 medians (64&nbsp;B and 1&nbsp;MiB) from <code>bench-sigs/metrics.json</code>, all in microseconds (&micro;s).
         </p>
         <div class="table-wrap">
           <table class="tufte-ref-table" id="m6-sizes-table">
@@ -808,20 +809,13 @@
                 <th class="num">Ver 1&nbsp;MiB (&micro;s)</th>
               </tr>
             </thead>
-            <tbody>
-            <tr class="hl" data-scheme="blincs"><td class="scheme-col">BLINCS</td><td class="assump-col">Hash (BLAKE3)</td><td class="num">6,656 B</td><td class="num">48 B</td><td class="num" title="1.63 ms">1,630</td><td class="num">9<span class="dec">.1</span></td><td class="num">148</td></tr>
-            <tr data-scheme="leansphincs"><td class="scheme-col">leanSPHINCS</td><td class="assump-col">Hash (Keccak)</td><td class="num">5,646 B</td><td class="num">36 B</td><td class="num" title="4.67 ms">4,670</td><td class="num">108</td><td class="num" title="1.16 ms">1,160</td></tr>
-            <tr data-scheme="bonsai"><td class="scheme-col">Bonsai (Regular)</td><td class="assump-col">Hash (BLAKE2)</td><td class="num">7,812 B</td><td class="num">40 B</td><td class="num" title="11.0 ms">11,000</td><td class="num">43</td><td class="num">626</td></tr>
-            <tr data-scheme="slh128s"><td class="scheme-col">SLH-DSA-128s</td><td class="assump-col">Hash (SHA-256)</td><td class="num">7,856 B</td><td class="num">32 B</td><td class="num" title="246 ms">246,000</td><td class="num">247</td><td class="num" title="1.81 ms">1,810</td></tr>
-            <tr data-scheme="slh128f"><td class="scheme-col">SLH-DSA-128f</td><td class="assump-col">Hash (SHA-256)</td><td class="num">17,088 B</td><td class="num">32 B</td><td class="num" title="11.9 ms">11,900</td><td class="num">713</td><td class="num" title="2.29 ms">2,290</td></tr>
-            <tr data-scheme="faest"><td class="scheme-col">FAEST-EM-128s</td><td class="assump-col">AES + VOLE</td><td class="num">3,466 B</td><td class="num">32 B</td><td class="num" title="1.82 ms">1,820</td><td class="num" title="1.49 ms">1,490</td><td class="num" title="2.21 ms">2,210</td></tr>
-            <tr data-scheme="mldsa"><td class="scheme-col">ML-DSA-44</td><td class="assump-col">Lattice (MLWE)</td><td class="num">2,420 B</td><td class="num">1,312 B</td><td class="num">25</td><td class="num">8<span class="dec">.7</span></td><td class="num">845</td></tr>
-            <tr data-scheme="fndsa"><td class="scheme-col">FN-DSA-512</td><td class="assump-col">Lattice (NTRU)</td><td class="num">666 B</td><td class="num">897 B</td><td class="num">81</td><td class="num">11<span class="dec">.8</span></td><td class="num" title="2.19 ms">2,190</td></tr>
+            <tbody id="m6-sizes-tbody">
+              <tr><td colspan="7" style="color:var(--muted)">Loading live measurements from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a>&hellip;</td></tr>
             </tbody>
           </table>
         </div>
         <p class="table-note" style="margin-top:0.65rem">
-          All Apple&nbsp;M6 numbers are single-core native batch medians measured under identical methodology (4 alternating quiet rounds, layout pads 0/512/1024/1536) in <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (dataset <code>2026-12-11-blincs-128-0180</code>). BLINCS runs a fixed compression count with fixed-work encoding (560 compressions to verify 0&ndash;64&nbsp;B; signing budget q&nbsp;&le;&nbsp;10<sup>9</sup>). *Bonsai (<code>0.4.0-rc.2</code> Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup> (Custody: q&nbsp;&le;&nbsp;2<sup>28</sup>, 18.2&nbsp;ms Sign / 43.4&nbsp;&micro;s Verify); leanSPHINCS (<code>0.1.0</code>, single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000 (<code>Automated</code>: q&nbsp;&le;&nbsp;32.6M with identical Sign &amp; Verify).
+          All Apple&nbsp;M6 numbers are loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (<span id="m6-dataset-badge">latest canonical dataset</span>; single-core native batch medians across 4 alternating quiet rounds with layout pads 0/512/1024/1536). BLINCS runs a fixed compression count with fixed-work encoding (560 compressions to verify 0&ndash;64&nbsp;B; signing budget q&nbsp;&le;&nbsp;10<sup>9</sup>). Bonsai (Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup>; leanSPHINCS (single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000.
         </p>
 
         <p style="margin-top:1rem">
@@ -929,10 +923,24 @@
   <div id="pareto-tip" class="pareto-tip" role="tooltip" aria-hidden="true"></div>
   <script>
     (function () {
-      var SCHEMES = [{"id": "blincs", "name": "BLINCS", "short": "BLINCS", "cls": "hash", "color": "#1d3c78", "assumption": "Hash (BLAKE3, 128-bit)", "budget": "q \u2264 10\u2079 (1B)", "pk": 48, "sig": 6656, "s64": 1625.816, "v64": 9.068, "s1m": 1903.233, "v1m": 147.708, "note": "Fixed compression count (560 verify on 0\u201364 B, fixed-work encoding); 48 B VK, 6,656 B sig."}, {"id": "leansphincs", "name": "leanSPHINCS", "short": "leanSPHINCS", "cls": "hash", "color": "#6d28d9", "assumption": "Hash (Keccak-256, 143-bit)", "budget": "q \u2264 340k (Std) / 32.6M (Auto)", "pk": 36, "sig": 5646, "s64": 4667.448, "v64": 107.986, "s1m": 5693.228, "v1m": 1163.811, "note": "symbolicsoft/leansphincs-rs 0.1.0 (ethereum/lean-sphincs, single-core Profile::Standard)."}, {"id": "bonsai", "name": "Bonsai (Regular)", "short": "Bonsai", "cls": "hash", "color": "#15803d", "assumption": "Hash (BLAKE2s/2b, 160-bit*)", "budget": "q \u2264 2\u00b2\u00b9 Reg / 2\u00b2\u2078 Cust", "pk": 40, "sig": 7812, "s64": 11017.287, "v64": 43.391, "s1m": 264961.584, "v1m": 625.676, "note": "valargroup/bonsai 0.4.0-rc.2 Regular (Custody: 18.2 ms Sign / 43.4 \u00b5s Verify)."}, {"id": "slh128s", "name": "SLH-DSA-128s", "short": "SLH-DSA-128s", "cls": "hash", "color": "#0f766e", "assumption": "Hash (SHA-256, 128-bit)", "budget": "q \u2264 2\u2076\u2074 (FIPS 205)", "pk": 32, "sig": 7856, "s64": 246353.604, "v64": 246.813, "s1m": 249532.75, "v1m": 1814.22, "note": "FIPS 205 SHA2-128s (sphincs/sphincsplus)."}, {"id": "slh128f", "name": "SLH-DSA-128f", "short": "SLH-DSA-128f", "cls": "hash", "color": "#0e7490", "assumption": "Hash (SHA-256, 128-bit)", "budget": "q \u2264 2\u2076\u2074 (FIPS 205)", "pk": 32, "sig": 17088, "s64": 11870.697, "v64": 713.484, "s1m": 15023.242, "v1m": 2293.007, "note": "FIPS 205 SHA2-128f (sphincs/sphincsplus)."}, {"id": "faest", "name": "FAEST-EM-128s", "short": "FAEST-EM-128s", "cls": "symmetric", "color": "#a16207", "assumption": "Symmetric (AES-128 + VOLE)", "budget": "stateless, 128-bit", "pk": 32, "sig": 3466, "s64": 1817.322, "v64": 1491.25, "s1m": 2574.065, "v1m": 2206.383, "note": "FAEST v3.0.0 EM-128s (faest-arch-opt)."}, {"id": "mldsa", "name": "ML-DSA-44", "short": "ML-DSA-44", "cls": "lattice", "color": "#475569", "assumption": "Lattice (Module-LWE)", "budget": "FIPS 204", "pk": 1312, "sig": 2420, "s64": 25.384, "v64": 8.734, "s1m": 862.166, "v1m": 844.887, "note": "FIPS 204 ML-DSA-44 (pyca/verified-garbage crate; mldsa-native verifies 64 B in 12.7 \u00b5s)."}, {"id": "fndsa", "name": "FN-DSA-512", "short": "FN-DSA-512", "cls": "lattice", "color": "#c2410c", "assumption": "Lattice (NTRU + FFT)", "budget": "FIPS 206 draft", "pk": 897, "sig": 666, "s64": 80.962, "v64": 11.832, "s1m": 2249.506, "v1m": 2185.823, "note": "Falcon-512 / FN-DSA-512 (PQClean clean C)."}];
+      var METRICS_URL = "https://servil-software-factory.github.io/bench-sigs/metrics.json";
+      var SCHEME_META = [
+        { id: "blincs", key: "blincs_128", name: "BLINCS", short: "BLINCS", cls: "hash", family: "Hash (BLAKE3)", color: "#1d3c78", assumption: "Hash (BLAKE3, 128-bit)", budget: "q ≤ 10⁹ (1B)", pk: 48, sig: 6656, note: "Fixed compression count (560 verify on 0–64 B, fixed-work encoding); 48 B VK, 6,656 B sig." },
+        { id: "leansphincs", key: "leansphincs", name: "leanSPHINCS", short: "leanSPHINCS", cls: "hash", family: "Hash (Keccak)", color: "#6d28d9", assumption: "Hash (Keccak-256, 143-bit)", budget: "q ≤ 340k (Std) / 32.6M (Auto)", pk: 36, sig: 5646, note: "symbolicsoft/leansphincs-rs (single-core Profile::Standard)." },
+        { id: "bonsai", key: "bonsai_regular", name: "Bonsai (Regular)", short: "Bonsai", cls: "hash", family: "Hash (BLAKE2)", color: "#15803d", assumption: "Hash (BLAKE2s/2b, 160-bit*)", budget: "q ≤ 2²¹ Reg / 2²⁸ Cust", pk: 40, sig: 7812, note: "valargroup/bonsai Regular." },
+        { id: "slh128s", key: "slh_dsa_sha2_128s", name: "SLH-DSA-128s", short: "SLH-DSA-128s", cls: "hash", family: "Hash (SHA-256)", color: "#0f766e", assumption: "Hash (SHA-256, 128-bit)", budget: "q ≤ 2⁶⁴ (FIPS 205)", pk: 32, sig: 7856, note: "FIPS 205 SHA2-128s (sphincs/sphincsplus)." },
+        { id: "slh128f", key: "slh_dsa_sha2_128f", name: "SLH-DSA-128f", short: "SLH-DSA-128f", cls: "hash", family: "Hash (SHA-256)", color: "#0e7490", assumption: "Hash (SHA-256, 128-bit)", budget: "q ≤ 2⁶⁴ (FIPS 205)", pk: 32, sig: 17088, note: "FIPS 205 SHA2-128f (sphincs/sphincsplus)." },
+        { id: "faest", key: "faest_em_128s_libfaest", fallbackKey: "faest_em_128s", name: "FAEST-EM-128s", short: "FAEST-EM-128s", cls: "symmetric", family: "AES + VOLE", color: "#a16207", assumption: "Symmetric (AES-128 + VOLE)", budget: "stateless, 128-bit", pk: 32, sig: 3466, note: "FAEST-EM-128s (libfaest)." },
+        { id: "mldsa", key: "mldsa44_vg", fallbackKey: "mldsa44", name: "ML-DSA-44", short: "ML-DSA-44", cls: "lattice", family: "Lattice (MLWE)", color: "#475569", assumption: "Lattice (Module-LWE)", budget: "FIPS 204", pk: 1312, sig: 2420, note: "FIPS 204 ML-DSA-44 (pyca/verified-garbage)." },
+        { id: "fndsa", key: "fndsa512", name: "FN-DSA-512", short: "FN-DSA-512", cls: "lattice", family: "Lattice (NTRU)", color: "#c2410c", assumption: "Lattice (NTRU + FFT)", budget: "FIPS 206 draft", pk: 897, sig: 666, note: "Falcon-512 / FN-DSA-512 (PQClean)." },
+        { id: "uov", key: "uov_is", name: "UOV-Is", short: "UOV-Is", cls: "mq", family: "Multivariate (MQ)", color: "#9d174d", assumption: "Multivariate Quadratic (GF(256))", budget: "NIST PQ Round 2", pk: 412160, sig: 96, note: "UOV-Is (jedisct1/rust-uov, 412 KiB classic public key)." }
+      ];
+      var SCHEMES = [];
       var svg = document.getElementById("m6-pareto-svg");
       var tip = document.getElementById("pareto-tip");
       var sec = document.getElementById("tradeoffs");
+      var tbody = document.getElementById("m6-sizes-tbody");
+      var badge = document.getElementById("m6-dataset-badge");
       if (!svg || !tip || !sec) return;
       var NS = "http://www.w3.org/2000/svg", sizeMode = "64", pinned = null;
       function el(t, a, txt) {
@@ -949,6 +957,14 @@
         if (ms < 100) return ms.toFixed(1) + " ms";
         return Math.round(ms) + " ms";
       }
+      function fmtCellUs(us) {
+        if (us < 20) {
+          var s = us.toFixed(1).split(".");
+          return { main: s[0], dec: "." + s[1], title: null };
+        }
+        var rounded = us < 1000 ? Math.round(us) : Math.round(us / 10) * 10;
+        return { main: rounded.toLocaleString("en-US"), dec: null, title: us >= 1000 ? fmtTime(us) : null };
+      }
       function fmtTick(us) { return us < 1000 ? (us + " µs") : ((us / 1000) + " ms"); }
       function drawShape(p, cls, cx, cy, r, col) {
         if (cls === "lattice") {
@@ -957,6 +973,9 @@
         } else if (cls === "symmetric") {
           var h = r * 0.96;
           p.appendChild(el("rect", { x: cx - h, y: cy - h, width: 2 * h, height: 2 * h, fill: "#fff", stroke: col, "stroke-width": 2.1 }));
+        } else if (cls === "mq") {
+          var dy = r * 1.15, dx = r * 1.15;
+          p.appendChild(el("polygon", { points: cx + "," + (cy - dy) + " " + (cx + dx) + "," + (cy + dy * 0.85) + " " + (cx - dx) + "," + (cy + dy * 0.85), fill: "#fff", stroke: col, "stroke-width": 2.1 }));
         } else {
           p.appendChild(el("circle", { cx: cx, cy: cy, r: r, fill: col, stroke: "#fff", "stroke-width": 1.8 }));
         }
@@ -988,14 +1007,52 @@
         tip.style.left = left + "px"; tip.style.top = top + "px";
       }
       function hideTip() { tip.classList.remove("show"); tip.setAttribute("aria-hidden", "true"); setBrush(null); }
+      function renderTable() {
+        if (!tbody) return;
+        tbody.textContent = "";
+        SCHEMES.forEach(function (s) {
+          var tr = document.createElement("tr");
+          if (s.id === "blincs") tr.className = "hl";
+          tr.setAttribute("data-scheme", s.id);
+          function td(cls, text, fmt) {
+            var cell = document.createElement("td");
+            if (cls) cell.className = cls;
+            if (fmt) {
+              if (fmt.title) cell.title = fmt.title;
+              cell.appendChild(document.createTextNode(fmt.main));
+              if (fmt.dec) {
+                var sp = document.createElement("span");
+                sp.className = "dec";
+                sp.textContent = fmt.dec;
+                cell.appendChild(sp);
+              }
+            } else {
+              cell.textContent = text;
+            }
+            return cell;
+          }
+          tr.appendChild(td("scheme-col", s.name));
+          tr.appendChild(td("assump-col", s.family));
+          tr.appendChild(td("num", s.sig.toLocaleString("en-US") + " B"));
+          tr.appendChild(td("num", s.pk.toLocaleString("en-US") + " B"));
+          tr.appendChild(td("num", null, fmtCellUs(s.s64)));
+          tr.appendChild(td("num", null, fmtCellUs(s.v64)));
+          tr.appendChild(td("num", null, fmtCellUs(s.v1m)));
+          tr.addEventListener("pointerenter", function () { setBrush(s.id); });
+          tr.addEventListener("pointerleave", function () { setBrush(null); });
+          tr.addEventListener("click", function (e) { e.stopPropagation(); pinned = (pinned === s.id) ? null : s.id; setBrush(pinned); });
+          tbody.appendChild(tr);
+        });
+      }
       function renderChart() {
         svg.innerHTML = "";
+        if (!SCHEMES.length) return;
         var is1m = sizeMode === "1m", L = 74, R = 736, T = 26, B = 350, W = R - L, H = B - T;
-        var xMin = 10, xMax = 800000, yMin = is1m ? 65 : 3.8, yMax = is1m ? 5500 : 3800;
+        var xMin = 6, xMax = 800000, yMin = is1m ? 65 : 3.8, yMax = is1m ? 5500 : 3800;
         function xOf(us) { return L + (Math.log10(us) - Math.log10(xMin)) / (Math.log10(xMax) - Math.log10(xMin)) * W; }
         function yOf(us) { return B - (Math.log10(us) - Math.log10(yMin)) / (Math.log10(yMax) - Math.log10(yMin)) * H; }
         svg.appendChild(el("rect", { x: L, y: T, width: W, height: H, fill: "#faf9f6", stroke: "#ded9ce", "stroke-width": 1 }));
-        [20, 100, 1000, 10000, 100000].forEach(function (v) {
+        [10, 100, 1000, 10000, 100000].forEach(function (v) {
           var x = xOf(v);
           svg.appendChild(el("line", { x1: x, y1: T, x2: x, y2: B, stroke: "#ece8df" }));
           svg.appendChild(el("text", { x: x, y: B + 18, "text-anchor": "middle", "font-size": 11, fill: "#565d6a", "font-family": "ui-monospace,Menlo,monospace" }, fmtTick(v)));
@@ -1025,13 +1082,13 @@
         }
         svg.appendChild(el("text", { x: L + 10, y: B - 8, "font-size": 10, fill: "#828a97" }, "↙ faster sign & verify"));
         var offs = is1m ? {
-          blincs: [14, -6, "start"], mldsa: [13, 4, "start"], fndsa: [-13, -10, "end"],
+          blincs: [14, -6, "start"], mldsa: [13, 14, "start"], fndsa: [-13, -10, "end"],
           leansphincs: [13, 4, "start"], bonsai: [-13, 16, "end"], slh128s: [-13, -10, "end"],
-          slh128f: [13, 16, "start"], faest: [13, -10, "start"]
+          slh128f: [13, 16, "start"], faest: [13, -10, "start"], uov: [-13, -10, "end"]
         } : {
           blincs: [14, -8, "start"], mldsa: [11, -15, "start"], fndsa: [13, -6, "start"],
           leansphincs: [-13, -10, "end"], bonsai: [13, 4, "start"], slh128s: [-13, 4, "end"],
-          slh128f: [-13, 4, "end"], faest: [-13, 4, "end"]
+          slh128f: [-13, 4, "end"], faest: [-13, 4, "end"], uov: [11, 16, "start"]
         };
         SCHEMES.forEach(function (s) {
           var st = is1m ? s.s1m : s.s64, vt = is1m ? s.v1m : s.v64, cx = xOf(st), cy = yOf(vt), off = offs[s.id] || [12, 4, "start"], isBl = s.id === "blincs";
@@ -1055,6 +1112,21 @@
         });
         if (pinned) setBrush(pinned);
       }
+      function showOfflineFallback() {
+        svg.innerHTML = "";
+        svg.appendChild(el("rect", { x: 1, y: 1, width: 758, height: 402, fill: "#faf9f6", stroke: "#ded9ce" }));
+        svg.appendChild(el("text", { x: 380, y: 194, "text-anchor": "middle", "font-size": 14, fill: "#2c313b", "font-weight": 600 }, "Live benchmark data is served from bench-sigs/metrics.json"));
+        svg.appendChild(el("text", { x: 380, y: 218, "text-anchor": "middle", "font-size": 12, fill: "#565d6a" }, "Open https://servil-software-factory.github.io/bench-sigs/ for the interactive 7-host dashboard."));
+        if (tbody) {
+          tbody.textContent = "";
+          var tr = document.createElement("tr"), cell = document.createElement("td");
+          cell.colSpan = 7; cell.style.color = "var(--muted)";
+          cell.appendChild(document.createTextNode("Live figures could not be fetched — view current measurements on "));
+          var link = document.createElement("a"); link.href = "https://servil-software-factory.github.io/bench-sigs/"; link.textContent = "servil-software-factory.github.io/bench-sigs";
+          cell.appendChild(link); cell.appendChild(document.createTextNode("."));
+          tr.appendChild(cell); tbody.appendChild(tr);
+        }
+      }
       sec.querySelectorAll("[data-m6-size]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           sizeMode = btn.getAttribute("data-m6-size");
@@ -1062,15 +1134,32 @@
           renderChart();
         });
       });
-      sec.querySelectorAll("#m6-sizes-table tr[data-scheme]").forEach(function (tr) {
-        var id = tr.getAttribute("data-scheme");
-        tr.addEventListener("pointerenter", function () { setBrush(id); });
-        tr.addEventListener("pointerleave", function () { setBrush(null); });
-        tr.addEventListener("click", function (e) { e.stopPropagation(); pinned = (pinned === id) ? null : id; setBrush(pinned); });
-      });
       document.addEventListener("click", function () { if (pinned) { pinned = null; setBrush(null); } });
       window.addEventListener("scroll", function () { tip.classList.remove("show"); tip.setAttribute("aria-hidden", "true"); }, { passive: true });
-      renderChart();
+      fetch(METRICS_URL)
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (data) {
+          var m6 = data && data.hosts && data.hosts["apple-m6"] && data.hosts["apple-m6"].contenders;
+          if (!m6) throw new Error("missing apple-m6 contenders");
+          SCHEMES = [];
+          SCHEME_META.forEach(function (meta) {
+            var c = m6[meta.key] || (meta.fallbackKey && m6[meta.fallbackKey]);
+            if (!c || !c.sign || !c.verify) return;
+            var s64 = c.sign["64 B"], v64 = c.verify["64 B"], s1m = c.sign["1 MiB"], v1m = c.verify["1 MiB"];
+            if (!(s64 > 0 && v64 > 0 && s1m > 0 && v1m > 0)) return;
+            SCHEMES.push(Object.assign({}, meta, { s64: s64, v64: v64, s1m: s1m, v1m: v1m }));
+          });
+          if (!SCHEMES.length) throw new Error("no valid contenders");
+          if (badge && data.results_dir) {
+            badge.textContent = "";
+            badge.appendChild(document.createTextNode("dataset "));
+            var code = document.createElement("code"); code.textContent = data.results_dir;
+            badge.appendChild(code);
+          }
+          renderTable();
+          renderChart();
+        })
+        .catch(showOfflineFallback);
     })();
   </script>
 </body>
