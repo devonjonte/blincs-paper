@@ -593,7 +593,7 @@
   </div>
   <div class="sm-grid" id="sm-grid"></div>
 
-  <div class="sec-h">B. Shared Overview: Publication Year &amp; Unbroken Margin (1989–2026)</div>
+  <div class="sec-h">B. Shared Overview: Publication Year &amp; Unbroken Margin (1977–2026)</div>
   <div class="sec-p">
     Every shown primitive on the exact same normalized Y-axis — plotting <strong>remaining unbroken margin</strong> <code>(full − best attack) / U</code> from its <strong>publication year (hollow dot)</strong> forward, down to <code>0×</code> (broken, 💥).
   </div>
@@ -601,14 +601,14 @@
     <div class="lb-head">
       <div>
         <span class="lb-title">Toggle Algorithms on Overview</span>
-        <span class="lb-hint">Click any name to enable/disable · Hover to highlight</span>
+        <span class="lb-hint">Independent of Section A · Click any name to enable/disable · Hover to highlight</span>
       </div>
       <div class="lb-presets">
-        <button class="lb-btn js-preset" data-preset="default">Default</button>
-        <button class="lb-btn js-preset" data-preset="hashes">All Hashes</button>
-        <button class="lb-btn js-preset" data-preset="unbroken">Unbroken Hashes</button>
-        <button class="lb-btn js-preset" data-preset="broken">Broken Cohort</button>
-        <button class="lb-btn js-preset" data-preset="all">All</button>
+        <button class="lb-btn js-preset-b" data-preset="default">Default</button>
+        <button class="lb-btn js-preset-b" data-preset="hashes">All Hashes</button>
+        <button class="lb-btn js-preset-b" data-preset="unbroken">Unbroken Hashes</button>
+        <button class="lb-btn js-preset-b" data-preset="broken">Broken Cohort</button>
+        <button class="lb-btn js-preset-b" data-preset="all">All</button>
       </div>
     </div>
     <div id="lineage-rows-b"></div>
@@ -1263,9 +1263,11 @@ const SHORT_NAME = {
 };
 function shortName(id) { return SHORT_NAME[id] || (byId[id] ? byId[id].name : id); }
 
-const DEFAULT_IDS = PRIMITIVES.filter(p => p.defaultOn).map(p => p.id);
+const DEFAULT_IDS_A = PRIMITIVES.filter(p => p.defaultOn).map(p => p.id);
+const DEFAULT_IDS_B = ["salsa20", "chacha20", "blake2s", "blake3", "panama", "sha3", "k12", "md5", "sha1", "sha256", "sha512", "gost94", "des", "rc4"];
+// Separate checked sets for Section A (6 iconic cards) and Section B (13-algorithm overview);
 // cardHidden maps cardKey -> Set of primitive IDs hidden ONLY on that specific Section A card.
-const state = { checked: new Set(DEFAULT_IDS), cardHidden: {} };
+const state = { checkedA: new Set(DEFAULT_IDS_A), checkedB: new Set(DEFAULT_IDS_B), cardHidden: {} };
 function hiddenForCard(cardKey, defaultHidden = []) {
   if (!state.cardHidden[cardKey]) state.cardHidden[cardKey] = new Set(defaultHidden);
   return state.cardHidden[cardKey];
@@ -1399,23 +1401,32 @@ function highlightPrim(targetId, scopeEl = null) {
   }
 }
 
-function togglePrim(id) {
+function togglePrimA(id) {
   highlightPrim(null);
-  if (state.checked.has(id)) {
-    state.checked.delete(id);
-    // Turning a lineage successor OFF in the top/Section B bar also hides it on its merged card
-    if (["sha3", "turboshake128", "minishake128"].includes(id) && state.cardHidden["lineage:sponge"]) {
+  if (state.checkedA.has(id)) {
+    state.checkedA.delete(id);
+    if (["sha3", "k12", "turboshake128", "minishake128"].includes(id) && state.cardHidden["lineage:sponge"]) {
       state.cardHidden["lineage:sponge"].add(id);
     }
     if (id === "blake3" && state.cardHidden["lineage:blake"]) {
       state.cardHidden["lineage:blake"].add(id);
     }
   } else {
-    state.checked.add(id);
-    // Turning an algorithm ON in the top/Section B bar ensures it is visible in its lineage card too
+    state.checkedA.add(id);
     for (const hset of Object.values(state.cardHidden)) hset.delete(id);
   }
-  renderAll();
+  renderLineageBarInto("lineage-rows", state.checkedA, togglePrimA);
+  renderSmallMultiples();
+  renderLedger();
+}
+
+function togglePrimB(id) {
+  highlightPrim(null);
+  if (state.checkedB.has(id)) state.checkedB.delete(id);
+  else state.checkedB.add(id);
+  renderLineageBarInto("lineage-rows-b", state.checkedB, togglePrimB);
+  renderMainChart();
+  renderLedger();
 }
 
 function toggleCardLegend(cardKey, cid, defaultHidden) {
@@ -1427,7 +1438,7 @@ function toggleCardLegend(cardKey, cid, defaultHidden) {
   renderSmallMultiples();
 }
 
-function renderLineageBarInto(containerId) {
+function renderLineageBarInto(containerId, checkedSet, onToggle) {
   const wrap = document.getElementById(containerId);
   if (!wrap) return;
   wrap.innerHTML = "";
@@ -1455,7 +1466,7 @@ function renderLineageBarInto(containerId) {
           arr.textContent = "→";
           rdiv.appendChild(arr);
         }
-        const on = state.checked.has(id);
+        const on = checkedSet.has(id);
         const col = primColor(p);
         const btn = document.createElement("button");
         btn.className = "pill" + (on ? " on" : "");
@@ -1464,7 +1475,7 @@ function renderLineageBarInto(containerId) {
         btn.title = `${p.name} (${p.pub}) — click to ${on ? "hide" : "show"}`;
         const brk = isBrokenPrim(p) ? '<span class="boom">💥</span>' : '';
         btn.innerHTML = `<span class="dot" style="background:${col}"></span><span>${shortName(id)}</span>${brk}`;
-        btn.addEventListener("click", () => togglePrim(id));
+        btn.addEventListener("click", () => onToggle(id));
         btn.addEventListener("mouseenter", () => highlightPrim(id, null));
         btn.addEventListener("mouseleave", () => highlightPrim(null, null));
         rdiv.appendChild(btn);
@@ -1475,8 +1486,8 @@ function renderLineageBarInto(containerId) {
 }
 
 function renderLineageBar() {
-  renderLineageBarInto("lineage-rows");
-  renderLineageBarInto("lineage-rows-b");
+  renderLineageBarInto("lineage-rows", state.checkedA, togglePrimA);
+  renderLineageBarInto("lineage-rows-b", state.checkedB, togglePrimB);
 }
 
 function buildLineageSegments(chainIds) {
@@ -1502,20 +1513,20 @@ function renderSmallMultiples() {
   const cards = [];
 
   const absorbed = new Set();
-  // ONE Sponge/Keccak lineage card (never duplicates even when Panama/RadioGatun/SHA3/TurboSHAKE/MiniSHAKE are all checked)
-  const SPONGE_CHAIN = ["panama", "radiogatun", "sha3", "turboshake128", "minishake128"];
-  const spongeActive = SPONGE_CHAIN.filter(id => state.checked.has(id));
+  // ONE Sponge/Keccak lineage card (never duplicates even when Panama/RadioGatun/SHA3/K12/TurboSHAKE/MiniSHAKE are all checked)
+  const SPONGE_CHAIN = ["panama", "radiogatun", "sha3", "k12", "turboshake128", "minishake128"];
+  const spongeActive = SPONGE_CHAIN.filter(id => state.checkedA.has(id));
   const spongeLead = spongeActive.length ? spongeActive[spongeActive.length - 1] : null;
   for (const id of spongeActive) { if (id !== spongeLead) absorbed.add(id); }
 
   // ONE ARX/BLAKE hash lineage card (never duplicates even when BLAKE-256/BLAKE2s/BLAKE3 are all checked)
   const BLAKE_CHAIN = ["blake256", "blake2s", "blake3"];
-  const blakeActive = BLAKE_CHAIN.filter(id => state.checked.has(id));
+  const blakeActive = BLAKE_CHAIN.filter(id => state.checkedA.has(id));
   const blakeLead = blakeActive.length ? blakeActive[blakeActive.length - 1] : null;
   for (const id of blakeActive) { if (id !== blakeLead) absorbed.add(id); }
 
   // ONE Salsa20/ChaCha20 standalone cipher card when either is checked in the top bar
-  if (state.checked.has("salsa20") && state.checked.has("chacha20")) absorbed.add("salsa20");
+  if (state.checkedA.has("salsa20") && state.checkedA.has("chacha20")) absorbed.add("salsa20");
 
   const ORDER_PRIORITY = [
     "blake3", "blake2s", "blake256", "blake2b", "chacha20", "salsa20",
@@ -1523,7 +1534,7 @@ function renderSmallMultiples() {
     "sha512", "sha256", "ripemd160", "whirlpool", "tiger", "sm3", "skein", "jh", "groestl", "ascon",
     "sha1", "gost94", "sha0", "md5", "haval", "ripemd", "md4", "md2", "snefru2",
   ];
-  const checkedList = PRIMITIVES.filter(p => state.checked.has(p.id) && !absorbed.has(p.id));
+  const checkedList = PRIMITIVES.filter(p => state.checkedA.has(p.id) && !absorbed.has(p.id));
   checkedList.sort((a, b) => {
     const ia = ORDER_PRIORITY.indexOf(a.id), ib = ORDER_PRIORITY.indexOf(b.id);
     if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
@@ -1535,12 +1546,11 @@ function renderSmallMultiples() {
     if (p.id === spongeLead) {
       cardKey = "lineage:sponge";
       fullChain = SPONGE_CHAIN;
-      // Default hidden on Sponge card: any successor not checked in the top bar (e.g., MiniSHAKE by default)
-      defaultHidden = ["sha3", "turboshake128", "minishake128"].filter(id => !state.checked.has(id));
+      defaultHidden = ["sha3", "k12", "turboshake128", "minishake128"].filter(id => !state.checkedA.has(id));
     } else if (p.id === blakeLead) {
       cardKey = "lineage:blake";
       fullChain = ["salsa20", "chacha20", "blake256", "blake2s", "blake3"];
-      defaultHidden = ["blake3"].filter(id => !state.checked.has(id));
+      defaultHidden = ["blake3"].filter(id => !state.checkedA.has(id));
     } else {
       cardKey = "prim:" + p.id;
       fullChain = ancestorChain(p.id);
@@ -1769,7 +1779,7 @@ function renderMainChart() {
   const W = 1120, H = 470;
   const x0 = 64, x1 = 918, y0 = 36, y1 = H - 36;
 
-  const activeSet = new Set(state.checked);
+  const activeSet = new Set(state.checkedB);
   const ancOnlySet = new Set();
   for (const id of activeSet) {
     for (const aid of ancestorChain(id)) {
@@ -2042,7 +2052,7 @@ function renderLedger() {
   tbody.innerHTML = "";
   const rows = [];
   for (const p of PRIMITIVES) {
-    if (!state.checked.has(p.id)) continue;
+    if (!state.checkedA.has(p.id) && !state.checkedB.has(p.id)) continue;
     for (const e of p.events) rows.push({ p, e });
   }
   rows.sort((a, b) => a.e.yr - b.e.yr || a.p.name.localeCompare(b.p.name));
@@ -2070,22 +2080,34 @@ function renderAll() {
   renderLedger();
 }
 
-function applyPreset(name) {
-  if (name === "default") state.checked = new Set(DEFAULT_IDS);
-  else if (name === "hashes") state.checked = new Set(PRIMITIVES.filter(p => p.role === "hash" || p.role === "fallen").map(p => p.id));
-  else if (name === "unbroken") state.checked = new Set(PRIMITIVES.filter(p => p.role === "hash").map(p => p.id));
-  else if (name === "broken") state.checked = new Set(PRIMITIVES.filter(p => isBrokenPrim(p)).map(p => p.id));
-  else if (name === "all") state.checked = new Set(PRIMITIVES.map(p => p.id));
-  state.cardHidden = {};
-  renderAll();
+function presetIds(name, fallbackDefault) {
+  if (name === "default") return fallbackDefault;
+  if (name === "hashes") return PRIMITIVES.filter(p => p.role === "hash" || p.role === "fallen").map(p => p.id);
+  if (name === "unbroken") return PRIMITIVES.filter(p => p.role === "hash").map(p => p.id);
+  if (name === "broken") return PRIMITIVES.filter(p => isBrokenPrim(p)).map(p => p.id);
+  if (name === "all") return PRIMITIVES.map(p => p.id);
+  return fallbackDefault;
 }
-document.getElementById("btn-default").addEventListener("click", () => applyPreset("default"));
-document.getElementById("btn-hashes").addEventListener("click", () => applyPreset("hashes"));
-document.getElementById("btn-unbroken").addEventListener("click", () => applyPreset("unbroken"));
-document.getElementById("btn-broken").addEventListener("click", () => applyPreset("broken"));
-document.getElementById("btn-all").addEventListener("click", () => applyPreset("all"));
-for (const b of document.querySelectorAll(".js-preset")) {
-  b.addEventListener("click", () => applyPreset(b.getAttribute("data-preset")));
+function applyPresetA(name) {
+  state.checkedA = new Set(presetIds(name, DEFAULT_IDS_A));
+  state.cardHidden = {};
+  renderLineageBarInto("lineage-rows", state.checkedA, togglePrimA);
+  renderSmallMultiples();
+  renderLedger();
+}
+function applyPresetB(name) {
+  state.checkedB = new Set(presetIds(name, DEFAULT_IDS_B));
+  renderLineageBarInto("lineage-rows-b", state.checkedB, togglePrimB);
+  renderMainChart();
+  renderLedger();
+}
+document.getElementById("btn-default").addEventListener("click", () => applyPresetA("default"));
+document.getElementById("btn-hashes").addEventListener("click", () => applyPresetA("hashes"));
+document.getElementById("btn-unbroken").addEventListener("click", () => applyPresetA("unbroken"));
+document.getElementById("btn-broken").addEventListener("click", () => applyPresetA("broken"));
+document.getElementById("btn-all").addEventListener("click", () => applyPresetA("all"));
+for (const b of document.querySelectorAll(".js-preset-b")) {
+  b.addEventListener("click", () => applyPresetB(b.getAttribute("data-preset")));
 }
 
 renderAll();
