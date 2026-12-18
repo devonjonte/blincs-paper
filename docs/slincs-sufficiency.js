@@ -16,8 +16,9 @@
       ],
       cr: [
         { r: 1, y: 0,     t: 0,     ram: "<1 MiB",  status: "cr", name: "1-round BLAKE3 collision (closed-form O(1))", href: "https://github.com/devonjonte/bench-hashes/issues/6" },
-        { r: 2, y: 62.62, t: 62.62, ram: "<1 MiB",  status: "cr", name: "2-round BLAKE3 collision (HashSmash blake3-r2: 2^62.62 T×M')", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" },
-        { r: 3, y: 128,   t: 128,   ram: "Unbroken",status: "cr-wall", name: "3-round BLAKE3 collision safe (drat-trim w<=40 + col-skip {8,11} W<=36 & {8,9,11,15} W<=28 UNSAT, Waves 55–56)", href: "https://github.com/devonjonte/bench-hashes/tree/b7d976703c206566161ad89f29ae6e0624c11fa9/frontier-cryptanalysis-2026-12-13/wave56-sha256-r40-q14-drat-w32-blake3r3-4skip-drat-sha3r6-chi2-obstruction" }
+        { r: 2, y: 62.62, t: 62.62, ram: "<1 MiB",  status: "cr", name: "2-round BLAKE3 collision (HashSmash blake3-r2 exploratory estimate: 2^62.62 T×M')", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" },
+        { r: 3, y: 40,    t: 40,    ram: "Unpub.",  status: "cr", name: "3-round BLAKE3 real-IV full collision exhibited (Goldzweig / @omergoldz, Dec 17, 2026: practical 129 B / 3-block pair; exact T/RAM unreported, plotted at practical scale; full 512-bit Block 1 collision)", href: "https://x.com/omergoldz/status/2133592917159629282" },
+        { r: 4, y: 128,   t: 128,   ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (postmortem & audit of 3r break: hash-collision-frontier/POSTMORTEM_BLAKE3_R3.md)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" }
       ]
     },
     chacha: {
@@ -364,7 +365,7 @@
     const crBroken = crPts.filter((p) => p.status === "cr");
     const lastCrR = crBroken[crBroken.length - 1].r;
     if (lastCrR >= stopR) {
-      const gx1 = xOf(stopR), gx2 = xOf(lastCrR + (key === "blake3" ? 0.35 : 0));
+      const gx1 = xOf(stopR), gx2 = xOf(lastCrR);
       svg.appendChild(el("rect", { x: gx1, y: yOf(128), width: Math.max(8, gx2 - gx1), height: yOf(0) - yOf(128), fill: "#0f766e", opacity: 0.07 }));
       if (key === "sha256") {
         const midX = (gx1 + gx2) / 2 - 2;
@@ -447,8 +448,9 @@
       svg.appendChild(el("text", { x: crX, y: crY, "text-anchor": "middle", class: "chart-ann", fill: "#dc2626" }, `CR safe ${crWallPt.r}`));
     }
     if (key === "blake3") {
-      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(62.62) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=2 (62.6)"));
-      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#2563eb" }, "Naive r=2 (32)"));
+      svg.appendChild(el("text", { x: xOf(2) + 4, y: yOf(62.62) - 13, "text-anchor": "middle", class: "chart-ann", fill: "#dc2626", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, "r=2 (62.6 est.)"));
+      svg.appendChild(el("text", { x: xOf(3) + 10, y: yOf(40) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=3 (prac., Goldzweig)"));
+      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 14, class: "chart-ann", fill: "#2563eb" }, "Naive r=2 (32)"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (111.9)"));
       svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#2563eb" }, "Co-col r=7 (68)"));
@@ -490,7 +492,7 @@
       { key: "md4",        label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48, hard: 19 },
       { key: "md5",        label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46, hard: 22 },
       { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: 21, hard: 16 },
-      { key: "blake3",     label: "BLAKE3 (7 r)",         full: 7,  cr: 2,  naive: 2,  hard: 1  },
+      { key: "blake3",     label: "BLAKE3 (7 r)",         full: 7,  cr: 3,  naive: 2,  hard: 1  },
       { key: "md2",        label: "MD2 (18 r, RFC 1319)", full: 18, cr: 18, naive: 18, hard: 8  },
       { key: "chacha",     label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,  hard: 3  },
       { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: 7,  hard: 4  },
@@ -557,7 +559,8 @@
     const rows = [
       ["BLAKE3", "BLINCS (W1–W3)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r bijection & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
       ["BLAKE3", "BLINCS (W1–W3)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=2/7 (173.9B DL <=4.13σ, drat-trim W_xdp<=36 & W_xlp<=6/10, deg>=24 cubes, Waves 55–59)", "slincs-blake3-stop.html"],
-      ["BLAKE3", "Collision (CR)", "2 / 7", "28.6%", "62.62", "< 1 MiB", "62.62", "cr", "HashSmash blake3-r2; 3r safe (drat-trim w<=40 + col-skip W<=36/28 UNSAT, Waves 55–56)", "https://github.com/devonjonte/bench-hashes/tree/b7d976703c206566161ad89f29ae6e0624c11fa9/frontier-cryptanalysis-2026-12-13/wave56-sha256-r40-q14-drat-w32-blake3r3-4skip-drat-sha3r6-chi2-obstruction"],
+      ["BLAKE3", "Collision (CR)", "2 / 7", "28.6%", "62.62", "< 1 MiB", "62.62", "cr", "HashSmash blake3-r2 exploratory estimate (unexhibited)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["BLAKE3", "Collision (CR)", "3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Goldzweig (@omergoldz, Dec 17, 2026) exhibited 129 B / 3-block real-IV pair (full 512 b Block 1 collision); 4r unbroken", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "1–3 / 20", "15.0%", "0–26.9", "4 MiB", "0–28.9", "broken", "3/20 live blind carry-peeling (4.7 s/key)", "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/20 (Diagonal-Fold Barrier; unfolded midpoint-PNB breaks 6r < 2^128)", "slincs-chacha-stop.html"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "6r rebound collision; 7r safe", "slincs-chacha-stop.html"],

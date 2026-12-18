@@ -655,10 +655,8 @@
     Primitives with zero qualifying attacks have unbounded headroom (<code>∞</code>, plotted at the top ceiling).
     Salsa20 and ChaCha20 are measured in double-rounds (10 DR = 20 single-rounds); SHA-2, SM3, RIPEMD-160, and MD/SHA-1 are measured in compression steps.
     To avoid collapsing all broken hashes to 1.00 at publication, fallen MD/SHA hashes are calibrated against SHA-256’s 39-step ruler using approximate per-step mixing weights (MD4 0.45×, MD5/RIPEMD 0.55×, HAVAL-128 0.40×, SHA-0 0.65×, SHA-1 0.75×, SHA-2 1.00×).
-    Related: <a href="./">BLINCS Specification &amp; Comparison Portal</a> ·
+    Related: <a href="./">BLINCS Portal</a> ·
     <a href="https://eprint.iacr.org/2012/318">Bernstein &amp; Lange (2012/318)</a> ·
-    <a href="https://github.com/servil-software-factory/blincs-paper/issues/98">Fact-Check Audit (#98)</a> ·
-    <a href="https://github.com/servil-software-factory/blincs-paper/issues/15">GitHub Issue #15</a> ·
     <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>.
   </div>
 </div>
@@ -701,7 +699,14 @@ const PRIMITIVES = [
     lineageGroup: "arx-hash", lineageLabel: "← BLAKE2s",
     events: [
       { yr: 2020, broken: 0, full: 7, label: "Published (10 → 7 R)", comp: "No attack (spec §4.4 gives 2 R trail bounds)", status: "design", note: "Derived from BLAKE2s; 7 rounds. Spec Table 5 lists differential trail probabilities, not a collision or preimage attack." },
-      { yr: 2026, broken: 2.0, full: 7, label: "HashSmash blake3-r2 (exploratory)", comp: "Claimed W ≈ 2^62.62 (+2^54 precomp), M ≈ 36 MiB, p = 0.39 (AT/p ≪ 2^128)", status: "preprint", note: "Exploratory heuristic 2-round candidate (Layr-Labs/hash-smash @ 0350ee27); no full 2-round collision exhibited." }
+      {
+        yr: 2026, broken: 3.0, full: 7, label: "2026 breaks (2 R exploratory → 3 R executed, Goldzweig)", comp: "3 R practical (exhibited 129 B / 3-block std-IV pair; full 512-bit state collision on Block 1)", status: "preprint",
+        note: "Exploratory 2-round HashSmash candidate followed by Goldzweig's exhibited practical 3-round standard-IV collision (Dec 17, 2026).",
+        papers: [
+          { label: "HashSmash blake3-r2 (exploratory)", broken: 2.0, comp: "Claimed W ≈ 2^62.62 (+2^54 precomp), M ≈ 36 MiB, p = 0.39 (AT/p ≪ 2^128)", status: "preprint", note: "Exploratory heuristic 2-round candidate (Layr-Labs/hash-smash @ 0350ee27); no full 2-round collision exhibited." },
+          { label: "Goldzweig (@omergoldz, Dec 17, 2026 — 3 rounds executed)", broken: 3.0, comp: "Practical (exhibited 129 B / 3-block standard-IV pair; exact runtime unreported)", status: "preprint", note: "Actual colliding message pair published at x.com/omergoldz/status/2133592917159629282 and independently verified (3-block ordinary collision: 64 B chosen-CV prefix + 64 B flags=0 colliding block achieving a full 512-bit state collision via a 4-word modular-XOR local collision on m[2,3,11,13] + 1 B 0x00; does not collide at 4–7 rounds)." }
+        ]
+      }
     ]
   },
   {
