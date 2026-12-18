@@ -1264,7 +1264,7 @@ const SHORT_NAME = {
 function shortName(id) { return SHORT_NAME[id] || (byId[id] ? byId[id].name : id); }
 
 const DEFAULT_IDS_A = PRIMITIVES.filter(p => p.defaultOn).map(p => p.id);
-const DEFAULT_IDS_B = ["salsa20", "chacha20", "blake2s", "blake3", "panama", "sha3", "k12", "md5", "sha1", "sha256", "sha512", "gost94", "des", "rc4"];
+const DEFAULT_IDS_B = ["salsa20", "chacha20", "blake2s", "blake3", "panama", "sha3", "md5", "sha1", "sha256", "sha512", "gost94", "des", "rc4", "aes128"];
 // Separate checked sets for Section A (6 iconic cards) and Section B (13-algorithm overview);
 // cardHidden maps cardKey -> Set of primitive IDs hidden ONLY on that specific Section A card.
 const state = { checkedA: new Set(DEFAULT_IDS_A), checkedB: new Set(DEFAULT_IDS_B), cardHidden: {} };
