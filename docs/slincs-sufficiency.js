@@ -15,10 +15,10 @@
         { r: 2, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=2/7: triple-verified across 173.9B DL evals (<=4.13σ), drat-trim W_xdp<=36 & W_xlp<=6/10 UNSAT, and deg>=24 cubes (Waves 55–59)", href: "slincs-blake3-stop.html" }
       ],
       cr: [
-        { r: 1, y: 0,     t: 0,     ram: "<1 MiB",  status: "cr", name: "1-round BLAKE3 collision (closed-form O(1))", href: "https://github.com/devonjonte/bench-hashes/issues/6" },
-        { r: 2, y: 62.62, t: 62.62, ram: "<1 MiB",  status: "cr", name: "2-round BLAKE3 collision (HashSmash blake3-r2 exploratory estimate: 2^62.62 T×M')", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" },
-        { r: 3, y: 40,    t: 40,    ram: "Unpub.",  status: "cr", name: "3-round BLAKE3 real-IV full collision exhibited (Goldzweig / @omergoldz, Dec 17, 2026: practical 129 B / 3-block pair; exact T/RAM unreported, plotted at practical scale; full 512-bit Block 1 collision)", href: "https://x.com/omergoldz/status/2133592917159629282" },
-        { r: 4, y: 128,   t: 128,   ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (postmortem & audit of 3r break: hash-collision-frontier/POSTMORTEM_BLAKE3_R3.md)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" }
+        { r: 1, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "1-round BLAKE3 collision (closed-form O(1))", href: "https://github.com/devonjonte/bench-hashes/issues/6" },
+        { r: 2, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "2-round BLAKE3 collision: practical (<= 3r cost implied by Goldzweig's exhibited 3r collision; supersedes earlier unexhibited HashSmash 2^62.62 estimate)", href: "https://x.com/omergoldz/status/2133592917159629282" },
+        { r: 3, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "3-round BLAKE3 real-IV full collision exhibited (Goldzweig / @omergoldz, Dec 17, 2026: practical 129 B / 3-block pair; exact T/RAM unreported, plotted at practical scale; full 512-bit Block 1 collision)", href: "https://x.com/omergoldz/status/2133592917159629282" },
+        { r: 4, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (postmortem & audit of 3r break: hash-collision-frontier/POSTMORTEM_BLAKE3_R3.md)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" }
       ]
     },
     chacha: {
@@ -448,8 +448,7 @@
       svg.appendChild(el("text", { x: crX, y: crY, "text-anchor": "middle", class: "chart-ann", fill: "#dc2626" }, `CR safe ${crWallPt.r}`));
     }
     if (key === "blake3") {
-      svg.appendChild(el("text", { x: xOf(2) + 4, y: yOf(62.62) - 13, "text-anchor": "middle", class: "chart-ann", fill: "#dc2626", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, "r=2 (62.6 est.)"));
-      svg.appendChild(el("text", { x: xOf(3) + 10, y: yOf(40) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=3 (prac., Goldzweig)"));
+      svg.appendChild(el("text", { x: xOf(3) + 10, y: yOf(40) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=2–3 (prac., Goldzweig)"));
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 14, class: "chart-ann", fill: "#2563eb" }, "Naive r=2 (32)"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (111.9)"));
@@ -559,7 +558,7 @@
     const rows = [
       ["BLAKE3", "BLINCS (W1–W3)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r bijection & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
       ["BLAKE3", "BLINCS (W1–W3)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=2/7 (173.9B DL <=4.13σ, drat-trim W_xdp<=36 & W_xlp<=6/10, deg>=24 cubes, Waves 55–59)", "slincs-blake3-stop.html"],
-      ["BLAKE3", "Collision (CR)", "2 / 7", "28.6%", "62.62", "< 1 MiB", "62.62", "cr", "HashSmash blake3-r2 exploratory estimate (unexhibited)", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["BLAKE3", "Collision (CR)", "2 / 7", "28.6%", "≤ Prac.", "Unpub.", "≤ Prac.", "cr", "Bounded by Goldzweig's exhibited 3r collision (supersedes earlier unexhibited HashSmash 2^62.62 estimate)", "https://x.com/omergoldz/status/2133592917159629282"],
       ["BLAKE3", "Collision (CR)", "3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Goldzweig (@omergoldz, Dec 17, 2026) exhibited 129 B / 3-block real-IV pair (full 512 b Block 1 collision); 4r unbroken", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "1–3 / 20", "15.0%", "0–26.9", "4 MiB", "0–28.9", "broken", "3/20 live blind carry-peeling (4.7 s/key)", "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/20 (Diagonal-Fold Barrier; unfolded midpoint-PNB breaks 6r < 2^128)", "slincs-chacha-stop.html"],
