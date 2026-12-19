@@ -119,16 +119,20 @@ collision-finding frontiers on \textbf{ChaCha20} ($6/20$), \textbf{AES-256}
 ($6/14$), and \textbf{AES-128} ($6/10$), and breaks at full rounds under
 hypothetical single-pipe \textbf{MD4} ($48/48$) and \textbf{MD2} ($18/18$).
 
-This paper explains why---and how to design wider margins. \SLHDSA{} comes with
-\emph{black-box security reductions alone}, which treat the hash function as an
-opaque oracle and cannot see how concrete bytes land inside a permutation.
-\SLINCS{} (\SLINCS{}~vNext) combines \emph{black-box security reductions} with
-\emph{white-box cryptanalysis of concrete instantiations}, iterated together
-during design. Through a deep dive on reduced-round SHA-3, an eleven-family
-survey, and sixteen machine-checked Lean~4.34.1 theorems
-(\code{proofs/SlhDsaAttacks.lean}, commit \code{3a09926}, zero \code{sorry}),
-we show how that unified loop eliminates every inversion and delivers wider
-security margins across ten of eleven families (tying on SHA-256).
+This paper explains why---and how to design wider margins. Earlier SPHINCS work
+analyzed concrete custom permutations (ChaCha12 in SPHINCS-256~\cite{sphincs15}
+and AES-based Haraka~\cite{harakav2}), and structural analysis fixed a
+Category-5 SHA-256 chaining flaw~\cite{pkc22}. Yet for NIST FIPS~205's
+standardized \SLHDSA{}-SHAKE and \SLHDSA{}-SHA2 wrappers, security justification
+rested on \emph{black-box security reductions}~\cite{hk22,bdhms24} and generic
+indifferentiability rather than iterative reduced-round white-box audits of
+concrete byte layouts. \SLINCS{} (\SLINCS{}~vNext) generalizes that concrete
+tradition by integrating \emph{black-box reductions} with \emph{white-box
+cryptanalysis of every wrapper} in an iterative design loop. Through a SHA-3
+deep dive, an eleven-family survey, and sixteen Lean~4.34.1 theorems
+(\code{proofs/SlhDsaAttacks.lean}, commit \code{622dfc9}, zero \code{sorry}),
+we show how this loop erases every inversion and widens margins across ten of
+eleven families (tying on SHA-256).
 \end{abstract}
 
 \vspace{-0.4em}
@@ -143,12 +147,13 @@ security margins across ten of eleven families (tying on SHA-256).
     Ascon). Even randomized (``hedged'') \SLHDSA{}-SHAKE fails at 5 rounds: a
     cube of $2^{17}$ legal queries drives every output bit to zero on real
     hardware. (Full 24-round \SLHDSA{} remains completely unbroken.)
-  \item \textbf{The cause:} \SLHDSA{} relies on \emph{black-box security
-    reductions alone}. A black-box proof verifies logical security against an
-    ideal oracle; it misses that placing a user's message beside a secret key
-    in Keccak creates 512 bits that bypass the first linear mixer ($\theta$),
-    and spreading public addresses across four lanes leaves 26 mutually
-    non-interacting bits in Round~0.
+  \item \textbf{The cause:} Standardized FIPS~205 \SLHDSA{}-SHAKE and
+    \SLHDSA{}-SHA2 wrappers were justified by \emph{black-box security
+    reductions} and generic mode assumptions, without iterative reduced-round
+    white-box auditing of how bytes land inside Keccak or SHA-256. A black-box
+    proof misses that placing $M$ beside a secret key in Keccak creates 512
+    bits bypassing $\theta$, and spreading \code{ADRS} across four lanes leaves
+    26 mutually non-interacting bits in Round~0.
   \item \textbf{The fix:} \SLINCS{} integrates \emph{black-box security
     reductions} with \emph{white-box cryptanalysis of concrete instantiations}
     in an iterative design loop. That loop erased every inversion, cut
@@ -236,28 +241,37 @@ very same symmetric primitives produce such different security margins?
 The difference in Figure~\ref{fig:overview} stems directly from how each
 signature scheme was engineered.
 
-\paragraph{How \SLHDSA{} was built: black-box security reductions alone.}
-\SLHDSA{} (standardized in NIST FIPS~205~\cite{fips205}) relies on rigorous
-\emph{black-box security reductions}. Those proofs treat each tweakable hash,
-secret-leaf generator (\code{PRF}), and message randomizer (\code{PRF\_msg}) as
-an abstract oracle: any signature forger converts into an attacker against one
-of those component games. Black-box proofs are essential---they rule out
-protocol logic bugs, multi-target loss, and tree-binding flaws. Note also how
-component breaks map to scheme security: recovering \code{SK.seed} from
-\code{PRF} enables universal signature forgery, while distinguishing \code{PRF}
-or recovering \code{SK.prf} from \code{PRF\_msg} breaks the exact security
-assumptions FIPS~205's reduction depends on (and lets an attacker predict
-per-message randomizers $R$).
+\paragraph{How \SLHDSA{}'s standardized wrappers were built: black-box
+reductions and mode analysis, without iterative reduced-round layout audits.}
+The SPHINCS literature has a rich history of both black-box and concrete
+analysis. Original SPHINCS-256~\cite{sphincs15} analyzed concrete ChaCha12
+capacity and round margins; the non-standardized SPHINCS+-Haraka branch carried
+out white-box reduced-round AES rebound and integral
+cryptanalysis~\cite{harakav2} (though NIST omitted Haraka from FIPS~205); and
+Perlner, Kelsey, and Cooper~\cite{pkc22} uncovered a mode-level multi-collision
+flaw on Category-5 SHA-256 chaining width (fixed in FIPS~205 Appendix~A).
+For FIPS~205's standardized \SLHDSA{}-SHAKE and \SLHDSA{}-SHA2 instantiations,
+however, security justification rests on rigorous \emph{black-box security
+reductions}~\cite{hk22,bdhms24} paired with generic indifferentiability
+assumptions on full-round SHAKE256 and SHA-256. Those proofs treat each
+tweakable hash, secret-leaf generator (\code{PRF}), and message randomizer
+(\code{PRF\_msg}) as an abstract oracle: any signature forger converts into an
+attacker against one of those component games. Black-box proofs are
+essential---they rule out protocol logic bugs, multi-target loss, and
+tree-binding flaws. Note also how component breaks map to scheme security:
+recovering \code{SK.seed} from \code{PRF} enables universal signature forgery,
+while distinguishing \code{PRF} or recovering \code{SK.prf} from \code{PRF\_msg}
+breaks the exact security assumptions FIPS~205's reduction depends on (and lets
+an attacker predict per-message randomizers $R$).
 
-Yet a black-box proof stops at the wrapper boundary. To a black-box theorem,
+Yet a black-box proof stops at the wrapper boundary. Because iterative
+reduced-round white-box analysis of byte placement was omitted for FIPS~205's
+SHAKE and SHA-2 wrappers, convenience shaped their concrete layouts:
 concatenating \code{SK.prf || opt\_rand || M} inside one Keccak block looks
-identical to deriving a one-time salt key from \code{opt\_rand} alone and
-hashing $M$ separately. Likewise, putting a 32-byte public address into late
-message words of BLAKE3 looks identical to mixing a compact tweak into the very
-first column step, and exposing all 64 output bytes of ChaCha20 looks identical
-to folding half the state away. Because \SLHDSA{} stopped after its black-box
-reduction, convenience rather than internal round structure shaped its concrete
-byte layouts.
+identical to a black-box theorem as isolating $M$ in a separate pass, putting
+32-byte \code{ADRS} into late BLAKE3 words looks identical to mixing a compact
+tweak into column~0, and exposing all 64 ChaCha20 bytes looks identical to
+folding half the state away.
 
 \paragraph{How \SLINCS{} was built: black-box reductions integrated with
 iterative white-box cryptanalysis.}
@@ -666,10 +680,13 @@ witness~\cite{goldzweig2026} (not yet peer-reviewed, independently verified by
 us against stock \code{b3sum} multi-block padding and inside our Lean~4.34.1
 kernel in \code{proofs/Spec.lean}) relies on free multi-block differential
 cancellation that does not transfer to BLINCS's fixed-key, single-block
-\code{SM-TCR}/\code{PRF} calls---and our 64-core SAT audit shows 4-round
-full-state re-collision on Goldzweig's support $\{2,3,11,13\}$ is
-\code{drat-trim} \code{UNSAT} ($0.87\,$s), with \code{R2}+\code{R3} coupling
-stalling once \code{R2} freezes $(m_2, m_{11})$.
+\code{SM-TCR}/\code{PRF} calls---and our 64-core SAT audit draws a sharp 4-round line on Goldzweig's support
+$\{2,3,11,13\}$: full 512-bit \code{R3} re-collision is \code{drat-trim}
+\code{UNSAT} ($0.87\,$s), while reverse 3-stage decoupling solves exact 2-round
+\code{R2}($\Delta S_{R1}=\{0,10\}\to\Delta S_{R2}=0$)+\code{R3}(folded) in
+$56.9\,$s (kernel-verified in \code{Blake3.lean}), showing the true 4-round
+barrier lies in full \code{R0}+\code{R1}$\leftrightarrow$\code{R2}+\code{R3}
+joint coupling.
 
 \paragraph{AES-256 (14 rounds) and AES-128 (10 rounds).}
 Single-permutation Matyas--Meyer--Oseas (\code{MMO(x) = E(x) $\oplus$ x}, as in
@@ -755,7 +772,7 @@ both MD4 and MD2 from complete full-round failure!
 
 Every structural claim above rests on a concrete, kernel-checked Lean~4.34.1
 theorem in \code{devonjonte/\allowbreak hash-collision-\allowbreak frontier/\allowbreak
-proofs/\allowbreak SlhDsaAttacks.lean} (commit \code{3a09926}, with zero
+proofs/\allowbreak SlhDsaAttacks.lean} (commit \code{622dfc9}, with zero
 \code{sorry} and zero \code{native\_decide}, using standard Lean axioms only; full
 reproducibility scripts live in the same repository and~\cite{blincs_whitebox}).
 Table~\ref{tab:ledger} lists the highest \emph{broken} round count ($<2^{128}$
@@ -861,6 +878,31 @@ cryptanalysis iterate together.
 National Institute of Standards and Technology,
 \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)},
 FIPS PUB 205, August 2024.
+
+\bibitem{sphincs15}
+D.~J.~Bernstein et~al.,
+\emph{SPHINCS: Practical Stateless Hash-Based Signatures},
+EUROCRYPT 2015, LNCS 9056, pp.~368--397.
+
+\bibitem{harakav2}
+S.~K\"olbl, M.~M.~Lauridsen, F.~Mendel, and C.~Rechberger,
+\emph{Haraka v2 --- Efficient Short-Input Hashing for Post-Quantum Applications},
+IACR ToSC 2016(2), pp.~1--29.
+
+\bibitem{pkc22}
+R.~Perlner, J.~Kelsey, and D.~Cooper,
+\emph{Breaking Category Five SPHINCS+ with SHA-256},
+PQCrypto 2022, LNCS 13512, pp.~501--522.
+
+\bibitem{hk22}
+A.~H\"ulsing and M.~Kudinov,
+\emph{Recovering the Tight Security Proof of SPHINCS+},
+ASIACRYPT 2022, LNCS 13794, pp.~3--33.
+
+\bibitem{bdhms24}
+M.~Barbosa, F.~Dupressoir, A.~H\"ulsing, M.~Meijers, and P.-Y.~Strub,
+\emph{A Tight Security Proof for SPHINCS+, Formally Verified},
+ASIACRYPT 2024, pp.~35--67.
 
 \bibitem{huang2017}
 S.~Huang, X.~Wang, G.~Xu, M.~Wang, and J.~Zhao,
