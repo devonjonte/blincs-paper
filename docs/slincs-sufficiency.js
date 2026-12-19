@@ -179,6 +179,16 @@
     },
     sha256: {
       full: 64, unit: "steps", xTicks: [1, 16, 22, 32, 39, 48, 64],
+      naive: [
+        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "FIPS 205 SLH-DSA-SHA2-128s: S1..16 O(1) (plus PRF pre-key ADRS^c breaks 10–11s via 7-Lean-theorem Pre-Key Smuggler vs. Keyed-IV 9s)", href: "slincs-sha256-attacks.html#s1-16" },
+        { r: 16, y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "FIPS 205 SLH-DSA-SHA2-128s: S9..16 exact 8-step bridge (O(1))", href: "slincs-sha256-attacks.html#s1-16" },
+        { r: 17, y: 10,    t: 10,    ram: "O(1)",  status: "naive", name: "FIPS 205 SLH-DSA-SHA2-128s: S17 bridge [2..9] (13.5 ms live)", href: "slincs-sha256-attacks.html#s17" },
+        { r: 18, y: 32,    t: 32,    ram: "O(1)",  status: "naive", name: "FIPS 205 SLH-DSA-SHA2-128s: S18 (2^32 T×M')", href: "slincs-sha256-attacks.html#s18" },
+        { r: 19, y: 64,    t: 64,    ram: "O(1)",  status: "naive", name: "FIPS 205 SLH-DSA-SHA2-128s: S19 O(1)-RAM check (2^64 T×M')", href: "slincs-sha256-attacks.html#s18" },
+        { r: 20, y: 91.3,  t: 91.3,  ram: "1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHA2-128s: S20 + 1 MiB vOW golden collision (2^91.3 T×M')", href: "slincs-sha256-attacks.html#s20-23" },
+        { r: 21, y: 115.3, t: 115.3, ram: "1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHA2-128s: S21 + 1 MiB vOW golden collision (2^115.3 T×M')", href: "slincs-sha256-attacks.html#s20-23" },
+        { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "naive-stop", name: "FIPS 205 SLH-DSA-SHA2-128s reaches 2^128 single-user T×M' at N=22/64 (ties Fold128-SHA-256; note 11s pre-key PRF & 128b PK.seed 2^78.2 multi-user)", href: "slincs-sha256-stop.html" }
+      ],
       slincs: [
         { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "W1–W3 SHA-256: S1..8 unread W[15] flip (O(1))", href: "slincs-sha256-attacks.html#s1-16" },
         { r: 16, y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "W1–W3 SHA-256: S9..16 exact 8-step bridge (O(1))", href: "slincs-sha256-attacks.html#s1-16" },
@@ -395,16 +405,18 @@
     svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 8, "text-anchor": "middle", class: "chart-label" }, `${cfg.unit} attacked → (full = ${cfg.full})`));
 
     const nvStopR = nvPts && nvPts[nvPts.length - 1].status === "naive-stop" ? nvPts[nvPts.length - 1].r : null;
+    const slStopR = slPts[slPts.length - 1].status === "stopped" ? slPts[slPts.length - 1].r : null;
     const crWallPt = crPts.find((p) => p.status === "cr-wall") || null;
     const sameStopCrNv = nvStopR !== null && crWallPt !== null && nvStopR === crWallPt.r;
+    const sameStopSlNv = nvStopR !== null && slStopR !== null && nvStopR === slStopR;
 
     const crPath = crPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) - (sameStopCrNv && p.status === "cr-wall" ? 9 : 0)).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
     svg.appendChild(el("path", { d: crPath, fill: "none", stroke: "#dc2626", "stroke-width": 2.2, "stroke-dasharray": "6 4" }));
     if (nvPts) {
-      const nvPath = nvPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) + (sameStopCrNv && p.status === "naive-stop" ? 9 : 0)).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
+      const nvPath = nvPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) + (sameStopCrNv && p.status === "naive-stop" ? 9 : (sameStopSlNv ? 4 : 0))).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
       svg.appendChild(el("path", { d: nvPath, fill: "none", stroke: "#2563eb", "stroke-width": 2.2, "stroke-dasharray": "3 3" }));
     }
-    const slPath = slPts.map((p, i) => `${i ? "L" : "M"} ${xOf(p.r).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
+    const slPath = slPts.map((p, i) => `${i ? "L" : "M"} ${(xOf(p.r) - (sameStopSlNv ? 4 : 0)).toFixed(1)} ${yOf(p.y).toFixed(1)}`).join(" ");
     svg.appendChild(el("path", { d: slPath, fill: "none", stroke: "#047857", "stroke-width": 2.8 }));
 
     function bindNode(node, p) {
@@ -421,25 +433,25 @@
     }
     if (nvPts) {
       for (const p of nvPts) {
-        const cx = xOf(p.r), cy = yOf(p.y);
+        const cx = xOf(p.r) + (sameStopSlNv ? 4 : 0), cy = yOf(p.y);
         const isFull = p.r === cfg.full && p.y < 128;
-        bindNode(isFull ? makeBoom(cx, cy, 1.12) : (p.status === "naive-stop" ? makeCheckBurst(sameStopCrNv ? cx + 9 : cx, cy, 0.94) : el("polygon", { points: `${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`, fill: "#2563eb", stroke: "#fff", "stroke-width": 1.2, class: "pt-click" })), p);
+        bindNode(isFull ? makeBoom(cx, cy, 1.12) : (p.status === "naive-stop" ? makeCheckBurst(sameStopCrNv ? cx + 9 : (sameStopSlNv ? cx + 5 : cx), cy, 0.94) : el("polygon", { points: `${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`, fill: "#2563eb", stroke: "#fff", "stroke-width": 1.2, class: "pt-click" })), p);
       }
       const nvStop = nvPts[nvPts.length - 1];
       if (nvStop.status === "naive-stop") {
-        const dx = sameStopCrNv ? 22 : (key === "minishake" || key === "sha3" || key === "turboshake" ? 24 : (key === "ascon" ? 14 : (key === "sha1" ? 18 : 0)));
+        const dx = sameStopCrNv ? 22 : (sameStopSlNv ? 30 : (key === "minishake" || key === "sha3" || key === "turboshake" ? 24 : (key === "ascon" ? 14 : (key === "sha1" ? 18 : 0))));
         svg.appendChild(el("text", { x: xOf(nvStop.r) + dx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#2563eb" }, `SLH-DSA ${nvStop.r}`));
       }
     }
     for (const p of slPts) {
-      const cx = xOf(p.r), cy = yOf(p.y);
+      const cx = xOf(p.r) - (sameStopSlNv ? 4 : 0), cy = yOf(p.y);
       const isFull = p.r === cfg.full && p.y < 128;
-      bindNode(isFull ? makeBoom(cx, cy, 1.15) : (p.status === "stopped" ? makeCheckBurst(cx, cy, 1.12) : el("circle", { cx, cy, r: 5.5, fill: "#047857", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })), p);
+      bindNode(isFull ? makeBoom(cx, cy, 1.15) : (p.status === "stopped" ? makeCheckBurst(sameStopSlNv ? cx - 5 : cx, cy, 1.12) : el("circle", { cx, cy, r: 5.5, fill: "#047857", stroke: "#fff", "stroke-width": 1.5, class: "pt-click" })), p);
     }
 
     const stopPt = slPts[slPts.length - 1];
     if (stopPt.status === "stopped") {
-      const sdx = key === "sha1" ? -18 : 0;
+      const sdx = key === "sha1" ? -18 : (sameStopSlNv ? -30 : 0);
       svg.appendChild(el("text", { x: xOf(stopPt.r) + sdx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#047857" }, `SLINCS ${stopPt.r}`));
     }
     if (crWallPt) {
