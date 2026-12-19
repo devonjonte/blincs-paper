@@ -1,0 +1,278 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.80in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+\definecolor{ink}{HTML}{0F172A}
+\definecolor{muted}{HTML}{475569}
+\definecolor{greenhi}{HTML}{047857}
+\definecolor{bluehi}{HTML}{1D4ED8}
+\definecolor{purplehi}{HTML}{6D28D9}
+\definecolor{redhi}{HTML}{B91C1C}
+\definecolor{boxbg}{HTML}{F8FAFC}
+\definecolor{boxbd}{HTML}{CBD5E1}
+
+\newcommand{\SLH}{\ensuremath{\mathsf{SLH\mathchar`-DSA}}}
+\newcommand{\SLINCS}{\ensuremath{\mathsf{SLINCS}}}
+\newcommand{\BLINCS}{\ensuremath{\mathsf{BLINCS}}}
+\newcommand{\BTHREE}{\ensuremath{\mathsf{BLAKE3}}}
+\newcommand{\SHATWO}{\ensuremath{\mathsf{SHA\mathchar`-256}}}
+\newcommand{\SHATHREE}{\ensuremath{\mathsf{SHA\mathchar`-3}}}
+\newcommand{\SHATHREETWO}{\ensuremath{\mathsf{SHA3\mathchar`-256}}}
+\newcommand{\SHAONEDC}{\ensuremath{\mathsf{SHA1DC}}}
+
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}
+\def\UrlBreaks{\do\_\do\/\do\-\do\.}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\sloppy
+\hbadness=2000
+
+\newcommand{\takeawaybox}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{boxbd}{boxbg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+    \small\textbf{\color{ink}#1}\par\smallskip\noindent #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{\vspace{-1.4em}\textbf{\Large Choosing Among the Big Three:\\[0.2em]
+Machine-Checked Safety, Speed, and Energy Evidence for \BTHREE, \SHATWO, and \SHATHREE}}
+\author{Devon Jonte\\
+\small\texttt{devonjonte@users.noreply.github.com} \quad\textperiodcentered\quad
+\href{https://github.com/devonjonte/hash-collision-frontier}{\texttt{github.com/devonjonte/hash-collision-frontier}}}
+\date{December 19, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.8em}
+
+\begin{abstract}
+\noindent
+Match the cryptographic hash function to the workload:
+\textbf{(1)}~for file hashing (\texttt{b3sum}/\texttt{sha256sum}), content-addressable storage, and version control (Git/\texttt{git-bolt}), use \textbf{32-byte \BTHREE} as primary, paired with a dual-hash archival commitment (\BTHREE+\SHATWO\ or \SHATHREETWO) where multi-decade hedging matters;
+\textbf{(2)}~for \SLINCS\ stateless post-quantum signatures, use \textbf{\BLINCS} (single-block 32-byte folded \BTHREE) as default and \textbf{\SLINCS-\SHATHREETWO} as the explicit algorithm-diversity hedge; and
+\textbf{(3)}~for low-volume master key derivation or arbitrary-length extendable-output functions ($>32$~B), use \textbf{\SHATHREETWO/\texttt{SHAKE256}}.
+
+This paper backs each recommendation with reproducible, machine-checked evidence: six Lean~4.34.1 theorems (\code{proofs/BigThreeSafety.lean}, zero \texttt{sorry}, zero \code{native_decide}); 196 independently verified \texttt{drat-trim} SAT certificates covering \BTHREE\ round scaling ($3\mathrm{r}\dots 10\mathrm{r}$), multi-block chaining, and signed-modular lower bounds; 64-core reduced-round decay experiments; and published 7-machine throughput, single-threaded vs.\ multi-threaded CLI, hardware RAPL energy, and signature benchmarks. Pairing security proofs with measured speed and energy costs keeps recommendations practical for real deployments.
+\end{abstract}
+
+\section{Introduction: Pairing Objective Safety With Real-World Speed and Energy}
+
+Security recommendations succeed when real teams actually adopt them. For decades after \texttt{MD5} and \texttt{SHA-1} collisions became practical, developers kept legacy hashes in production because migration felt costly. Today, Git still relies on collision-detecting \SHAONEDC\ even though published \texttt{bench-hashes} measurements (Section~\ref{sec:perf}) show that \SHAONEDC\ ($653$--$891$~MB/s on 128~MiB; $170$--$216$~ns/msg batched) runs slower than all three modern hashes---up to $46\times$ slower and $83\times$ more energy-hungry than \BTHREE.
+
+Recommendations that ignore hardware cost face the same adoption barrier from the opposite side: mandating \SHATHREETWO\ on every hot path pays a $6\times$--$54\times$ single-threaded ($11\times$--$113\times$ multi-threaded) throughput penalty and a $13\times$--$99\times$ energy penalty. This study separates \emph{scientifically established proofs and hardware measurements} from \emph{engineering trade-off judgments}, states every fairness caveat explicitly (including single-threaded vs.\ multi-threaded comparisons, \texttt{HMAC-SHA-256}, and faster Keccak variants such as \texttt{TurboSHAKE}/\texttt{KangarooTwelve}), and shows where each member of the Big Three earns its place.
+
+\takeawaybox{Plain-Language Guide to Projects and Terms (For Readers New to This Repository)}{%
+\begin{itemize}[leftmargin=1.3em,itemsep=1.5pt,topsep=1pt]
+  \item \textbf{\SLH\ and \SLINCS/\BLINCS:} \SLH\ (NIST FIPS~205) is the standardized stateless hash-based post-quantum signature scheme. \SLINCS\ is a streamlined stateless signature family designed with joint black-box and white-box auditing; \BLINCS\ is its \BTHREE\ instantiation.
+  \item \textbf{4-Rung Evidence Ladder (Rungs~1--4):} We grade every defensive claim by strength: Rung~1 (empirical search), Rung~2 (SAT/\texttt{drat-trim} certified lower bound in a stated algebra), Rung~3 (full concrete round model), and \textbf{Rung~4} (unconditional mathematical theorem verified by the Lean~4 kernel).
+  \item \textbf{KAT, \texttt{drat-trim}, and RAPL:} A \textbf{KAT} (Known-Answer Test) verifies our reference code against official test vectors. \textbf{\texttt{drat-trim}} is an independent proof checker that validates SAT solver unsatisfiability certificates. \textbf{RAPL} (Running Average Power Limit) is the CPU's built-in hardware energy counter, reported in Joules per gigabyte (J/GB) or nanojoules per hash (nJ/msg).
+  \item \textbf{Cryptanalytic metrics:} \textbf{DL bias} (differential-linear z-score, $\sigma$) tests whether flipping one input bit biases any output bit ($2.5\sigma$--$3.7\sigma$ is pure noise for 256 bits). A \textbf{16-D cube} sums outputs over $2^{16}$ inputs to detect low algebraic degree (exact $0$ exposes low-degree structure). \textbf{$\mathrm{adp}^{\oplus}$} measures exact probability of a signed-modular difference across XOR (the algebra behind Goldzweig's 3-round \BTHREE\ collision). \textbf{$\ker(\theta)$} is the column-parity-zero subspace of Keccak's linear layer $\theta$.
+\end{itemize}
+}
+
+\section{Unified Evidence Summary Across the Big Three}
+\label{sec:summary}
+
+All full-round standardized members of the Big Three---\BTHREE\ (7~rounds~\cite{blake3}), \SHATWO\ (64~steps~\cite{fips180}), and \SHATHREETWO/\texttt{SHAKE256} (24~rounds~\cite{fips202})---remain unbroken for collision, preimage, and second-preimage resistance. Table~\ref{tab:master} compares their proved mode security, current reduced-round cryptanalytic frontiers (Omer Goldzweig's December~2026 129-byte real-IV 3-round \BTHREE\ collision~\cite{goldzweig2026}, verified at compile time in \code{proofs/Spec.lean}; 39/31-step \SHATWO~\cite{sha256cr}; 6/5-round \SHATHREE~\cite{keccakcr}; and FIPS~205 \SLH~\cite{fips205}), single-threaded (\textbf{1T}) and multi-threaded (\textbf{MT}) throughput, and hardware RAPL energy.
+
+\textbf{Fairness note on round percentages:} One \BTHREE\ round executes 8~ARX quarter-rounds touching all 16~message words twice; one \SHATWO\ step mixes one message word through a shift register; one \SHATHREE\ round applies a 1600-bit $\theta/\rho/\pi/\chi/\iota$ permutation. Unbroken percentages therefore measure the \emph{fraction of each design's own round budget still standing}, and should always be read alongside absolute unbroken round counts ($4$, $25$, $18$) and cryptanalysis history ($6$/$14$, $25$, $18$~years).
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4.2pt}
+\caption{Head-to-head comparison of the Big Three across Lean-4-proved mode properties, December~2026 unbroken frontiers, published 1T and MT throughput (\texttt{bench-hashes} 0.24.0), and measured RAPL energy.}
+\label{tab:master}
+\begin{tabular}{@{}L{4.05cm}L{3.75cm}L{3.65cm}L{3.80cm}@{}}
+\toprule
+\textbf{Property / Metric} & \textbf{\BTHREE\ (7 rounds)} & \textbf{\SHATWO\ (64 steps)} & \textbf{\SHATHREE\ (24 rounds)} \\
+\midrule
+Raw CR unbroken & \textbf{4/7 (57.1\%)} \newline 3r prac.\ (Dec 2026) & 25/64 (39.1\%) \newline 39s $<2^{128}$, 31s prac. & \textbf{18/24 (75.0\%)} \newline 6r $<2^{128}$, 5r prac. \\
+\addlinespace[2pt]
+FIPS~205 \SLH-128s & \textbf{5/7 (71.4\%)} \newline 2r live ($2^{32}$) & 43/64 (67.2\%) \newline 21s; 11s pre-key & 17/24 (70.8\%) \newline 7r determ.\ (inverts CR); 5r hedged \\
+\addlinespace[2pt]
+\SLINCS\ vNext & \textbf{6/7 (85.7\%)} \newline safe from 2/7 & 43/64 (67.2\%) \newline safe from 22/64 & 20/24 (83.3\%) \newline safe from 5/24 \\
+\addlinespace[2pt]
+Direct keyed hash & \textbf{Non-extensible} (\texttt{ROOT}) & \textbf{Extensible} (use HMAC) & \textbf{Non-extensible} (512-b cap.) \\
+Long-file 2nd-preimage & \textbf{Immune} (64-b ctr) & $2^{256-k}$ on $2^k$ blocks & \textbf{Immune} ($2^{256}$) \\
+Generic multi-collision & $t \cdot 2^{128}$ (256-b CV) & $t \cdot 2^{128}$ (256-b CV) & \textbf{$2^{256}$} (512-b cap.) \\
+Hidden state (32/64~B) & \textbf{256~b} / \textbf{0~b (XOF)} & 0~b (Davies--Meyer) & \textbf{512~b (all squeezes)} \\
+Native Merkle / tree & \textbf{Built-in} (SIMD+MT) & Sequential only & Sequential only* \\
+\addlinespace[2pt]
+128~MiB M6 (1T / MT) & \textbf{6.28 / 21.5~GB/s} & 3.47~GB/s (Armv8 hw) & 1.08~GB/s (Armv8 hw) \\
+128~MiB EPYC (1T / MT) & \textbf{8.60 / 30.0~GB/s} & 2.01~GB/s (SHA-NI) & 0.55~GB/s ($15.6\times$ 1T) \\
+128~MiB Xeon no-SHA & \textbf{2.65 / 7.91~GB/s} & 0.38~GB/s ($7.0\times$ 1T) & 0.35~GB/s ($7.6\times$ 1T) \\
+\addlinespace[2pt]
+Batch 64~B M6 (1T/MT) & \textbf{10.5 / 2.9~ns/msg} & 29.2~ns/msg ($2.8\times$ 1T) & 117.4~ns/msg ($11.2\times$ 1T) \\
+Batch 64~B EPYC (1T/MT) & \textbf{5.0 / 2.4~ns/msg} & 70.5~ns/msg ($14.1\times$ 1T) & 270.6~ns/msg ($54.1\times$ 1T) \\
+\addlinespace[2pt]
+RAPL 9700X 1~MiB & \textbf{5.87 (1T) / 1.43 (MT)} & 22.33~J/GB ($3.8\times$ 1T) & 82.96~J/GB ($14.1\times$ 1T) \\
+RAPL 9700X Batch 1024 & \textbf{386 (1T) / 122 (MT)} & 3,399~nJ ($8.8\times$ 1T) & 12,062~nJ ($31.2\times$ 1T) \\
+\addlinespace[2pt]
+Cryptanalysis age & 6~yr (\BTHREE) / 14~yr (B2) & \textbf{25~yr} (40s wall) & \textbf{18~yr} (7r CR wall) \\
+\bottomrule
+\end{tabular}
+\par\smallskip\raggedright\small
+*Non-FIPS 12-round Keccak variants (\texttt{TurboSHAKE128}, \texttt{KangarooTwelve}) add tree hashing and cut Keccak permutation cost roughly in half (at a 50\% CR margin); standard FIPS~202 \SHATHREETWO\ and \texttt{SHAKE256} use 24 sequential rounds.
+\end{table}
+
+\section{Machine-Checked Mode-Level and Structural Proofs (Lean~4.34.1)}
+\label{sec:lean}
+
+Even assuming an idealized compression function or permutation, outer mode geometry creates permanent, verifiable security differences. All six theorems below are kernel-checked in \code{proofs/BigThreeSafety.lean} (Lean~4.34.1, zero \texttt{sorry}, zero \code{native_decide}):
+
+\begin{theorem}[Mode and Structural Laws of the Big Three (\code{BigThreeSafety.lean}, Rung~4)]\leavevmode
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Raw \SHATWO\ Merkle--Damg\aa rd length extension and expandable cycles} (\code{sha256_merkle_damgard_length_extension_and_cycle_expander}, zero axioms): for any compression function $F$, observing $h = \mathrm{MD}_F(\mathrm{IV}, M)$ determines $\mathrm{MD}_F(\mathrm{IV}, M \mathbin{\|} M') = \mathrm{MD}_F(h, M')$ without knowing $M$. Standard keyed wrappers (\texttt{HMAC-SHA-256}, \texttt{HKDF}) close length extension by adding an outer pass; direct constructions $\SHATWO(K \mathbin{\|} M)$ remain extensible. Independently, any fixed-point cycle $F(\mathrm{st}, B) = \mathrm{st}$ yields arbitrary-length colliding prefixes $B^k$ for all $k \in \mathbb{N}$ (the algebraic engine of Kelsey--Schneier long-file second preimages, degrading to $2^{256-k}$ on $2^k$-block files).
+  \item \textbf{\BTHREE\ native mode separation and counter binding} (\code{blake3_mode_domain_separation_and_counter_binding}): official domain flags in state word $v[15]$ make \texttt{ROOT} ($\text{bit }3 = 1$) disjoint from all intermediate chunk and parent chaining values ($\text{bit }3 = 0$), closing length extension in a single pass, and make default hashing (\texttt{0x00}), \code{KEYED_HASH} (\texttt{0x10}), \code{DERIVE_KEY_CONTEXT} (\texttt{0x20}), and \code{DERIVE_KEY_MATERIAL} (\texttt{0x40}) pairwise disjoint on step~1 of \code{R0_Col} (round~0's column quarter-round step). Injectively encoding the 64-bit \code{chunk_counter} into $(v[12], v[13])$ prevents unindexed fixed-point expanders across chunk boundaries.
+  \item \textbf{Hidden-state and XOF fiber widths} (\code{big_three_hidden_state_and_xof_fibers}):
+    \begin{itemize}[leftmargin=1.3em,itemsep=1pt,topsep=1pt]
+      \item \SHATWO\ Davies--Meyer ($y = \mathrm{IV} + S_{\mathrm{out}}$): \textbf{0 hidden bits} ($S_{\mathrm{out}} = y - \mathrm{IV}$ uniquely).
+      \item \BTHREE\ 64-byte unfolded XOF ($\mathrm{out}_{\mathrm{lo}} = \mathrm{lo} \oplus \mathrm{hi}$, $\mathrm{out}_{\mathrm{hi}} = \mathrm{hi} \oplus \mathrm{cv}$): \textbf{0 hidden bits} ($\mathrm{hi} = \mathrm{out}_{\mathrm{hi}} \oplus \mathrm{cv}$, $\mathrm{lo} = \mathrm{out}_{\mathrm{lo}} \oplus \mathrm{hi}$ uniquely). Live 2-round empirical verification confirms $331.60\sigma$ leakage unfolded vs.\ $13.05\sigma$ folded.
+      \item \BTHREE\ 32-byte folded hash ($\mathrm{out} = \mathrm{lo} \oplus \mathrm{hi}$): exact \textbf{$2^{256}$ hidden fiber}.
+      \item \SHATHREETWO/\texttt{SHAKE256} sponge: exact \textbf{$2^{512}$ hidden capacity fiber} across \emph{all} rate observations and squeeze lengths, raising generic Joux multi-collision cost from $t \cdot 2^{128}$ to $2^{256}$.
+    \end{itemize}
+  \item \textbf{Exact integer-ratio margin orderings} (\code{big_three_objective_margin_orderings}, zero axioms): exact cross-multiplication verifies that raw CR orders $\SHATHREE\ (18/24) > \BTHREE\ (4/7) > \SHATWO\ (25/64)$, FIPS~205 \SLH\ orders $\BTHREE\ (5/7) > \SHATHREE\ (17/24 < 18/24) > \SHATWO\ (43/64)$, and \SLINCS\ vNext orders $\BTHREE\ (6/7 = 85.7\%) > \SHATHREE\ (20/24 = 83.3\%) > \SHATWO\ (43/64 = 67.2\%)$.
+  \item \textbf{Dual-hash combiner security for \texttt{git-bolt} and archival manifests} (\code{dual_hash_combiner_collision_and_preimage_harder}, zero axioms): any collision or second preimage on $H_{12}(x) = (H_1(x), H_2(x))$ breaks \emph{both} $H_1$ and $H_2$ simultaneously; any attack breaking $H_1$ alone (such as SHAttered on \texttt{SHA-1}) fails against $H_{12}$ whenever $H_2$ separates the pair.
+  \item \textbf{Universal signed-modular $\mathrm{adp}^{\oplus} \le 1/2$ carry-parity law} (\code{adp_xor_lowest_active_nonmsb_exact_half}): for \emph{any} bit-width $w \ge 2$ and any feasible additive XOR differential $(\alpha,\beta \to \gamma)$, at the lowest active bit $k < w-1$ (incoming carries $0$), exactly $2$ of the $4$ bit pairs $(x_k, y_k)$ flip carry-out parity, forcing $-\log_2 \mathrm{adp}^{\oplus}(\alpha,\beta \to \gamma) \ge 1.000$~bit. All four \BTHREE\ rotations $(16,12,8,7)$ map the MSB \texttt{0x80000000} strictly below bit~31, so a zero-cost MSB-only signed difference never survives a rotation.
+\end{enumerate}
+\end{theorem}
+
+\section{Reduced-Round Cryptanalysis, Signatures, and \BTHREE\ Scaling}
+\label{sec:crypt}
+
+\subsection{Head-to-Head Diffusion vs.\ Algebraic-Degree Decay}
+
+One unified KAT-verified 64-core C++20/OpenMP audit (\texttt{tools/big\_three\_decay\_audit.cpp}, $N = 2^{21}$ DL pairs and 16-D cubes across four random keys) reveals how each primitive behaves under reduced rounds (Figure~\ref{fig:decay}):
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+  \item \textbf{\BTHREE\ (7~rounds):} Carry-driven ARX nonlinearity destroys 16-D cubes by $2/7$ ($28.6\%$, $\min\mathrm{HW} = 117/256$) and eliminates DL bias by $3/7$ ($42.9\%$, $2.71\sigma$).
+  \item \textbf{\SHATWO\ (64~steps):} Late entry of message word $W[15]$ keeps deterministic $1448.15\sigma$ DL bias through $20/64$ ($31.2\%$) and exact zero 16-D cubes through $16/64$ ($25.0\%$), clearing cleanly to noise at $24/64$ ($37.5\%$, $3.15\sigma$).
+  \item \textbf{\SHATHREETWO\ (24~rounds):} Keccak's wide linear layer clears DL bias earliest at $4/24$ ($16.7\%$, $2.59\sigma$), while degree-2 $\chi$ preserves exact $0/256$ 16-D $\ker(\theta)$ cubes on $4/4$ keys at $4/24$.
+\end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.94\linewidth]{fig_big3/fig2_decay.png}
+  \caption{Head-to-head 64-core empirical decay across the Big Three (\code{tools/big_three_decay_audit.cpp}, official empty-string KATs verified at startup). \SHATHREETWO\ clears statistical DL bias earliest ($16.7\%$) while retaining exact algebraic cubes; \BTHREE\ eliminates 16-D cubes by $2/7$ ($28.6\%$).}
+  \label{fig:decay}
+\end{figure}
+
+\subsection{Stateless Hash-Based Signatures (\SLH\ vs.\ \SLINCS\ vNext)}
+
+Stateless hash-based signatures turn a hash function into thousands of keyed tweakable calls per signature. How the signature wrapper lays out the key, tweak, and message inside the hash block directly changes the unbroken security margin:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+  \item \textbf{FIPS~205 \SLH-\texttt{SHAKE}-128s:} Placing the signer's message inside lanes \texttt{L4..L16} of \texttt{PRF\_msg} leaves $512$ bits inside $\ker(\theta)$ (Lean~4 proved in \texttt{proofs/SlhDsaAttacks.lean}), enabling a deterministic $7/24$ cube distinguisher that breaks \emph{more} rounds than raw \SHATHREE\ collision resistance ($6/24$). Even hedged mode retains a $26$-bit $\chi_0$-independent cube in \texttt{ADRS}, breaking $5/24$ live at $2^{17}$ ($4/4$ keys).
+  \item \textbf{\SLINCS\ vNext wrapper hardening:} Two structural rules close both surfaces across all hash families: (i)~\textbf{rule~\texttt{P6(b)}} enforces single-block compression calls with $\ge N$ hidden state bits on compression functions (selecting 32-byte folded \BTHREE\ and excluding unfolded 64-byte XOF) and $\ge 2N$ capacity on sponges; and (ii)~for \SHATHREE, \texttt{Process} (the \SLINCS\ message-hashing wrapper) plus a duplicated 58-bit row-0 tweak limits every $\ker(\theta)$ cube to $\alpha \le 15 < 17$ (Lean~4 15-clique Pigeonhole proof), restoring safe operation from $5/24$ ($83.3\%$). Under these shared rules, \BLINCS\ achieves the highest unbroken margin of all three ($6/7 = 85.7\%$, safe from $2/7$).
+\end{itemize}
+
+\subsection{Post-Goldzweig \BTHREE\ Scaling and Signed-Modular Audit}
+
+Omer Goldzweig's December~2026 3-round \BTHREE\ collision ($129$~bytes, real IV) used signed-modular carry cancellations (\texttt{0x1dd0}) that bypassed XOR $\mathrm{xdp}^+$ lower bounds. Three independent tools audit \BTHREE\ directly in signed-modular and multi-block models (Figure~\ref{fig:scaling}):
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Exact signed-modular calibration (\code{tools/blake3_signed_naf_auditor.py}):} Implementing the exact 8-state Lipmaa--Wall\'en--Dumas $\mathrm{adp}^{\oplus}$ automaton (verified $4{,}096/4{,}096$) plus exact $\mathrm{adp}^{\mathrm{rotr}}$ measures Goldzweig's algebra gain directly: \code{R2_Diag} drops from $12.0$~bits (XOR) to \textbf{0.00~bits} (signed-modular); \code{R2_Col} drops from $39.0$ to $13.54$~bits; and \code{R1_Diag+R2} drops from $114.00$ to \textbf{52.21~bits}. On our Lean-verified 2-round \texttt{R2+R3} witness (solved in $56.91$~s via reverse decoupling), however, adding round~3 drives \emph{both} algebras above $680$~bits ($680.7$~b signed-modular; $692.0$~b XOR).
+  \item \textbf{Algebra-agnostic scaling and multi-block chaining} (\code{tools/blake3_multiblock_chaining_auditor.py}, \texttt{drat-trim} verified): Using Lean-4-proved quarter-round rigidity ($100\%$-tight on Goldzweig: exact minimum $11/24 == 11/24$), each added round forces $\approx +3$ active quarter-rounds under \emph{every} difference algebra:
+    \[
+      \small
+      3\mathrm{r}: 6G \to 3.5\mathrm{r}: 8G \to 4\mathrm{r}: 10G \to 5\mathrm{r}: 13G \to 6\mathrm{r}: 16G \to \mathbf{7\mathrm{r}: 19G} \to 8\mathrm{r}: 22G \to 10\mathrm{r}: 27G.
+    \]
+    Stock 7-round \BTHREE\ requires over $3\times$ as many active quarter-rounds as 3-round \BTHREE. Auditing two-block differential chaining ($\Delta\mathrm{cv}_1 \neq 0 \to \Delta\mathrm{cv}_2 = 0$) proves that the optimal sequential bottleneck $\min\max(G_0, G_1)$ saves at most $1G$ ($9G$ vs.\ $10G$ at $4\mathrm{r}$; $18G$ vs.\ $19G$ at $7\mathrm{r}$), while 1-child Merkle parents are strictly harder by $+2G$ to $+3G$ per block ($12G$ at $4\mathrm{r}$; $22G$ at $7\mathrm{r}$) because $\mathrm{cv}_L$ enters \texttt{R0\_Col} immediately.
+  \item \textbf{Sound 3-state signed-modular $\mathrm{adp}^{\oplus}$ SAT bounds (\texttt{drat-trim} verified):} Combining Theorem~1(6) with the 5-bit exhaustively verified 3-state algebra $\{\mathrm{ZERO}, \mathrm{PURE\_MSB}, \mathrm{HAS\_LO}\}$ certifies exact minimum non-MSB signed-modular XOR counts: $5$~bits on Goldzweig's \texttt{R1+R2} window (calibration gate passed), $18$~bits on full 3r folded, and $23$~bits on 4r \texttt{full512}.
+\end{enumerate}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.94\linewidth]{fig_big3/fig3_scaling.png}
+  \caption{\BTHREE\ post-Goldzweig scaling evidence. \textbf{(a)}~\texttt{drat-trim}-verified algebra-agnostic minimum active $G$-calls across $3\mathrm{r}\dots 10\mathrm{r}$ for single-block, two-block sequential chaining, and 1-child Merkle parents. \textbf{(b)}~Exact signed-modular ($\mathrm{adp}^{\oplus}+\mathrm{adp}^{\mathrm{rotr}}$) vs.\ XOR ($\mathrm{xdp}^+$) cost on Goldzweig's 3-round collision.}
+  \label{fig:scaling}
+\end{figure}
+
+\section{Single-Threaded vs.\ Multi-Threaded Speed, Energy, and Signatures}
+\label{sec:perf}
+
+Table~\ref{tab:energy} separates \textbf{1-thread (1T)} and \textbf{multi-threaded (MT)} measurements across \texttt{bench-hashes} (\texttt{0.24.0}, \texttt{c090bf4f}) and \texttt{bench-sigs} (\texttt{2026-12-10-blincs-0x67}). Separating 1T from MT is essential for fairness: \texttt{b3sum} uses Rayon multi-threading and memory mapping on a single file because \BTHREE's binary Merkle tree is natively parallel, whereas \SHATWO\ and \SHATHREETWO\ are structurally sequential on a single file, and MT package RAPL energy amortizes fixed idle platform power across active cores. Crucially, \textbf{even strictly single-threaded (1T)}, \BTHREE\ outperforms \SHATHREETWO\ by $5.8\times$--$15.6\times$ on 128~MiB files, $11.2\times$--$54.1\times$ on batched 64~B messages, and $14.1\times$--$31.2\times$ in RAPL electricity!
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{2.8pt}
+\caption{Published CLI file throughput (\code{b3sum.samples.tsv}, warm 1~GiB), hardware RAPL energy (\code{bench-hashes.samples.tsv}), and 64~B signature timings (\code{bench-sigs}), separating 1T from MT. Classical \texttt{Ed25519} and lattice post-quantum \texttt{ML-DSA-44} verify times are shown for speed context only.}
+\label{tab:energy}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+\textbf{Host / Workload} & \textbf{\BTHREE\ (1T/MT)} & \textbf{\SHATWO} & \textbf{\SHATHREETWO} & \textbf{\SHAONEDC/\texttt{md5}} & \textbf{vs.\ \BTHREE\ 1T (MT)} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Real CLI Warm 1~GiB File Hashing (\texttt{b3sum} vs.\ \texttt{sha256sum}/\texttt{sha1sum}/\texttt{md5sum}, MB/s)}} \\
+AMD EPYC 9255 & 9,751 / \textbf{152,633} & 1,981 & --- & 2,077 / 720 & \texttt{sha256}: $4.9\times$ ($77\times$) \\
+Ryzen 7 9700X & 10,165 / \textbf{41,798} & 2,492 & --- & 2,612 / 913 & \texttt{sha256}: $4.1\times$ ($17\times$) \\
+Apple M6 (hw) & 5,046 / \textbf{23,663} & 2,584 & --- & 2,513 / 871 & \texttt{sha256}: $2.0\times$ ($9.2\times$) \\
+Xeon E3 (no SHA) & 3,145 / \textbf{13,377} & 183 & --- & 241 / 505 & \texttt{sha256}: $17.2\times$ ($73\times$) \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Measured Hardware RAPL Energy (J/GB for files \& Merkle; nJ/msg for 1024-msg batches)}} \\
+9700X, 1~MiB & 5.87 / \textbf{1.43} & 22.33 & 82.96 & 74.48 (1DC) & \SHATHREE: $14.1\times$ ($58\times$) \\
+9700X, Batch & 386 / \textbf{122} & 3,399 & 12,062 & 10,114 (1DC) & \SHATHREE: $31.2\times$ ($99\times$) \\
+i7-12700K, Merkle & 41.0 / \textbf{22.1} & 155.1 & 706.9 & 335.2 (1DC) & \SHATHREE: $17.2\times$ ($32\times$) \\
+Xeon E3, Batch & 351 / \textbf{296} & 6,959 & 7,540 & 7,361 (1DC) & \SHATHREE: $21.5\times$ ($25\times$) \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{End-to-End 64~B Signatures (\BLINCS\ vs.\ FIPS~205 \SLH-\SHATWO-128s, sign / verify)}} \\
+Apple M6 & \textbf{1.72~ms / 11.7~$\mu$s} & \multicolumn{2}{r}{246.4~ms / 246.8~$\mu$s} & \texttt{Ed25519}: 16.5~$\mu$s & $143\times$ s / $21\times$ v \\
+Ryzen 9700X & \textbf{0.63~ms / 5.49~$\mu$s} & \multicolumn{2}{r}{77.1~ms / 118.5~$\mu$s} & \texttt{ML-DSA-44}: 11.5~$\mu$s & $123\times$ s / $22\times$ v \\
+EPYC 9255 & \textbf{0.79~ms / 6.87~$\mu$s} & \multicolumn{2}{r}{97.6~ms / 150.5~$\mu$s} & \texttt{Ed25519}: 37.0~$\mu$s & $124\times$ s / $22\times$ v \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig_big3/fig1_pareto.png}
+  \caption{Safety-vs.-speed and safety-vs.-energy Pareto frontiers. \textbf{(a)}~On 128~MiB files (Apple~M6 with SHA2+SHA3 silicon), \SHAONEDC\ occupies the worst quadrant (0\% CR, slowest); \BTHREE-7r and \SHATHREETWO\ anchor the Pareto frontier. \textbf{(b)}~Inside \SLINCS\ vNext (Ryzen~7 9700X RAPL), \BLINCS\ strictly dominates both \SHATWO\ and \SHATHREE\ on safety margin ($85.7\%$) and energy ($122$--$386$~nJ/msg).}
+  \label{fig:pareto}
+\end{figure}
+
+\section{Workload-Matched Recommendations and Round-Count Guidance}
+\label{sec:rec}
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=3pt]
+  \item \textbf{\SLINCS\ Stateless Post-Quantum Signatures:} Use \textbf{\BLINCS} (single-block 32-byte folded \BTHREE, rule~\texttt{P6(b)}) as the primary default, and offer \textbf{\SLINCS-\SHATHREETWO} (with \texttt{Process} + duplicated 58-bit row-0 tweak) as the explicit algorithm-diversity hedge. Inside \SLINCS\ vNext, \BTHREE\ achieves the highest unbroken margin ($85.7\%$, 5+ unbroken rounds), eliminates multi-block and 64-byte XOF exposure structurally, uses $31\times$--$99\times$ less energy than \SHATHREE, and verifies faster than \texttt{Ed25519} and \texttt{ML-DSA-44}. \SLINCS-\SHATHREETWO\ earns its place strictly as cryptographic-family insurance---and sits three full rounds safer than NIST's FIPS~205 \SLH-\texttt{SHAKE}-128s.
+  \item \textbf{File Hashing (\texttt{b3sum}), Backups, CAS, and Git / \texttt{git-bolt}:} Use \textbf{32-byte \BTHREE} as the default workhorse, paired with dual-hash commitments (\texttt{BLAKE3 + SHA-256} or \texttt{SHA3-256}) on archival commits and release manifests. Even single-threaded, \texttt{b3sum} beats \texttt{sha256sum} by $2.0\times$--$17.2\times$ ($9.2\times$--$77\times$ MT) and \texttt{md5sum} by $5.8\times$--$13.5\times$ ($26\times$--$212\times$ MT), removing every speed barrier to leaving \texttt{MD5}/\texttt{SHA-1}/\SHAONEDC\ behind. Theorem~1(5) proves that \texttt{git-bolt}'s dual-hash commitment resists any single-primitive break at negligible cost.
+  \item \textbf{Master KDFs, Arbitrary-Length XOFs ($>32$~B), and Rare Single Commitments:} Use \textbf{\SHATHREETWO/\texttt{SHAKE256}}. When a hash runs once per session or key ceremony, a $100$-nanosecond difference is invisible, and \SHATHREE's proved 512-bit hidden capacity across arbitrary squeeze lengths delivers a genuine Rung-4 safety advantage at zero user-visible cost. Where \SHATWO\ is mandated for legacy compatibility, wrap it in \texttt{HMAC-SHA-256} or \texttt{HKDF} rather than raw $\SHATWO(K \mathbin{\|} M)$.
+  \item \textbf{Choosing \BTHREE\ Round Counts (Stock 7r vs.\ Future 14r vs.\ 50r):} A first-order linear round-scaling estimate places a hypothetical 50-round \BTHREE\ near $0.88$~GB/s (1T) / $3.0$~GB/s (MT) on Apple~M6---matching hardware \SHATHREETWO\ ($1.08$~GB/s) while forfeiting NIST standardization and \SHATHREE's 512-bit capacity. Reserve a $2\times$-round \BTHREE-14r profile strictly as a contingency if a genuine $4.5\mathrm{r}$--$5\mathrm{r}$ real-IV \BTHREE\ collision ever appears (at which point \BTHREE-14r would reach $78.6\%$ CR margin while staying $6\times$--$27\times$ faster than \SHATHREETWO\ on batched workloads). Today, stock 7-round \BTHREE\ plus rule~\texttt{P6(b)}, dual-hash archival hedging, and active 4-round monitoring (\texttt{hash-collision-frontier \#11}) occupies the Pareto optimum.
+\end{enumerate}
+
+\section{Reproducibility and Explicit Escape-Hatch Ledger}
+
+All Lean~4 proofs, SAT scripts, 196 \texttt{drat-trim} receipts, and 64-core C++20 audits are open-source in the public repository \href{https://github.com/devonjonte/hash-collision-frontier}{\code{devonjonte/hash-collision-frontier}} (commit \texttt{049b53d}, verified via \mbox{\texttt{./verify\_all.sh -{}-board}} and 11/11 self-tests). Benchmarks are drawn verbatim from \code{servil-software-factory/bench-hashes} (\texttt{0.24.0}, \texttt{c090bf4f})~\cite{benchhashes} and \code{bench-sigs} (\code{2026-12-10-blincs-0x67})~\cite{benchsigs}.
+\emph{Scope and Escape-Hatch Ledger:} (i)~Theorem~1 mode proofs hold unconditionally under standard ideal-component assumptions (Rung~4); (ii)~reduced-round CR margins reflect December~2026 public cryptanalysis and will update if future attacks advance \BTHREE-r4, \SHATWO-40s, or \SHATHREE-7r; (iii)~3-state signed-modular SAT bounds count $\ge 1$~bit per active non-MSB XOR rather than summing full multi-bit NAF probabilities; (iv)~hypothetical \BTHREE-14r/50r speeds are first-order linear-round extrapolations ignoring cache/I/O ceilings; and (v)~RAPL energy reflects x86 package counters on four Linux hosts.
+
+\begin{thebibliography}{11}\small\raggedright\setlength{\itemsep}{1.5pt}
+\bibitem{blake3} J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere}, 2020.
+\bibitem{fips180} NIST, \emph{FIPS PUB 180-4: Secure Hash Standard (SHS)}, 2015.
+\bibitem{fips202} NIST, \emph{FIPS PUB 202: SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions}, 2015.
+\bibitem{fips205} NIST, \emph{FIPS PUB 205: Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, 2024.
+\bibitem{goldzweig2026} O.~Goldzweig (\texttt{@omergoldz}), \emph{Practical 129-Byte Real-IV Collision on 3-Round BLAKE3}, Dec.\ 2026; verified at compile time in \code{proofs/Spec.lean} of \code{devonjonte/hash-collision-frontier}.
+\bibitem{sha256cr} J.~Li, Z.~Liu, and L.~Song et al., \emph{Collision Attacks on 31-Step (Practical) and 39-Step (Theoretical) SHA-256}, EUROCRYPT/CRYPTO 2024--2025.
+\bibitem{keccakcr} L.~Song, G.~Liao, and J.~Guo, \emph{Non-Full Sbox Linearization: Collision Attacks on 5- and 6-Round Keccak/SHA3-256}, CRYPTO~2017 / EUROCRYPT~2021.
+\bibitem{ks05} J.~Kelsey and B.~Schneier, \emph{Second Preimages on $n$-Bit Hash Functions for Much Less Than $2^n$ Work}, EUROCRYPT~2005; A.~Joux, \emph{Multicollisions in Iterated Hash Functions}, CRYPTO~2004.
+\bibitem{shattered} M.~Stevens, E.~Bursztein, P.~Karpman, A.~Albertini, and Y.~Markov, \emph{The First Collision for Full SHA-1} (\SHAONEDC), CRYPTO~2017; H.~Lipmaa, J.~Wall\'en, and P.~Dumas, \emph{On the Additive Differential Probability of Exclusive-Or}, FSE~2004.
+\bibitem{benchhashes} Servil Software Factory, \code{bench-hashes} v0.24.0 (commit \texttt{c090bf4f}), published 7-machine throughput, CLI \texttt{b3sum}, and RAPL energy archive, Dec.\ 2026.
+\bibitem{benchsigs} Servil Software Factory, \code{bench-sigs} (\texttt{2026-12-10-blincs-0x67}), published 7-machine stateless signature benchmark archive, Dec.\ 2026.
+\end{thebibliography}
+
+\end{document}
