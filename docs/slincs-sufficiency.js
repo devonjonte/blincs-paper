@@ -48,7 +48,7 @@
       naive: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (SHA-3): N=1..4 O(1)", href: "#slhdsa-method" },
         { r: 5, y: 17,  t: 17,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (even HEDGED!): live N=5/24 all-256-bit zero cube (2^17, 4/4 keys via alpha=26 in 32 B ADRS)", href: "#slhdsa-method" },
-        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (det. PRF_msg: 11 attacker M lanes = 320 ker(theta) pairs beside SK.prf): live N=6/24 (17.15 s)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (det. PRF_msg, n=16: 13 attacker M lanes L4..L16 = 512 ker(theta) bits beside SK.prf): live N=6/24 (17.15 s)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
         { r: 7, y: 68,  t: 68,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (det. PRF_msg): proved N=7/24 (2^68 T×M' — inverts CR 7/24!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
         { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-SHAKE-128s reaches 2^128 T×M' at N=8/24 (hedged: N=6/24)", href: "#slhdsa-method" }
       ],
@@ -136,7 +136,7 @@
       naive: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128: N=1..4 O(1)", href: "#slhdsa-method" },
         { r: 5, y: 17,  t: 17,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128 (even HEDGED!): live N=5/12 all-256-bit zero cube (2^17, 4/4 keys via alpha=26 in 32 B ADRS)", href: "#slhdsa-method" },
-        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128 (det. PRF_msg: 320 ker(theta) pairs): live N=6/12 (22.7 s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
+        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128 (det. PRF_msg: 512 ker(theta) bits in L4..L16): live N=6/12 (22.7 s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
         { r: 7, y: 68,  t: 68,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128 (det. PRF_msg): proved N=7/12 (2^68 T×M' — inverts CR 6/12!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
         { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-TurboSHAKE128 reaches 2^128 T×M' at N=8/12 (hedged: N=6/12)", href: "#slhdsa-method" }
       ],
