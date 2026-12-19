@@ -30,6 +30,13 @@
   </div>
 
   <div class="callout">
+    <strong>SLINCS vNext Note (Dec 19, 2026):</strong> In <code>SLINCS vNext</code> (<code>#153</code>), <code>0x2 H_MSG_FIN</code> binds
+    <code>length_tag(M)</code> into the tweak, preventing Algorithm&nbsp;A<sub>1</sub> from changing message length (<code>|M<sup>*</sup>| = |M<sub>0</sub>|</code> is forced).
+    On full 64-byte messages (<code>|M<sub>0</sub>| = 64</code> B), all 16 message words remain free and A<sub>1</sub> still forges 1-round BLAKE3 in O(1);
+    on short messages <code>|M<sub>0</sub>| &le; 32</code> B (<code>w<sub>8..15</sub> = 0</code> forced), A<sub>1</sub> is blocked and 1-round attacks must target <code>0x4</code>/<code>0x8</code> secret-key recovery instead.
+  </div>
+
+  <div class="callout">
     <strong>Live Verification:</strong> Running
     <a href="https://github.com/devonjonte/bench-hashes/blob/2ec24a195/2026-12-11-slincs-sufficiency-ladder/forge_blincs_r1_short.py"><code>forge_blincs_r1_short.py</code></a>
     verified <strong>650 / 650</strong> deterministic forgeries across every message length 0..64&nbsp;B (10 random keys and salts each) in 28.22&nbsp;ms (43.4&nbsp;&mu;s/forgery).

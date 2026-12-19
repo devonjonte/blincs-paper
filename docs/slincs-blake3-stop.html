@@ -32,9 +32,25 @@
   </div>
 
   <div class="callout stop">
-    <strong>Core Takeaway:</strong> Hardened <code>BLINCS[BLAKE3f-r2]-short</code> reaches SLINCS-sufficiency at <strong>2 / 7 rounds (28.6%)</strong>,
-    strictly before collision resistance holds (Goldzweig exhibited a practical 3-round real-IV BLAKE3 collision on Dec 17, 2026; HashSmash estimates 2-round at 2<sup>62.62</sup>).
+    <strong>Core Takeaway (Updated for SLINCS vNext &amp; Goldzweig's 3-Round BLAKE3 Collision, Dec 19, 2026):</strong>
+    Hardened <code>BLINCS vNext</code> reaches SLINCS-sufficiency at <strong>2 / 7 rounds (28.6%)</strong>, strictly before both
+    FIPS&nbsp;205 <code>SLH-DSA-128s</code> (3/7 under SHAKE-style <code>ADRS</code> in <code>m[8..11]</code>) and collision resistance
+    (Omer Goldzweig exhibited a real-IV 129&nbsp;B / 3-block collision on 3-round BLAKE3 on Dec 17, 2026; see
+    <a href="https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"><code>POSTMORTEM_BLAKE3_R3.md</code></a>).
+    <strong>SLINCS vNext upgrades:</strong> replacing 64&nbsp;B <code>QuadFold</code> with <code>Parity-Locked TriFold</code>
+    (<code>&oplus;<sub>i</sub> rotl_bytes(c<sub>i</sub>, 4&middot;i)</code>, Lean&nbsp;4 + <code>drat-trim</code> exact <code>min W<sub>R0</sub> = 8</code> vs.&nbsp;1 on <code>QuadFold</code>),
+    hardening <code>0xC/0x3/0xD/0x1/0x2</code> with fixed-key <code>Double</code> (<code>Pass1 = A || B</code>, 3.19&sigma; noise at 1.5r&times;2),
+    and binding <code>length_tag(M)</code> in <code>0x2</code>/<code>0xD</code>.
+    <em>Escape-Hatch Ledger:</em> Rung-1 SAT bounds (<code>W<sub>R0</sub> &ge; 8</code>, <code>W<sub>xdp</sub> &ge; 37</code>) constrain single-block XOR models;
+    universal Lean&nbsp;4 D7/fold/TriFold theorems and our Rung-3 <code>BLAKE3-r4</code> concrete-pair <code>drat-trim</code> certificate (0.87&nbsp;s) hold without Markov approximations.
   </div>
+
+  <h2>Why Goldzweig's 3-Round BLAKE3 Collision Does Not Break BLINCS vNext</h2>
+  <ul>
+    <li><strong>Chosen-pair 3-block collision vs. fixed-<code>cv</code> second-preimage:</strong> Goldzweig's collision freely varies Block&nbsp;0 (to pick <code>cv<sub>1</sub></code>) and both messages <code>(m<sub>1</sub>, m<sub>2</sub>)</code> simultaneously across <code>{m[2], m[3], m[11], m[13]}</code> on middle-block <code>flags = 0</code>. Every internal BLINCS tree call (<code>0x5</code>–<code>0xB</code>) is single-block under fixed public <code>cv = P</code> with fixed honest target <code>m<sub>1</sub></code> (<code>SM-TCR</code> / <code>SM-PRE</code>), where message modification on <code>m<sub>1</sub></code> is impossible.</li>
+    <li><strong>Keyed <code>&Pi;<sub>msg</sub>(K<sub>msg</sub>, M)</code> closes offline chosen-pair attacks:</strong> On arbitrary-length messages (<code>|M| &gt; 64</code> B), <code>K<sub>msg</sub> = Double(P, R, &epsilon;, 0x1, 0)</code> depends on secret-derived salt <code>R</code> generated <em>after</em> <code>M</code> is fixed, converting offline collisions into fixed-<code>K<sub>msg</sub></code> second-preimage queries (and <code>0x2</code> <code>Double</code> runs <code>2r</code> rounds on <code>(D, R)</code>).</li>
+    <li><strong>4-round Rung-3 check:</strong> Granting an omnipotent 3-round oracle <code>dS<sub>R2</sub> = 0</code> on <code>{2, 3, 11, 13}</code>, exact 32-bit concrete-pair SAT (<code>drat-trim s VERIFIED</code> in 0.87&nbsp;s) proves full 512-bit state re-collision at Round&nbsp;3 is <code>UNSAT</code> (folded 256-bit <code>R3</code> remains open).</li>
+  </ul>
 
   <h2>Surface 1: Direct Algebraic &amp; SAT Inversion of <code>D_msg</code> (64 B &rarr; 256 b)</h2>
   <ul>

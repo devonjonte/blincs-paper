@@ -6,30 +6,30 @@
     blake3: {
       full: 7, unit: "rounds", xTicks: [1, 2, 3, 4, 5, 6, 7],
       naive: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "naive", name: "Naive BLAKE3_keyed(sk, P||adrs) (violates W2: tweak in m[8..11] skips Col 0): N=1 O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
-        { r: 2, y: 32,  t: 32,  ram: "<1 MiB",  status: "naive", name: "Naive BLAKE3_keyed(sk, P||adrs): N=2/7 live 33.91σ + 149/186b beam + 2^32 recovery", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
-        { r: 3, y: 128, t: 128, ram: "N/A",     status: "naive-stop", name: "Naive BLAKE3_keyed reaches 2^128 T×M' at N=3/7", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "naive", name: "SLH-DSA-128s BLAKE3 (FIPS 205 SHAKE-style PK||ADRS||SK puts 32 B ADRS in m[8..11], R0_Diag): N=1 O(1)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
+        { r: 2, y: 32,  t: 32,  ram: "<1 MiB",  status: "naive", name: "SLH-DSA-128s BLAKE3: N=2/7 live 33.91σ + 149/186b beam + 2^32 key recovery (two-block SHA2-style PK||0; ADRS^c||SK avoids m[8..11] in PRF but still exposes 64 B m[9] at 41.73σ in 9-block T_len)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp" },
+        { r: 3, y: 128, t: 128, ram: "N/A",     status: "naive-stop", name: "SLH-DSA-128s BLAKE3 reaches 2^128 single-user T×M' at N=3/7 (128b PK.seed lowers U=10^15 multi-user precomp to 2^78.2)", href: "slincs-blake3-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "BLINCS (W1–W3: 32 B fold + 58-bit tweak in v[12..13]): 1.0r bijection (43 us) & 1.5r blind recovery (0.31 ms)", href: "slincs-blake3-attack.html" },
-        { r: 2, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=2/7: triple-verified across 173.9B DL evals (<=4.13σ), drat-trim W_xdp<=36 & W_xlp<=6/10 UNSAT, and deg>=24 cubes (Waves 55–59)", href: "slincs-blake3-stop.html" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "BLINCS vNext (P6 Option B / W1–W3): 1.0r 64 B bijection (43 us; length_tag blocks length-changing A1 on |M|<=32 B) & 1.5r blind recovery (0.31 ms)", href: "slincs-blake3-attack.html" },
+        { r: 2, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=2/7: Parity-Locked TriFold (Lean 4 + drat-trim min W_R0=8 vs. 1), Double Pass1=A||B (3.19σ noise at 1.5r×2), 173.9B DL <=4.13σ, W_xdp>=37, W_xlp>=11; 3r Goldzweig CR does not transfer to fixed-cv SM-TCR/keyed Π_msg", href: "slincs-blake3-stop.html" }
       ],
       cr: [
         { r: 1, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "1-round BLAKE3 collision (closed-form O(1))", href: "https://github.com/devonjonte/bench-hashes/issues/6" },
-        { r: 2, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "2-round BLAKE3 collision: practical (<= 3r cost implied by Goldzweig's exhibited 3r collision; supersedes earlier unexhibited HashSmash 2^62.62 estimate)", href: "https://x.com/omergoldz/status/2133592917159629282" },
-        { r: 3, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "3-round BLAKE3 real-IV full collision exhibited (Goldzweig / @omergoldz, Dec 17, 2026: practical 129 B / 3-block pair; exact T/RAM unreported, plotted at practical scale; full 512-bit Block 1 collision)", href: "https://x.com/omergoldz/status/2133592917159629282" },
-        { r: 4, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (postmortem & audit of 3r break: hash-collision-frontier/POSTMORTEM_BLAKE3_R3.md)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" }
+        { r: 2, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "2-round BLAKE3 collision: practical (<= 3r cost implied by Goldzweig's exhibited 3r collision)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" },
+        { r: 3, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "3-round BLAKE3 real-IV full collision exhibited (Omer Goldzweig / @omergoldz, Dec 17, 2026: 129 B / 3-block pair, kernel-verified in Lean 4 Spec.lean)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" },
+        { r: 4, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (Rung-3 concrete-pair drat-trim UNSAT in 0.87s proves {2,3,11,13} cannot re-collide full 512b state at R3; folded R3 open)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" }
       ]
     },
     chacha: {
       full: 20, unit: "rounds", xTicks: [1, 2, 3, 4, 6, 7, 10, 15, 20],
       naive: [
-        { r: 1, y: 0,    t: 0,    ram: "O(1)",   status: "naive", name: "Naive 64 B unfolded ChaCha (violates W1: 0 hidden state bits): N=1..3 O(1)", href: "slincs-chacha-attacks.html" },
-        { r: 3, y: 0,    t: 0,    ram: "O(1)",   status: "naive", name: "Naive 64 B unfolded ChaCha: N=3 O(1) key recovery", href: "slincs-chacha-attacks.html" },
-        { r: 4, y: 16,   t: 16,   ram: "<1 MiB", status: "naive", name: "Naive 64 B unfolded ChaCha: N=4 differential-linear (~2^16 T×M')", href: "slincs-chacha-attacks.html" },
-        { r: 5, y: 48,   t: 48,   ram: "<1 MiB", status: "naive", name: "Naive 64 B unfolded ChaCha: N=5 live blind all-8-word key recovery (5.57 s)", href: "https://github.com/devonjonte/bench-hashes/issues/7" },
-        { r: 6, y: 77.4, t: 77.4, ram: "<1 MiB", status: "naive", name: "Naive 64 B unfolded ChaCha: N=6 PNB key recovery (2^77.4 T×M'; midpoint-PNB breaks 6r RFC 8439 < 2^128)", href: "slincs-chacha-attacks.html" },
-        { r: 7, y: 128,  t: 128,  ram: "N/A",    status: "naive-stop", name: "Naive 64 B unfolded ChaCha reaches 2^128 T×M' at N=7/20 (7r midpoint-PNB = 2^243.1)", href: "slincs-chacha-stop.html" }
+        { r: 1, y: 0,    t: 0,    ram: "O(1)",   status: "naive", name: "SLH-DSA-128s ChaCha (standard 64 B unfolded RFC 8439 block, 0 hidden state bits): N=1..3 O(1)", href: "slincs-chacha-attacks.html" },
+        { r: 3, y: 0,    t: 0,    ram: "O(1)",   status: "naive", name: "SLH-DSA-128s ChaCha: N=3 O(1) key recovery", href: "slincs-chacha-attacks.html" },
+        { r: 4, y: 16,   t: 16,   ram: "<1 MiB", status: "naive", name: "SLH-DSA-128s ChaCha: N=4 differential-linear (~2^16 T×M')", href: "slincs-chacha-attacks.html" },
+        { r: 5, y: 48,   t: 48,   ram: "<1 MiB", status: "naive", name: "SLH-DSA-128s ChaCha: N=5 live blind all-8-word key recovery (5.57 s)", href: "https://github.com/devonjonte/bench-hashes/issues/7" },
+        { r: 6, y: 77.4, t: 77.4, ram: "<1 MiB", status: "naive", name: "SLH-DSA-128s ChaCha: N=6 midpoint-PNB key recovery (2^77.4 T×M')", href: "slincs-chacha-attacks.html" },
+        { r: 7, y: 128,  t: 128,  ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s ChaCha reaches 2^128 T×M' at N=7/20", href: "slincs-chacha-stop.html" }
       ],
       slincs: [
         { r: 1, y: 0,    t: 0,    ram: "O(1)",  status: "broken", name: "W1–W3 Fold32-ChaCha (256 b hidden): 1 single round O(1) column inversion", href: "slincs-chacha-attacks.html" },
@@ -46,11 +46,11 @@
     sha3: {
       full: 24, unit: "rounds", xTicks: [1, 4, 5, 6, 7, 8, 12, 18, 24],
       naive: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Co-column SHA3-256 (violates W2: ker(theta) bypass): N=1..4", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
-        { r: 5, y: 20,  t: 20,  ram: "<1 MiB", status: "naive", name: "Co-column SHA3-256: live N=5/24 (1.14 s, d=16 cube)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
-        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "Co-column SHA3-256: live N=6/24 (17.15 s, d=32 cube)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
-        { r: 7, y: 68,  t: 68,  ram: "<1 MiB", status: "naive", name: "Co-column SHA3-256: proved N=7/24 (2^68 T×M' — inverts CR 7/24!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
-        { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "Co-column SHA3-256 reaches 2^128 T×M' at N=8/24", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (SHA-3): N=1..4 O(1)", href: "#slhdsa-method" },
+        { r: 5, y: 17,  t: 17,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (even HEDGED!): live N=5/24 all-256-bit zero cube (2^17, 4/4 keys via alpha=26 in 32 B ADRS)", href: "#slhdsa-method" },
+        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (det. PRF_msg: 11 attacker M lanes = 320 ker(theta) pairs beside SK.prf): live N=6/24 (17.15 s)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+        { r: 7, y: 68,  t: 68,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-SHAKE-128s (det. PRF_msg): proved N=7/24 (2^68 T×M' — inverts CR 7/24!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_sha3_256_r6_r7_live.cpp" },
+        { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-SHAKE-128s reaches 2^128 T×M' at N=8/24 (hedged: N=6/24)", href: "#slhdsa-method" }
       ],
       slincs: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 SHA3-256: N=1 exact GF(2) linear D_msg (0.12 ms)", href: "slincs-sha3-attacks.html#k1" },
@@ -69,11 +69,11 @@
     ascon: {
       full: 12, unit: "rounds", xTicks: [1, 2, 3, 4, 5, 6, 8, 12],
       naive: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Naive 128-bit Ascon-128 (violates P1/P2 256-bit key): N=1..2 O(1)", href: "slincs-ascon-attacks.html" },
-        { r: 3, y: 14,  t: 14,  ram: "<1 MiB", status: "naive", name: "Naive 128-bit Ascon-128: N=3 live cube recovery (0.08 s)", href: "slincs-ascon-attacks.html" },
-        { r: 4, y: 22,  t: 22,  ram: "<1 MiB", status: "naive", name: "Naive 128-bit Ascon-128: N=4 live cube recovery (4.6 s)", href: "slincs-ascon-attacks.html" },
-        { r: 5, y: 109, t: 109, ram: "<1 MiB", status: "naive", name: "Naive 128-bit Ascon-128: N=5 sparse cube (2^109 T×M' — inverts CR 5/12!)", href: "slincs-ascon-attacks.html" },
-        { r: 6, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "Naive 128-bit Ascon-128 reaches 2^128 T×M' at N=6/12", href: "slincs-ascon-stop.html" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "SLH-DSA-128s Ascon (FIPS 205 128-bit SK.seed): N=1..2 O(1)", href: "slincs-ascon-attacks.html" },
+        { r: 3, y: 14,  t: 14,  ram: "<1 MiB", status: "naive", name: "SLH-DSA-128s Ascon: N=3 live cube recovery (0.08 s)", href: "slincs-ascon-attacks.html" },
+        { r: 4, y: 22,  t: 22,  ram: "<1 MiB", status: "naive", name: "SLH-DSA-128s Ascon: N=4 live cube recovery (4.6 s)", href: "slincs-ascon-attacks.html" },
+        { r: 5, y: 109, t: 109, ram: "<1 MiB", status: "naive", name: "SLH-DSA-128s Ascon: N=5 sparse cube (2^109 T×M' — inverts CR 5/12!)", href: "slincs-ascon-attacks.html" },
+        { r: 6, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s Ascon reaches 2^128 T×M' at N=6/12", href: "slincs-ascon-stop.html" }
       ],
       slincs: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 Ascon-Hash256 (256-bit key, 256 b cap): N=1 direct inversion", href: "slincs-ascon-attacks.html" },
@@ -90,11 +90,11 @@
     aes256: {
       full: 14, unit: "rounds", xTicks: [1, 3, 4, 6, 7, 10, 14],
       naive: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Naive MMO-AES-256 (violates W1: invertible feedforward): N=1..3 O(1)", href: "slincs-aes256-attacks.html" },
-        { r: 4, y: 13,  t: 13,  ram: "O(1)",   status: "naive", name: "Naive MMO-AES-256: 4r Square + MDS DDT (live 233 ms)", href: "slincs-aes256-attacks.html" },
-        { r: 5, y: 42,  t: 42,  ram: "O(1)",   status: "naive", name: "Naive MMO-AES-256: 5r Square (2^42 T×M')", href: "slincs-aes256-attacks.html" },
-        { r: 6, y: 120, t: 120, ram: "<1 KiB", status: "naive", name: "Naive MMO-AES-256: 6r ShiftRows^2 MITM (2^120 T×M', <1 KiB RAM)", href: "slincs-aes256-attacks.html" },
-        { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "Naive MMO-AES-256 reaches 2^128 T×M' at N=7/14 (ties CR 7/14)", href: "slincs-aes256-stop.html" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MMO-AES-256 (Haraka-style single-perm MMO, 0 hidden bits): N=1..3 O(1)", href: "slincs-aes256-attacks.html" },
+        { r: 4, y: 13,  t: 13,  ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MMO-AES-256: 4r Square + MDS DDT (live 233 ms)", href: "slincs-aes256-attacks.html" },
+        { r: 5, y: 42,  t: 42,  ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MMO-AES-256: 5r Square (2^42 T×M')", href: "slincs-aes256-attacks.html" },
+        { r: 6, y: 120, t: 120, ram: "<1 KiB", status: "naive", name: "SLH-DSA-128s MMO-AES-256: 6r ShiftRows^2 MITM (2^120 T×M', <1 KiB RAM)", href: "slincs-aes256-attacks.html" },
+        { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s MMO-AES-256 reaches 2^128 T×M' at N=7/14 (ties CR 7/14)", href: "slincs-aes256-stop.html" }
       ],
       slincs: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 4-Diag Sum-of-PRPs-AES-256 (128 b hidden): N=1 O(1)", href: "#compliant-modes" },
@@ -112,11 +112,11 @@
     aes: {
       full: 10, unit: "rounds", xTicks: [1, 3, 4, 6, 7, 8, 10],
       naive: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Naive MMO-AES-128 (violates P1/W1): N=1..3 O(1)", href: "slincs-aes-attacks.html" },
-        { r: 4, y: 12,  t: 12,  ram: "O(1)",   status: "naive", name: "Naive MMO-AES-128: 4r Square (live 67 ms)", href: "slincs-aes-attacks.html" },
-        { r: 5, y: 40,  t: 40,  ram: "O(1)",   status: "naive", name: "Naive MMO-AES-128: 5r Square (2^40 T×M')", href: "slincs-aes-attacks.html" },
-        { r: 6, y: 120, t: 120, ram: "<1 KiB", status: "naive", name: "Naive MMO-AES-128: 6r ShiftRows^2 MITM (2^120 T×M', <1 KiB RAM)", href: "slincs-aes-attacks.html" },
-        { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "Naive MMO-AES-128 reaches 2^128 T×M' at N=7/10 (ties CR 7/10)", href: "slincs-aes-stop.html" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MMO-AES-128 (single-perm MMO, 0 hidden bits): N=1..3 O(1)", href: "slincs-aes-attacks.html" },
+        { r: 4, y: 12,  t: 12,  ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MMO-AES-128: 4r Square (live 67 ms)", href: "slincs-aes-attacks.html" },
+        { r: 5, y: 40,  t: 40,  ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MMO-AES-128: 5r Square (2^40 T×M')", href: "slincs-aes-attacks.html" },
+        { r: 6, y: 120, t: 120, ram: "<1 KiB", status: "naive", name: "SLH-DSA-128s MMO-AES-128: 6r ShiftRows^2 MITM (2^120 T×M', <1 KiB RAM)", href: "slincs-aes-attacks.html" },
+        { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s MMO-AES-128 reaches 2^128 T×M' at N=7/10 (ties CR 7/10)", href: "slincs-aes-stop.html" }
       ],
       slincs: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 DualKey-XOR-AES-128 (128 b hidden, 256 b key): N=1 O(1)", href: "#compliant-modes" },
@@ -134,11 +134,11 @@
     turboshake: {
       full: 12, unit: "rounds", xTicks: [1, 4, 5, 6, 8, 12],
       naive: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Co-column TurboSHAKE128 (violates W2: ker(theta) bypass): N=1..4", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r5_live.cpp" },
-        { r: 5, y: 20,  t: 20,  ram: "<1 MiB", status: "naive", name: "Co-column TurboSHAKE128: live N=5/12 (1.15 s, d=16 cube)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r5_live.cpp" },
-        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "Co-column TurboSHAKE128: live N=6/12 (22.7 s, d=32 cube)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
-        { r: 7, y: 68,  t: 68,  ram: "<1 MiB", status: "naive", name: "Co-column TurboSHAKE128: proved N=7/12 (2^68 T×M' — inverts CR 6/12!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
-        { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "Co-column TurboSHAKE128 reaches 2^128 T×M' at N=8/12", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128: N=1..4 O(1)", href: "#slhdsa-method" },
+        { r: 5, y: 17,  t: 17,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128 (even HEDGED!): live N=5/12 all-256-bit zero cube (2^17, 4/4 keys via alpha=26 in 32 B ADRS)", href: "#slhdsa-method" },
+        { r: 6, y: 36,  t: 36,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128 (det. PRF_msg: 320 ker(theta) pairs): live N=6/12 (22.7 s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
+        { r: 7, y: 68,  t: 68,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-TurboSHAKE128 (det. PRF_msg): proved N=7/12 (2^68 T×M' — inverts CR 6/12!)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/cond_cube_turbo_r6_live.cpp" },
+        { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-TurboSHAKE128 reaches 2^128 T×M' at N=8/12 (hedged: N=6/12)", href: "#slhdsa-method" }
       ],
       slincs: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 TurboSHAKE128: N=1 GF(2) linear D_msg", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
@@ -157,10 +157,10 @@
     minishake: {
       full: 12, unit: "rounds", xTicks: [1, 2, 3, 4, 5, 6, 7, 12],
       naive: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Co-column 32 B ADRS MiniSHAKE128 (violates W2 Pigeonhole 8>5): N=1..4", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
-        { r: 5, y: 16,  t: 16,  ram: "<1 MiB", status: "naive", name: "Co-column MiniSHAKE128: live N=5/12 cube (0.00 s, 2^16 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
-        { r: 6, y: 32,  t: 32,  ram: "<1 MiB", status: "naive", name: "Co-column MiniSHAKE128: live N=6/12 cube (43.8 s, 2^32 T×M' — inverts CR 6/12!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
-        { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "Co-column MiniSHAKE128 reaches 2^128 T×M' at N=7/12", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "FIPS 205 SLH-DSA-MiniSHAKE128 (32 B ADRS = 8 lanes > 5 cols -> 15 ker(theta) pairs in variable bits): N=1..4", href: "#slhdsa-method" },
+        { r: 5, y: 17,  t: 17,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-MiniSHAKE128: live N=5/12 all-256-bit zero cube (2^17, 4/4 keys)", href: "#slhdsa-method" },
+        { r: 6, y: 32,  t: 32,  ram: "<1 MiB", status: "naive", name: "FIPS 205 SLH-DSA-MiniSHAKE128: live N=6/12 conditional cube (43.8 s, 2^32 T×M' — inverts CR 6/12!)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
+        { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-MiniSHAKE128 reaches 2^128 T×M' at N=7/12", href: "#slhdsa-method" }
       ],
       slincs: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 MiniSHAKE128: N=1 direct inversion", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
@@ -201,13 +201,13 @@
     sha1: {
       full: 80, unit: "steps", xTicks: [1, 17, 22, 40, 58, 80],
       naive: [
-        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "Naive SHA-1 (violates P1/W1): H1..17 O(1)", href: "slincs-sha1-attacks.html#h1-17" },
-        { r: 17, y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "Naive SHA-1: H17 O(1)", href: "slincs-sha1-attacks.html#h1-17" },
-        { r: 18, y: 32,    t: 32,    ram: "O(1)",  status: "naive", name: "Naive SHA-1: H18 (2^32 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
-        { r: 19, y: 64,    t: 64,    ram: "O(1)",  status: "naive", name: "Naive SHA-1: H19 (2^64 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
-        { r: 20, y: 91.3,  t: 91.3,  ram: "1 MiB", status: "naive", name: "Naive SHA-1: H20 + 1 MiB vOW (2^91.3 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
-        { r: 21, y: 115.3, t: 115.3, ram: "1 MiB", status: "naive", name: "Naive SHA-1: H21 + 1 MiB vOW (2^115.3 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
-        { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "naive-stop", name: "Naive SHA-1 reaches 2^128 T×M' at N=22/80", href: "slincs-sha1-stop.html" }
+        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "SLH-DSA-128s SHA-1 (single-pipe FIPS 205 SHA2 template): H1..17 O(1)", href: "slincs-sha1-attacks.html#h1-17" },
+        { r: 17, y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "SLH-DSA-128s SHA-1: H17 O(1)", href: "slincs-sha1-attacks.html#h1-17" },
+        { r: 18, y: 32,    t: 32,    ram: "O(1)",  status: "naive", name: "SLH-DSA-128s SHA-1: H18 (2^32 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
+        { r: 19, y: 64,    t: 64,    ram: "O(1)",  status: "naive", name: "SLH-DSA-128s SHA-1: H19 (2^64 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
+        { r: 20, y: 91.3,  t: 91.3,  ram: "1 MiB", status: "naive", name: "SLH-DSA-128s SHA-1: H20 + 1 MiB vOW (2^91.3 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
+        { r: 21, y: 115.3, t: 115.3, ram: "1 MiB", status: "naive", name: "SLH-DSA-128s SHA-1: H21 + 1 MiB vOW (2^115.3 T×M')", href: "slincs-sha1-attacks.html#h18-20" },
+        { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "naive-stop", name: "SLH-DSA-128s SHA-1 reaches 2^128 T×M' at N=22/80", href: "slincs-sha1-stop.html" }
       ],
       slincs: [
         { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "W1–W3 Dual-Pipe SHA-1: N=1..15 O(1)", href: "#compliant-modes" },
@@ -224,13 +224,13 @@
     md5: {
       full: 64, unit: "steps", xTicks: [1, 15, 23, 32, 47, 64],
       naive: [
-        { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Naive MD5: M1..22 O(1)", href: "slincs-md5-attacks.html#m1-22" },
-        { r: 22, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "Naive MD5: M22 O(1)", href: "slincs-md5-attacks.html#m1-22" },
-        { r: 25, y: 32,  t: 32,  ram: "O(1)",   status: "naive", name: "Naive MD5: M23..25 (2^32 T×M')", href: "slincs-md5-attacks.html#m23-30" },
-        { r: 28, y: 64,  t: 64,  ram: "O(1)",   status: "naive", name: "Naive MD5: M26..28 (2^64 T×M')", href: "slincs-md5-attacks.html#m23-30" },
-        { r: 31, y: 96,  t: 96,  ram: "O(1)",   status: "naive", name: "Naive MD5: M29..31 (2^96 T×M')", href: "slincs-md5-attacks.html#m23-30" },
-        { r: 46, y: 111, t: 96,  ram: "32 GiB", status: "naive", name: "Naive MD5: M32..46 (2^96 × 32 GiB = 2^111 T×M')", href: "slincs-md5-attacks.html#m44-46" },
-        { r: 47, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "Naive MD5 reaches 2^128 T×M' at N=47/64 (1-block)", href: "slincs-md5-stop.html" }
+        { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MD5 (single-pipe): M1..22 O(1)", href: "slincs-md5-attacks.html#m1-22" },
+        { r: 22, y: 0,   t: 0,   ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MD5: M22 O(1)", href: "slincs-md5-attacks.html#m1-22" },
+        { r: 25, y: 32,  t: 32,  ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MD5: M23..25 (2^32 T×M')", href: "slincs-md5-attacks.html#m23-30" },
+        { r: 28, y: 64,  t: 64,  ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MD5: M26..28 (2^64 T×M')", href: "slincs-md5-attacks.html#m23-30" },
+        { r: 31, y: 96,  t: 96,  ram: "O(1)",   status: "naive", name: "SLH-DSA-128s MD5: M29..31 (2^96 T×M')", href: "slincs-md5-attacks.html#m23-30" },
+        { r: 46, y: 111, t: 96,  ram: "32 GiB", status: "naive", name: "SLH-DSA-128s MD5: M32..46 (2^96 × 32 GiB = 2^111 T×M')", href: "slincs-md5-attacks.html#m44-46" },
+        { r: 47, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s MD5 reaches 2^128 T×M' at N=47/64", href: "slincs-md5-stop.html" }
       ],
       slincs: [
         { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 Dual-Pipe MD5: N=1..15 O(1)", href: "#compliant-modes" },
@@ -246,12 +246,12 @@
     md4: {
       full: 48, unit: "steps", xTicks: [1, 15, 20, 31, 48],
       naive: [
-        { r: 1,  y: 0,   t: 0,   ram: "O(1)", status: "naive", name: "Naive MD4: D1..19 O(1)", href: "slincs-md4-attacks.html" },
-        { r: 19, y: 0,   t: 0,   ram: "O(1)", status: "naive", name: "Naive MD4: D19 O(1)", href: "slincs-md4-attacks.html" },
-        { r: 23, y: 32,  t: 32,  ram: "O(1)", status: "naive", name: "Naive MD4: D20..23 (2^32 T×M')", href: "slincs-md4-attacks.html" },
-        { r: 27, y: 64,  t: 64,  ram: "O(1)", status: "naive", name: "Naive MD4: D24..27 (2^64 T×M')", href: "slincs-md4-attacks.html" },
-        { r: 31, y: 96,  t: 96,  ram: "O(1)", status: "naive", name: "Naive MD4: D28..31 (2^96 T×M')", href: "slincs-md4-attacks.html" },
-        { r: 48, y: 102, t: 102, ram: "O(1)", status: "naive", name: "Direct FULL 48/48 MD4 broken (Leurent: 2^102 T×M')", href: "slincs-md4-attacks.html" }
+        { r: 1,  y: 0,   t: 0,   ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD4 (single-pipe): D1..19 O(1)", href: "slincs-md4-attacks.html" },
+        { r: 19, y: 0,   t: 0,   ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD4: D19 O(1)", href: "slincs-md4-attacks.html" },
+        { r: 23, y: 32,  t: 32,  ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD4: D20..23 (2^32 T×M')", href: "slincs-md4-attacks.html" },
+        { r: 27, y: 64,  t: 64,  ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD4: D24..27 (2^64 T×M')", href: "slincs-md4-attacks.html" },
+        { r: 31, y: 96,  t: 96,  ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD4: D28..31 (2^96 T×M')", href: "slincs-md4-attacks.html" },
+        { r: 48, y: 102, t: 102, ram: "O(1)", status: "naive", name: "SLH-DSA-128s FULL 48/48 MD4 broken (Leurent: 2^102 T×M')", href: "slincs-md4-attacks.html" }
       ],
       slincs: [
         { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 Dual-Pipe MD4: N=1..15 O(1)", href: "#compliant-modes" },
@@ -267,12 +267,12 @@
     md2: {
       full: 18, unit: "rounds", xTicks: [1, 2, 4, 6, 8, 9, 12, 16, 18],
       naive: [
-        { r: 1,  y: 0,   t: 0,   ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=1 ignores M completely (O(1) key recovery, live 0.007 s)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 4,  y: 24,  t: 24,  ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=4 live exact 128-bit key recovery via t-carry peel (0.072 s)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 8,  y: 56,  t: 56,  ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=8 t-carry peel (2^56 O(1)-RAM key recovery)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 12, y: 88,  t: 88,  ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=12 t-carry peel (2^88 O(1)-RAM key recovery)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 14, y: 104, t: 104, ram: "O(1)", status: "naive", name: "Naive single-pipe MD2: R=14 t-carry peel reaches 2^104 O(1)-RAM (matching Muller's <=2^104 ceiling for R=14..18)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 18, y: 104, t: 104, ram: "O(1)", status: "naive", name: "Naive FULL 18/18 MD2 broken (Muller 2^104 O(1)-RAM preimage; multi-user 128-bit key 2^78.2)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" }
+        { r: 1,  y: 0,   t: 0,   ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD2 (single-pipe): R=1 ignores M completely (O(1) key recovery, live 0.007 s)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 4,  y: 24,  t: 24,  ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD2: R=4 live exact 128-bit key recovery via t-carry peel (0.072 s)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 8,  y: 56,  t: 56,  ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD2: R=8 t-carry peel (2^56 O(1)-RAM key recovery)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 12, y: 88,  t: 88,  ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD2: R=12 t-carry peel (2^88 O(1)-RAM key recovery)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 14, y: 104, t: 104, ram: "O(1)", status: "naive", name: "SLH-DSA-128s MD2: R=14 t-carry peel reaches 2^104 O(1)-RAM (matching Muller's <=2^104 ceiling)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 18, y: 104, t: 104, ram: "O(1)", status: "naive", name: "SLH-DSA-128s FULL 18/18 MD2 broken (Muller 2^104 O(1)-RAM preimage; 128-bit PK.seed multi-user 2^78.2)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" }
       ],
       slincs: [
         { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 Dual-Pipe MD2 (256-bit key, 512 b hidden): R=1 constant output (O(1) universal forgery, Lean 4 proved!)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
@@ -427,8 +427,8 @@
       }
       const nvStop = nvPts[nvPts.length - 1];
       if (nvStop.status === "naive-stop") {
-        const dx = sameStopCrNv ? 18 : (key === "minishake" || key === "sha3" || key === "turboshake" ? 22 : (key === "ascon" ? 12 : (key === "sha1" ? 16 : 0)));
-        svg.appendChild(el("text", { x: xOf(nvStop.r) + dx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#2563eb" }, `Naive ${nvStop.r}`));
+        const dx = sameStopCrNv ? 22 : (key === "minishake" || key === "sha3" || key === "turboshake" ? 24 : (key === "ascon" ? 14 : (key === "sha1" ? 18 : 0)));
+        svg.appendChild(el("text", { x: xOf(nvStop.r) + dx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#2563eb" }, `SLH-DSA ${nvStop.r}`));
       }
     }
     for (const p of slPts) {
@@ -439,29 +439,29 @@
 
     const stopPt = slPts[slPts.length - 1];
     if (stopPt.status === "stopped") {
-      const sdx = key === "sha1" ? -16 : 0;
-      svg.appendChild(el("text", { x: xOf(stopPt.r) + sdx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#047857" }, `W1–W3 ${stopPt.r}`));
+      const sdx = key === "sha1" ? -18 : 0;
+      svg.appendChild(el("text", { x: xOf(stopPt.r) + sdx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#047857" }, `SLINCS ${stopPt.r}`));
     }
     if (crWallPt) {
-      const crX = xOf(crWallPt.r) - (sameStopCrNv ? 14 : 0);
+      const crX = xOf(crWallPt.r) - (sameStopCrNv ? 16 : 0);
       const crY = yOf(128) - (sameStopCrNv || key === "sha3" || key === "minishake" || key === "turboshake" || key === "ascon" ? 28 : 15);
       svg.appendChild(el("text", { x: crX, y: crY, "text-anchor": "middle", class: "chart-ann", fill: "#dc2626" }, `CR safe ${crWallPt.r}`));
     }
     if (key === "blake3") {
-      svg.appendChild(el("text", { x: xOf(3) + 10, y: yOf(40) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=2–3 (prac., Goldzweig)"));
-      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 14, class: "chart-ann", fill: "#2563eb" }, "Naive r=2 (32)"));
+      svg.appendChild(el("text", { x: xOf(3) + 10, y: yOf(40) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=2–3 (Goldzweig)"));
+      svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 14, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=2 (32)"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (111.9)"));
-      svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#2563eb" }, "Co-col r=7 (68)"));
+      svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=7 (68)"));
     } else if (key === "chacha") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(104) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (~104)"));
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#2563eb" }, "Naive r=6 (77.4)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(77.4) + 4, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=6 (77.4)"));
     } else if (key === "aes256" || key === "aes") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(61) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (61)"));
-      svg.appendChild(el("text", { x: xOf(6) - 9, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Naive r=6 (120)"));
+      svg.appendChild(el("text", { x: xOf(6) - 9, y: yOf(120) + 4, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=6 (120)"));
     } else if (key === "ascon") {
       svg.appendChild(el("text", { x: xOf(4) - 9, y: yOf(103) + 4, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "CR r=4 (103)"));
-      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(109) + 4, class: "chart-ann", fill: "#2563eb" }, "128b r=5 (109)"));
+      svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(109) + 4, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=5 (109)"));
     } else if (key === "sha256") {
       svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(85.33) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=39 (85.3)"));
     } else if (key === "sha1") {
@@ -470,15 +470,15 @@
       svg.appendChild(el("text", { x: xOf(64) - 14, y: yOf(18) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 64/64 CR (18)"));
     } else if (key === "turboshake") {
       svg.appendChild(el("text", { x: xOf(5) + 9, y: yOf(46) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=5 (46)"));
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#2563eb" }, "Co-col r=6 (36)"));
+      svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=7 (68)"));
     } else if (key === "minishake") {
-      svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(19.81) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=4 (19.8)"));
-      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#2563eb" }, "32B-ADRS r=6 (32)"));
+      svg.appendChild(el("text", { x: xOf(5) - 10, y: yOf(34.01) - 6, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "CR r=5 (34.0)"));
+      svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(32) + 4, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=6 (32)"));
     } else if (key === "md4") {
-      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Direct FULL 48/48 (102)"));
+      svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(102) - 10, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "SLH-DSA FULL 48/48 (102)"));
       svg.appendChild(el("text", { x: xOf(48) - 14, y: yOf(2) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 48/48 CR (2)"));
     } else if (key === "md2") {
-      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(104) - 10, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "Naive FULL 18/18 (104)"));
+      svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(104) - 10, "text-anchor": "end", class: "chart-ann", fill: "#2563eb" }, "SLH-DSA FULL 18/18 (104)"));
       svg.appendChild(el("text", { x: xOf(18) - 14, y: yOf(63.3) - 10, "text-anchor": "end", class: "chart-ann", fill: "#dc2626" }, "FULL 18/18 CR (63.3)"));
     }
   }
@@ -506,7 +506,7 @@
     const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, rowH = ph / items.length;
     const xOf = (pct) => pad.l + (pct / 100) * pw;
 
-    const leg = [["#dc2626", "Collision Resistance (CR)"], ["#2563eb", "Naive SLINCS wrapper"], ["#047857", "Hardened SLINCS (W1–W3)"]];
+    const leg = [["#dc2626", "Collision Resistance (CR)"], ["#2563eb", "FIPS 205 SLH-DSA-128s"], ["#047857", "SLINCS vNext (P6 / W1–W3)"]];
     let lx = pad.l;
     for (const [col, txt] of leg) {
       svg.appendChild(el("rect", { x: lx, y: 12, width: 14, height: 11, rx: 2, fill: col }));
@@ -524,7 +524,7 @@
       svg.appendChild(el("line", { x1: xx, x2: xx, y1: pad.t, y2: H - pad.b, stroke: pct === 100 ? "#dc2626" : "#d1d5db", "stroke-dasharray": pct === 100 ? "4 3" : "none", "stroke-opacity": pct === 100 ? 0.5 : 0.75 }));
       svg.appendChild(el("text", { x: xx, y: H - pad.b + 18, "text-anchor": "middle", class: "chart-tick" }, `${pct}%`));
     }
-    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 6, "text-anchor": "middle", class: "chart-label" }, "% of full rounds broken (< 2¹²⁸ T×M′)  —  lower is safer (every family shows all 3 bars: CR, Naive, Hardened W1–W3)"));
+    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 6, "text-anchor": "middle", class: "chart-label" }, "% of full rounds broken (< 2¹²⁸ single-user T×M′)  —  lower is safer (every family shows CR, SLH-DSA-128s, SLINCS vNext)"));
     svg.appendChild(el("rect", { x: pad.l, y: pad.t, width: xOf(45) - pad.l, height: ph, fill: "#047857", opacity: 0.045 }));
 
     items.forEach((it, idx) => {
@@ -534,8 +534,8 @@
       svg.appendChild(el("text", { x: pad.l - 12, y: cy + rowH / 2 + 4, "text-anchor": "end", class: "chart-label", fill: "#111827" }, it.label));
       const bars = [
         { val: it.cr,    col: "#dc2626", tag: "CR" },
-        { val: it.naive, col: "#2563eb", tag: "Naive" },
-        { val: it.hard,  col: "#047857", tag: "W1–W3" }
+        { val: it.naive, col: "#2563eb", tag: "SLH-DSA" },
+        { val: it.hard,  col: "#047857", tag: "SLINCS" }
       ];
       const bh = 11, gap = 4.5, totH = 3 * bh + 2 * gap;
       let by = cy + (rowH - totH) / 2;
@@ -556,10 +556,10 @@
 
   function renderTable() {
     const rows = [
-      ["BLAKE3", "BLINCS (W1–W3)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r bijection & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
-      ["BLAKE3", "BLINCS (W1–W3)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=2/7 (173.9B DL <=4.13σ, drat-trim W_xdp<=36 & W_xlp<=6/10, deg>=24 cubes, Waves 55–59)", "slincs-blake3-stop.html"],
-      ["BLAKE3", "Collision (CR)", "2 / 7", "28.6%", "≤ Prac.", "Unpub.", "≤ Prac.", "cr", "Bounded by Goldzweig's exhibited 3r collision (supersedes earlier unexhibited HashSmash 2^62.62 estimate)", "https://x.com/omergoldz/status/2133592917159629282"],
-      ["BLAKE3", "Collision (CR)", "3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Goldzweig (@omergoldz, Dec 17, 2026) exhibited 129 B / 3-block real-IV pair (full 512 b Block 1 collision); 4r unbroken", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
+      ["BLAKE3", "BLINCS vNext (P6 / W1–W3)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r 64 B bijection (length_tag blocks length-changing A1 on |M|<=32 B) & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
+      ["BLAKE3", "BLINCS vNext (P6 / W1–W3)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=2/7 (Parity-Locked TriFold Lean 4 + drat-trim min W_R0=8; Double Pass1=A||B 3.19σ noise at 1.5r×2; 173.9B DL <=4.13σ, W_xdp>=37)", "slincs-blake3-stop.html"],
+      ["BLAKE3", "SLH-DSA-128s (FIPS 205)", "2 / 7", "28.6%", "32", "< 1 MiB", "32", "broken", "SHAKE-style PK||ADRS||SK puts 32 B ADRS in m[8..11] -> live 2/7 key recovery (2^32); safe at 3/7", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp"],
+      ["BLAKE3", "Collision (CR)", "2–3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Omer Goldzweig (@omergoldz, Dec 17, 2026) exhibited 129 B / 3-block real-IV pair (Lean 4 Spec.lean verified); 4r Rung-3 R3 full-state UNSAT (drat-trim 0.87s)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "1–3 / 20", "15.0%", "0–26.9", "4 MiB", "0–28.9", "broken", "3/20 live blind carry-peeling (4.7 s/key)", "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/20 (Diagonal-Fold Barrier; unfolded midpoint-PNB breaks 6r < 2^128)", "slincs-chacha-stop.html"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "6r rebound collision; 7r safe", "slincs-chacha-stop.html"],
@@ -574,9 +574,9 @@
       ["SHA-1", "Collision (CR)", "80 / 80", "100.0%", "63.1", "< 1 MiB", "63.1", "cr", "Full 80-step SHA-1 collision broken (SHAttered)", "slincs-sha1-stop.html"],
       ["AES-256 (Sum-of-PRPs)", "Hardened (W1–W3)", "1–3 / 14", "21.4%", "0–8", "O(1)", "0–8", "broken", "3r universal 255-XOR WOTS leaf forgery", "slincs-aes256-attacks.html"],
       ["AES-256 (Sum-of-PRPs)", "Hardened (W1–W3)", "4 / 14", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/14 under 4-diagonal c=0xFF..FF (270.6B AES-NI 5-for-5)", "slincs-aes256-stop.html"],
-      ["AES-256", "Collision (CR)", "6 / 14", "42.9%", "56", "32 MiB", "61", "cr", "6r real-IV rebound collision (Gilbert–Peyrin); 7r safe (ties naive MMO 7/14)", "slincs-aes256-stop.html"],
+      ["AES-256", "Collision (CR)", "6 / 14", "42.9%", "56", "32 MiB", "61", "cr", "6r real-IV rebound collision (Gilbert–Peyrin); 7r safe (ties SLH-DSA MMO 7/14)", "slincs-aes256-stop.html"],
       ["AES-128 (DualKey-XOR)", "Hardened (W1–W3)", "1–3 / 10", "30.0%", "0–8", "O(1)", "0–8", "broken", "3r universal 255-XOR WOTS leaf forgery", "slincs-aes-attacks.html"],
-      ["AES-128 (DualKey-XOR)", "Hardened (W1–W3)", "4 / 10", "40.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/10; CR & naive MMO both safe at 7/10", "slincs-aes-stop.html"],
+      ["AES-128 (DualKey-XOR)", "Hardened (W1–W3)", "4 / 10", "40.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/10; CR & SLH-DSA MMO both safe at 7/10", "slincs-aes-stop.html"],
       ["AES-128", "Collision (CR)", "6 / 10", "60.0%", "56", "32 MiB", "61", "cr", "6r real-IV rebound collision; 7r safe", "slincs-aes-stop.html"],
       ["SHA-256", "Hardened (W1–W3)", "1–21 / 64", "32.8%", "0–115.3", "1 MiB", "0–115.3", "broken", "Double-Bridge + 1 MiB vOW through 21/64", "slincs-sha256-attacks.html"],
       ["SHA-256", "Hardened (W1–W3)", "22 / 64", "34.4%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=22/64 under T×M' (Keyed-IV IV_sk + 58 b W[0..1] blocks 10–11s pre-key smuggler, 7 Lean 4 theorems, seals PRF at 9/64)", "https://github.com/devonjonte/bench-hashes/tree/efa265ee1c6cb6513bc148a5b970bb70d23650d7/frontier-cryptanalysis-2026-12-13/wave68-tock4-lean4-prekey-smuggler-keyed-iv-countermeasure-and-blincs-1r-w2-drat"],
@@ -595,7 +595,7 @@
       ["MD4", "Collision (CR)", "48 / 48", "100.0%", "2", "< 1 MiB", "2", "cr", "Full 48-step MD4 collision broken", "slincs-md4-attacks.html"],
       ["MD2 (Dual-Pipe)", "Hardened (W1–W3)", "1–8 / 18", "44.4%", "0–112", "O(1)", "0–112", "broken", "t-Carry Entropy Bottleneck (Lean 4 proved): live R=1..3 SM-TCR & R=2..4 PRF; R=8 SM-TCR 2^112 / PRF 2^56", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"],
       ["MD2 (Dual-Pipe)", "Hardened (W1–W3)", "9 / 18", "50.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=9/18 under T×M' (16 carry bytes hit 128-bit entropy — rescues full MD2 from 18/18!)", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"],
-      ["MD2", "Collision (CR)", "18 / 18", "100.0%", "63.3", "< 1 MiB", "63.3", "cr", "Full 18-round RFC 1319 MD2 collision broken (Muller 2004 / Knudsen et al. 2009); naive SLINCS broken 18/18", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"]
+      ["MD2", "Collision (CR)", "18 / 18", "100.0%", "63.3", "< 1 MiB", "63.3", "cr", "Full 18-round RFC 1319 MD2 collision broken (Muller 2004 / Knudsen et al. 2009); single-pipe SLH-DSA-128s MD2 broken 18/18", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"]
     ];
     const tb = document.querySelector("#ledger-table tbody");
     for (const r of rows) {
