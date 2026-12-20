@@ -1,0 +1,284 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.76in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+\definecolor{ink}{HTML}{0F172A}
+\definecolor{muted}{HTML}{475569}
+\definecolor{greenhi}{HTML}{047857}
+\definecolor{bluehi}{HTML}{1D4ED8}
+\definecolor{purplehi}{HTML}{6D28D9}
+\definecolor{redhi}{HTML}{B91C1C}
+\definecolor{boxbg}{HTML}{F8FAFC}
+\definecolor{boxbd}{HTML}{CBD5E1}
+
+\newcommand{\SLH}{\ensuremath{\mathsf{SLH\mathchar`-DSA}}}
+\newcommand{\SLINCS}{\ensuremath{\mathsf{SLINCS}}}
+\newcommand{\BLINCS}{\ensuremath{\mathsf{BLINCS}}}
+\newcommand{\BTHREE}{\ensuremath{\mathsf{BLAKE3}}}
+\newcommand{\SHATWO}{\ensuremath{\mathsf{SHA\mathchar`-256}}}
+\newcommand{\SHAFIVE}{\ensuremath{\mathsf{SHA\mathchar`-512}}}
+\newcommand{\SHATHREE}{\ensuremath{\mathsf{SHA\mathchar`-3}}}
+\newcommand{\SHATHREETWO}{\ensuremath{\mathsf{SHA3\mathchar`-256}}}
+\newcommand{\TURBO}{\ensuremath{\mathsf{TurboSHAKE128}}}
+\newcommand{\MINI}{\ensuremath{\mathsf{MiniSHAKE128}}}
+\newcommand{\MSB}{\ensuremath{\mathrm{MSB}_w}}
+
+\theoremstyle{definition}
+\newtheorem{theorem}{Master Theorem}
+\def\UrlBreaks{\do\_\do\/\do\-\do\.}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\sloppy
+\hbadness=2500
+
+\newcommand{\takeawaybox}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{boxbd}{boxbg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+    \raggedright\small\textbf{\color{ink}#1}\par\smallskip\noindent #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{\vspace{-1.4em}\textbf{\Large A Unified Theory of Symmetric Hash Cryptanalysis:\\[0.2em]
+Three Mechanisms Explaining \BTHREE, \SHATWO/\SHAFIVE, and \texttt{Keccak}}}
+\author{Devon Jonte\\
+\small\texttt{devonjonte@users.noreply.github.com} \quad\textperiodcentered\quad
+\href{https://github.com/devonjonte/hash-collision-frontier}{\texttt{github.com/devonjonte/hash-collision-frontier}}}
+\date{December 20, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.8em}
+
+\begin{abstract}
+\noindent
+Reduced-round hash cryptanalysis frequently presents as a catalog of separate phenomena: signed-modular ARX trails, carry-free MSB erasers, linear hull cancellations, midpoint neutral bits, $\chi_5$ derivative linearizations, signature-wrapper kernel bypasses, Davies--Meyer backward peels, and 32-bit versus 64-bit word-width reversals. Across more than thirty findings in \texttt{BLAKE2}/\BTHREE, \SHATWO/\SHAFIVE, and \texttt{Keccak} (\SHATHREETWO, \TURBO, \MINI), these results organize cleanly around \textbf{three elementary mechanisms}:
+\textbf{(1)~the two-group mismatch gate}, where local nonlinearity drops at an algebraic boundary (for example, $x + 2^{w-1} \equiv x \oplus 2^{w-1} \pmod{2^w}$ at the most significant bit);
+\textbf{(2)~the injection-to-nonlinearity coupling graph}, where controllable public inputs bypass early rounds whenever they enter a linear kernel; and
+\textbf{(3)~the output projection fiber and word width}, which determine backward peeling and sparse-diffusion scaling.
+
+We formalize all three mechanisms in \textbf{ten machine-checked Lean~4.34.1 Master Theorems} (\code{proofs/UnifiedCryptanalysisTheory.lean}, zero \texttt{sorry}, zero \code{native\_decide}, zero external packages), paired with 222 \texttt{drat-trim}-verified SAT certificates and 64-core empirical red-team audits of pre-freeze \SLINCS\ vNext (a stateless hash-based signature candidate) across all three hash families and node widths $N \in \{128, 144, 160\}$. Two new theorems emerge directly from the synthesis: a 7-clique Pigeonhole bound excluding 8-bit $\chi_0$-independent cubes on \MINI\ ($w=32$), and an all-width prime-31 kernel law for universal 64-byte \SLINCS\ vNext \texttt{Pack$_2$}.
+\end{abstract}
+
+\section{Why Unify? Three Mechanisms Organize Thirty Findings}
+
+A reader entering symmetric hash cryptanalysis encounters separate vocabularies for ARX (add-rotate-XOR) primitives, Davies--Meyer compression functions, and quadratic sponge permutations. That fragmentation obscures common structural causes. Across our audits of \texttt{BLAKE2}/\BTHREE, \SHATWO/\SHAFIVE, and \texttt{Keccak}, more than thirty attacks, barriers, and wrapper fixes reflect how those designs chain three architectural layers (Figure~\ref{fig:layers}). Other cryptanalytic classes---such as rebound attacks, biclique search, algebraic system solving, and physical side-channel leakage---sit outside these three mechanisms and require separate evaluation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig_unified/fig1_three_layers.png}
+  \caption{The three-layer unified architecture organizing thirty-plus findings across \texttt{BLAKE2}/\BTHREE, \SHATWO/\SHAFIVE, and \texttt{Keccak} into three mechanisms backed by ten Lean~4.34.1 master theorems.}
+  \label{fig:layers}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=3pt]
+  \item \textbf{Layer 1 --- The Two-Group Mismatch Gate (Local Nonlinearity).} Local security comes from combining two non-commuting operations: modular addition $(+\bmod 2^w)$ versus bitwise XOR ($\oplus$) in ARX and ARX-Boolean designs (\texttt{BLAKE}, \texttt{SHA-2}), or linear $(\theta, \rho, \pi)$ versus quadratic $\chi_5$ in sponges (\texttt{Keccak}, \texttt{Ascon}). In ARX, binary carries propagate strictly upward ($0 \to 1 \to \dots \to w-1$) and vanish at bit $w-1$ (the MSB cliff). In degree-2 S-boxes, every directional derivative $\Delta_a f(x) = f(x \oplus a) \oplus f(x)$ has algebraic degree at most~$1$ (affine).
+  \item \textbf{Layer 2 --- The Injection-to-Nonlinearity Coupling Graph (Where Inputs Enter).} Controllable public inputs---message blocks, domain tweaks, or tree children---skip $d$ nonlinear layers whenever they admit a nonzero difference inside the kernel of the first $d$ key-coupled mixing layers. Hardening signature wrappers across \texttt{Keccak}, \texttt{SHA-2}, and \BTHREE\ follows one design rule: place inputs so that kernel collapses to $\{0\}$ (or an all-ones vector that immediately saturates the next half-round).
+  \item \textbf{Layer 3 --- The Output Projection Fiber and Word Width (What the Attacker Sees).} The final output projection $\pi_{\mathrm{out}} : \mathcal{S} \to \mathcal{Y}$ leaves a hidden-state fiber $|\pi_{\mathrm{out}}^{-1}(y)|$. Zero hidden state allows free backward peeling of final rounds; folded outputs impose geometric alignment barriers; and doubling word width $w : 32 \to 64$ creates a bidirectional trade-off between slower per-round sparse diffusion ($\propto 1/w$) and stronger modular carry cascades.
+\end{enumerate}
+
+\takeawaybox{Epistemic Discipline and Compact Glossary}{%
+\textbf{Four-Rung Ladder:} Every claim distinguishes \textbf{Rung~1}~(exact Lean~4.34.1 proofs over all concrete inputs or all widths $w$), \textbf{Rung~2}~(\texttt{drat-trim}-verified SAT lower bounds on single-trail characteristics over sound over-approximations), \textbf{Rung~3}~(concrete-pair SAT witnesses or narrow walls), and \textbf{Rung~4}~(live 64-core empirical tests reporting $\max_b |Z_b|$, where $Z_b = (2\,\mathrm{zeros}_b - N)/\sqrt{N}$ is the per-bit $z$-score; random noise across $128$--$256$ output bits falls near $2.5\sigma$--$4.7\sigma$). Rung-2 characteristic lower bounds never rule out multi-trail hulls, bicliques, or degree drops; those are audited separately via Rungs~1 and~4.\par\smallskip\noindent
+\textbf{Named objects:} \SLINCS\ vNext (\emph{Option~1B}) is a pre-freeze stateless hash-based signature candidate whose normative rule \texttt{P6} governs wrapper input layout and hidden state. \texttt{Pack$_1$} and \texttt{Pack$_2$} are its 1-child and 2-child 64-byte compression block formats; \texttt{Double} is its 2-pass fixed-key PRF combiner; \texttt{D1}--\texttt{D6} are the six baseline structural cover theorems in \code{proofs/Frontier.lean}.}
+
+\section{Pillar I: The Two-Group Mismatch Engine (Theorems 1--5)}
+
+\subsection{The Universal All-Width MSB-Cliff Law}
+
+\begin{theorem}[All-Width MSB-Cliff Law]\label{thm:msb}
+Formalized in \code{msb\_cliff\_universal\_law}. For every bit-width $w \ge 2$, let $\MSB = 2^{w-1} \in \{0,1\}^w$. Then:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item $\forall x \in \{0,1\}^w,\; x + \MSB \equiv x \oplus \MSB \pmod{2^w}$ (exact zero-carry isomorphism);
+  \item $\MSB + \MSB \equiv 0 \pmod{2^w}$ and $\MSB \oplus \MSB = 0$ (order-2 in both groups);
+  \item For every rotation $0 < r < w$, bit $w-1$ of $\operatorname{ROTR}_w(\MSB, r)$ is $0$ (every rotation knocks $\MSB$ strictly below the cliff into the carry zone, where every active non-MSB XOR pays $-\log_2(\mathrm{adp}^{\oplus}) \ge 1.000$~bit by \code{BigThreeSafety.lean} Theorem~6).
+\end{enumerate}
+\end{theorem}
+
+Figure~\ref{fig:msb_pack2}(A) shows how Theorem~\ref{thm:msb} connects five results across \BTHREE\ and \SHATWO:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Goldzweig's 3-round \BTHREE\ collision (Dec.~2026):} In signed-modular algebra, modular differences propagate across additions at zero cost, dropping \BTHREE's \texttt{R2\_Diag} layer from $12.0$~bits (XOR \texttt{xdp}$^+$) to $0.00$~bits on his 129-byte \code{0x1dd0} message-word pattern, while rotations force pure-MSB words back into the carry zone (consistent with our $\ge 23$-bit Rung-2 bound at 4~rounds, Section~\ref{sec:redteam}).
+  \item \textbf{Community Proof --- Probability-1 Round-2 \BTHREE\ MSB Eraser:} Contributed by \texttt{@0xplemonade} (PR~\#9, \code{proofs/Blake3R2MsbEraserAndFactP.lean}), the same MSB identity paired with $\operatorname{ROTR}_{w/2}$ involution proves for every even width $w = 2r_1$ that flipping the MSB on seven message words erases a 6-bit post-Round-1 state difference to the all-zero full state ($512/512$ bits at $w=32$; $1024/1024$ bits at $w=64$) across all eight $G$-calls of Round~2 with probability~$1$.
+  \item \textbf{\SHATWO\ Carrier $K_{31}$ ($b=31$):} Shifting the 39-step modular carrier studied by Porechna (2025) from bit $30$ to the MSB cliff $b=31$ removes bit-31 carries, lifts the Step-20 (Row-20) tail probability from $9/128$ to $1/8$, removes all $72/128$ dead $\sigma_0(W_{11})$ sign classes ($0/128$ dead), and makes the second-order schedule commutator vanish uniquely at $b=31$.
+  \item \textbf{\SHATWO\ Pre-Key Smuggler:} Setting $\Delta d_4 = \Delta h_4 = \mathrm{MSB}_{32}$ cancels $\Delta d_4 + \Delta h_4 = 0$ identically across every secret key word \texttt{sk[0]}, smuggling a fixed difference through Step~4 with zero key dependence.
+  \item \textbf{\SHATWO\ 40-step $\mathbb{F}_2$ phase transition:} Adding one step forces the sole surviving linear schedule seed onto the carry-free cliff $W_0 = \mathrm{MSB}_{32}$.
+\end{itemize}
+
+\subsection{One \texorpdfstring{$2\times 2$}{2x2} Automaton, Involution Cancellation, and Midpoint-PNB}
+
+\begin{theorem}[Unified Bit-Serial Quasidifferential Automaton]\label{thm:qd}
+Formalized in \code{qd\_automaton\_unifies\_linear\_diff\_and\_fixedkey}. For every bit-width $n$, one inductive $2\times 2$ bit-serial quasidifferential automaton over carry pairs $(c, c') \in \{0,1\}^2$ computes the exact signed correlation of $(x + y) \bmod 2^n$ under arbitrary input/output XOR masks $(u_x, u_y, u_z)$ and differences $(\Delta x, \Delta y, \Delta z)$. Setting $\Delta = 0$ recovers Wall\'en's signed linear hulls; setting $u = 0$ recovers Lipmaa--Moriai's exact $\mathrm{xdp}^+$; and retaining fixed round constants explains why real FIPS $K_r$ constants shift 9--10-step \SHATWO\ hulls by $26.7\sigma$ (and \texttt{SHA-1} by $+1{,}279\sigma$) while RFC~8439 constants suppress \texttt{ChaCha} hulls by $1{,}259\times$.
+\end{theorem}
+
+\begin{theorem}[Involution Zero-Sum vs.\ Geometric Alignment]\label{thm:hull}
+Formalized in \code{signed\_hull\_involution\_and\_geometric\_series\_laws}. Standard Markov ($\sum 2^{-w}$) and Parseval RMS ($\sqrt{\sum c^2}$) estimates err in opposite directions depending on trail signs:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item \emph{Destructive cancellation:} Whenever a weight-preserving, sign-reversing bijection $\iota$ acts on a finite trail list (proved by \code{List.Perm} reindexing: $S = -S \implies S = 0$), the exact signed hull equals integer~$0$. Specializing to chained-addition LSB carry-forks yields the exact \texttt{iff} condition $(a_1 \oplus b_1 \oplus b_3 \oplus g_3) = 0$, explaining exact-zero hulls of $1{,}136$ trails in 12-step \SHATWO, $718/718$ Z3-proved coupled-carry ghost trails in \BTHREE, $40{,}547$ trails in 3-round \texttt{AES}, and $\infty\times$ round-constant separations in \texttt{Keccak}.
+  \item \emph{Constructive alignment:} When signs align without involution across arbitrary carry-extension depths $N$, exact partial sums converge monotonically to rational limits: $\sum_{k=0}^{N-1} 4^{-k} \to \mathbf{4/3}$ (\texttt{ChaCha20}/\BTHREE) and $\sum_{k=0}^{N-1} (k+1)4^{-k} \to \mathbf{16/9}$ (\texttt{BLAKE2b}).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Universal Midpoint-PNB Optimality]\label{thm:pnb}
+Formalized in \code{midpoint\_pnb\_universal\_optimality}. For every $k$-bit probabilistic neutral bit (PNB) block ($M = 2m = 2^k$, where an attacker guesses unknown backward-round key bits during differential-linear key recovery), the backward borrow event $\mathbf{1}[z < s]$ is a monotone threshold function. Its exact $L_1$ disagreement sum $\sum_{s=0}^{2m-1} |s - g|$ is uniquely minimized at the midpoints $g \in \{m, m-1\}$ (\code{0x8000...} / \code{0x7fff...}), achieving exact error $1/4$ and constant correlation $+1/2$ independent of $k$---an exact $2^{k-1}\times$ bias gain ($4^{k-1}\times$ fewer queries) over traditional zero-PNB ($g=0$, correlation $2^{-k}$), outperforming zero-PNB across all $19/19$ tested \texttt{ChaCha20}/\texttt{Salsa20} benchmarks.
+\end{theorem}
+
+\subsection{Degree-2 S-Box Linearization and Closed-Form Differential Degree}
+
+\begin{theorem}[Quadratic S-Box Derivative and Differential-Degree Laws]\label{thm:chi5}
+Formalized in \code{quadratic\_sbox\_derivative\_and\_degree\_laws}. Because \texttt{Keccak}'s nonlinear layer $\chi_5(x)_j = x_j \oplus (\neg x_{j+1} \land x_{j+2})$ has algebraic degree~2:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item Every directional derivative $\Delta_a \chi_5(x)$ is affine in $x$; every Hamming-weight $\ge 2$ input difference linearizes $\chi_5$ across all $5/5$ bits (\code{Chi5DerivativeLinearization.lean}).
+  \item An unbiased lane-3 difference $r$ preserves exact $+1/2$ correlation on both $\Delta A[2]$ and $\Delta A[2] \oplus \Delta A[3]$. Pairing this with the $(K,V)$ affine-hull propagator---which tracks exact linear kernel constraints $K$ and affine output spaces $V$ through $\theta, \rho, \pi, \chi_5$ (\code{Keccak.lean})---yields both 1-pair deterministic $7/12$-round distinguishers on \TURBO\ and exhaustive all-$2^{1600}$-pair 3-round collision barriers on \SHATHREETWO\ ($1{,}280{,}800/1{,}280{,}800$ states with $\mathrm{hw}(\Delta A_4)\le 2$ excluded).
+  \item For a first-order differential input $\Delta A_0$ passing Round-0 $\theta$ linearly, the algebraic degree of the $r$-round differential output $\Delta A_r(x) = f_r(x \oplus \Delta A_0) \oplus f_r(x)$ obeys the recurrence $d_2 = 0,\; d_{r+1} = 2 d_r + 2$, giving closed form $\deg(\Delta A_r) = 2^{r-2} - 2$ (capped by state/cube dimension: $14$ at 6~rounds, $30$ at 7~rounds of \TURBO). By contrast, an ordinary higher-order cube passing Round-0 $\chi_0$ linearly reaches algebraic degree at most $2^{r-1}$ after $r$ rounds ($8$ at 4~rounds, $16$ at 5~rounds), so a $9$-D cube vanishes at 4~rounds and a $17$-D cube vanishes at 5~rounds.
+\end{enumerate}
+\end{theorem}
+
+\section{Pillar II: Coupling-Graph Bypasses and \texorpdfstring{\SLINCS}{SLINCS} vNext Fixes (Theorems 6--8)}
+
+Signature-wrapper weaknesses across \texttt{Keccak}, \texttt{SHA-2}, and \BTHREE---including the FIPS~205 \SLH\ collision-resistance inversions documented in \cite{weaker}---share one graph equation:
+\begin{equation*}
+  \Delta X_{\mathrm{pub}} \in \ker(\text{first } d \text{ key-coupled mixing layers}).
+\end{equation*}
+Whenever controllable public inputs (tweaks, addresses, or tree children) can vary while holding the first $d$ key-coupled linear or selection gates constant, those $d$ rounds provide no secret-key mixing.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig_unified/fig2_msb_cliff_and_pack2.png}
+  \caption{\textbf{(A)}~The all-width MSB-Cliff Law (Master Theorem~\ref{thm:msb}) unifies four ARX phenomena at bit $w-1$ while showing why every nonzero rotation forces trails back into the carry zone. \textbf{(B)}~Universal 64-byte \SLINCS\ vNext \texttt{Pack$_2$} (Master Theorem~\ref{thm:pack2}) places both folded prime-31 parity lanes strictly inside \BTHREE's \texttt{R0\_Col} (bytes \texttt{0..31}) and leaves $(L, R)$ verbatim in bytes \texttt{P..63} across all $N \in \{128, 144, 160\}$.}
+  \label{fig:msb_pack2}
+\end{figure}
+
+\begin{theorem}[\texorpdfstring{\MINI}{MiniSHAKE128} 7-Clique Pigeonhole Cube Bound]\label{thm:mini}
+Formalized in \code{minishake128\_slincs\_7clique\_no\_8bit\_chi0\_cube}. Define the Round-0 $\chi_0$-conflict graph $G$ on controllable tweak bits by placing an edge $(u, v)$ whenever bits $u$ and $v$ enter adjacent positions of the same 5-bit $\chi_0$ row after $(\theta, \rho, \pi)$; any $\chi_0$-independent cube (one that avoids degree-2 multiplication in Round~0 and therefore remains bounded by degree $2^{r-1}$ at round $r$) must form an independent set of $G$, whose maximum size is the independence number $\alpha(G)$. By the Pigeonhole Principle, partitioning all vertices into $k$ cliques proves $\alpha(G) \le k$ across all $2^{|V|}$ subsets. On 32-bit \MINI\ (\texttt{Keccak-f[800]}), duplicating the 58-bit tweak across Row-0 lane pairs $(0,0)+(2,0)$ (29~bits) and $(1,0)+(3,0)$ (29~bits) produces a Lean-verified \textbf{7-clique cover}, proving $\alpha(G) \le 7$ (and by exact maximum-clique/branch-and-bound inspection $\alpha = 4$) over all $2^{58}$ subsets---excluding every 8-bit ($9$-D) 4-round and 17-D 5-round $\chi_0$-independent cube at zero extra permutation calls.
+\end{theorem}
+
+\begin{theorem}[Cross-Family Coupling-Graph Bypass and Countermeasure Laws]\label{thm:coupling}
+Formalized in \code{coupling\_graph\_bypass\_and\_countermeasure\_laws}. Across the major symmetric constructions, collapsing the Round-0 bypass kernel prevents wrapper-induced round loss:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+  \item \textbf{\texttt{Keccak-f[1600]} (\SHATHREETWO/\TURBO):} Co-column tweaks satisfy $\Delta C[x] = 0 \in \ker(\theta)$, exposing 512~bits in \SLH-\texttt{SHAKE} \texttt{PRF\_msg} ($7/24$ CR inversion) and a 26-bit $\chi_0$-independent cube in hedged \texttt{ADRS}. Duplicating the 58-bit tweak across Row-0 lanes $(0,0)$ and $(1,0)$ (normative \SLINCS\ rule \texttt{P6(c)}) admits a Lean-checked 15-clique cover proving $\alpha(G) \le 15 < 17$ over all $2^{58}$ subsets (\code{SlhDsaAttacks.lean}), excluding 17-D 5-round $\chi_0$-independent cubes.
+  \item \textbf{\SHATWO/\SHAFIVE:} Late message tweaks in $W[12..15]$ bypass 12 steps, while pre-key tweaks in $W[0..3]$ before \texttt{sk[0]} at $W[4]$ trigger the Pre-Key Smuggler ($6/8$ matching words across \texttt{sk[0]}, reaching 11 steps on $8/8$ keys). Pre-hashing the key into a \textbf{Keyed-IV} ($\mathrm{IV}_{\mathrm{sk}}$) makes $e_1$ bijective in $\mathrm{IV}.d$ and $a_1$ bijective in $\mathrm{IV}.h$, collapsing the kernel at Step~0.
+  \item \textbf{Dual-Pipe (\texttt{MD4}/\texttt{MD5}/\texttt{SHA-1}):} Fixing Pipe~A on a constant subspace $E_A(M) = C_A$ reduces dual-pipe meet-in-the-middle to single-pipe $E_B(M) = Y^* \oplus C_A$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Closing \texorpdfstring{\BTHREE}{BLAKE3}'s Round-0 Bypass: Universal 64-Byte \texorpdfstring{\texttt{Pack\_2}}{Pack2}}
+
+Master Theorems~\ref{thm:mini} and~\ref{thm:coupling} close Round-0 bypasses on \texttt{Keccak} and \texttt{SHA-2}. A parallel bypass arises on \BTHREE: its first half-round (\texttt{R0\_Col}) reads only bytes \texttt{0..31} ($m[0..7]$) and ignores bytes \texttt{32..63} ($m[8..15]$). During pre-freeze review of \SLINCS\ vNext (\texttt{blincs-paper~\#150}), Jason Hadler asked whether omitting the second parity lane as $p_0 \mathbin{\|} L \mathbin{\|} R$ at wider node widths $N \in \{144, 160\}$ still met the 1.5-round differential-linear noise target. Live 64-core sweeps confirmed it did not: $p_0 \mathbin{\|} L \mathbin{\|} R$ showed biases of $47.95\sigma$ ($N=144$) and $15.95\sigma$ ($N=160$) at 1.5~rounds.
+
+One three-line block construction closes the bypass across all $n \in \{16, 18, 20\}$~bytes ($P = 64 - 2n \in \{32, 28, 24\}$~bytes; Figure~\ref{fig:msb_pack2}(B)):
+\begin{align*}
+  q_0 &= L \oplus \operatorname{rotl\_bits}(R, 32), &
+  q_1 &= R \oplus \operatorname{rotr\_bits}(L, 1), \\
+  \mathrm{blk}[i \bmod P] &\mathrel{\oplus}= (q_0 \mathbin{\|} q_1)[i] \quad (0 \le i < 2n), &
+  \mathrm{blk}[P..63] &= L \mathbin{\|} R.
+\end{align*}
+
+\begin{theorem}[All-Width Prime-31 \texorpdfstring{\texttt{Pack\_2}}{Pack2} Kernel and Zero-Cancellation Fold Law]\label{thm:pack2}
+Formalized in \code{slincs\_vnext\_pack2\_universal\_laws}. Because combining $q_0 = 0$ (which enforces $L = \operatorname{rotl}_N(R, 32)$) with $q_1 = 0$ (which enforces $R = \operatorname{rotr}_N(L, 1)$) forces the cyclic recurrence $R((i + 31) \bmod N) = R(i)$:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item For every bit-width $N \ge 33$ with $\gcd(31, N) = 1$ (explicitly checked for $N \in \{128, 144, 160, 192, 256\}$), the dual-parity equations $q_0(L, R) = 0 \land q_1(L, R) = 0$ have \textbf{exactly two} solutions out of $2^{2N}$ pairs: $(0, 0)$ and $(\mathrm{allOnes}, \mathrm{allOnes})$ (which flips all eight words of \texttt{R0\_Diag} and reaches noise at 1.0~round).
+  \item For every $n \in \{16, 18, 20\}$ ($P = 64 - 2n \le 32$) and every byte index $j < n$, the two parity offsets of $L[j]$ and $R[j]$ under plain $i \bmod P$ folding are strictly distinct and lie strictly inside \texttt{R0\_Col} (bytes \texttt{0..31})---proving zero self-cancellation alongside a 0-ALU slice left-inverse $(L, R) = \mathrm{blk}[P..63]$.
+\end{enumerate}
+\end{theorem}
+
+\section{Pillar III: Output Projection Fibers and Word Width (Theorems 9--10)}
+
+Even after inputs mix cleanly at Round~0, what an adversary learns depends on the final output projection $\pi_{\mathrm{out}} : \mathcal{S} \to \mathcal{Y}$ and the machine word width $w$.
+
+\begin{theorem}[Output Projection Peel, Depth-4 Floor, and Diagonal-Fold Barrier]\label{thm:peel}
+Formalized in \code{projection\_peel\_and\_diagonal\_fold\_barrier}.
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Zero-Hidden-State Backward Peel (All Widths $w$):} In Davies--Meyer \SHATWO\ and \SHAFIVE\ (0 hidden state bits), the algebraic map \code{peel\_a\_m7(iv, dig)} recovers the internal register $s_0.d$ four steps before the final digest with zero knowledge of the message schedule $W$ or round constants $K$.
+  \item \textbf{Exact Depth-4 Near-Collision Floor:} Any nonzero final-step divergence $\delta \neq 0$ forces $\mathrm{hw}(\Delta H[0]) + \mathrm{hw}(\Delta H[4]) \ge 2$, proving Hamming weight $2$ is the exact minimum for Depth-4 \SHATWO\ and Depth-1 \SHAFIVE\ near-collisions.
+  \item \textbf{The Diagonal-Fold Coupling Barrier:} In 32-byte folded \BTHREE\ and \texttt{ChaCha} ($y_i = v_i \oplus v_{i+8}$), every fold pair sits in the \emph{same column} ($\mathrm{col}(i) = \mathrm{col}(i+8)$), which permits odd-half-round fold cancellation at 1.5-round \BTHREE\ ($248.8\sigma$) and 3-round \texttt{ChaCha} ($2^{26.9}$ blind key recovery). Yet every fold pair bridges two distinct diagonals shifted by $+2 \bmod 4$ ($\mathrm{Diag}\,0 \leftrightarrow \mathrm{Diag}\,2$, $\mathrm{Diag}\,1 \leftrightarrow \mathrm{Diag}\,3$), blocking single-diagonal folded masks at the next even half-round (2.0-round \BTHREE\ / 4-round \texttt{ChaCha}).
+\end{enumerate}
+\end{theorem}
+
+Together with \BTHREE's 64-byte unfolded XOF leak ($331.6\sigma$ vs.\ $13.05\sigma$ folded at 2~rounds), Master Theorem~\ref{thm:peel} directly motivates normative \SLINCS\ rule \texttt{P6(b)} (Option~B, landed in \texttt{blincs-paper~\#151}): require $\ge N$ hidden state bits on single-block compression functions (keeping 32-byte folded \BTHREE, \texttt{BLAKE2s}/\texttt{2b}, and \texttt{SHA-512/256} eligible while banning unfolded 64-byte XOF and untruncated \SHATWO/\SHAFIVE) and $\ge 2N$ capacity on sponges.
+
+\begin{theorem}[\texorpdfstring{$\sigma_0$}{sigma0} Modular Fixed Points and Coupled-Carry Zero-Crossing]\label{thm:width}
+Formalized in \code{sha2\_s0\_modular\_fixed\_points\_and\_coupled\_carry}.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item Both 32-bit \SHATWO\ and 64-bit \SHAFIVE\ admit concrete modular fixed points $\sigma_0(x + d) - \sigma_0(x) = d$ (\code{0x00040001} at \code{0xa22dffff}; \code{0x1a00000000000001} at \code{0x8d7fffffffffffff}), producing 18 consecutive zero-difference message steps ($\Delta W_{16}=\Delta W_{17}=0$).
+  \item For every bit-width $n \ge 1$, the coupled-carry correlation polynomial reaches exact value $2H$ at midpoint constant $c = H = 2^{n-1}$, yielding exact correlation $2^{-n}$ across all widths ($n=28$ in \BTHREE/\SHATWO; $n=60$ in \texttt{BLAKE2b}).
+\end{enumerate}
+\end{theorem}
+
+\paragraph{The Bidirectional $32\to 64$-Bit Width Trade-Off.}
+Doubling internal word width from $w = 32$ to $w = 64$ pulls structural resistance in opposite directions across attack classes (landed in \texttt{blincs-paper~\#128}):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+  \item \emph{64-bit weaker per round against sparse diffusion ($\propto 1/w$):} At matched round counts, 64-bit \SHATHREETWO\ exhibits $129.7\sigma$ at 4~rounds where 32-bit \texttt{Keccak[800]} stays at noise; 64-bit \texttt{BLAKE2b} exhibits $124.8\sigma$ at 2.5-round folded digest where 32-bit \BTHREE\ stays at noise; and 64-bit \SHAFIVE\ exhibits $480.5\sigma$ at Step~26 where 32-bit \SHATWO\ stays at noise.
+  \item \emph{64-bit stronger against recursive cascades and feed-forward linear masks:} \SHAFIVE\ $\sigma_0$ modular cascades succeed $12.3\times$ less often per step than \SHATWO\ ($0.44\%$ vs.\ $5.38\%$), and a single diagonal feed-forward layer forces minimum feed-forward linear mask weight $W_{\mathrm{ff}} = 7$ on \texttt{BLAKE2b} versus $6$ on \BTHREE.
+\end{itemize}
+Full-round \SHAFIVE\ (80 steps vs.\ 64) and \texttt{BLAKE2b} (12 rounds vs.\ 7) therefore pair wider words with extra rounds while raising generic collision and preimage bounds.
+
+\section{Pre-Freeze \texorpdfstring{\SLINCS}{SLINCS} vNext Red-Team and 222 \texttt{drat-trim} Certificates}\label{sec:redteam}
+
+Before \SLINCS\ vNext (Option~1B) freezes, we red-teamed every call shape across all three Big-Three hash families and all three node widths $N \in \{128, 144, 160\}$ on 64-core silicon, backed by 20 new \texttt{drat-trim} Rung-2 SAT certificates (bringing \code{datasets/drat\_receipts.tsv} to 222 verified receipts; Figure~\ref{fig:bounds} and Table~\ref{tab:redteam}). Empirical noise floors and Rung-2 single-trail bounds report outcomes strictly for the tested distinguisher and model classes, not total primitive security.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig_unified/fig3_cross_family_bounds.png}
+  \caption{\textbf{(A)}~Machine-checked Rung-2 3-state signed-modular $\mathrm{adp}^{\oplus}$ lower bounds (\texttt{kissat} + \texttt{drat-trim} \texttt{s VERIFIED}). Even with only 128 output bits required to collide, \SLINCS\ vNext \texttt{Pack$_1$} ($34$~bits exact) and \texttt{Pack$_2$} ($\ge 26$~bits) exceed unhardened 256-bit 4-round \BTHREE\ ($23$~bits), while Merkle 1-child chaining doubles the 4-round cost ($\ge 46$~bits). \textbf{(B)}~Live 64-core observed noise floors versus full primitive rounds across five \SLINCS\ vNext instantiations.}
+  \label{fig:bounds}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Pre-freeze adversarial red-team summary for \SLINCS\ vNext (Option~1B) across \BTHREE, \texttt{SHA-512/256}, and \texttt{Keccak} (64-core silicon + \texttt{drat-trim} Rung-2 certificates; \code{SLINCS\_VNEXT\_REDTEAM\_REPORT.md}). The right column lists the lowest tested round showing noise only alongside the full primitive round count.}
+\label{tab:redteam}
+\small
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}L{4.2cm} L{5.4cm} L{4.2cm} L{2.4cm}@{}}
+\toprule
+\textbf{Family / Call Shape} & \textbf{Adversarial Audit Tested} & \textbf{Measured Result} & \textbf{Noise / Full} \\
+\midrule
+\BTHREE\ \texttt{Pack$_2$} ($N{=}128,144,160$) & All $32/36/40$ byte flips; kernel \texttt{allOnes}; $\Delta q_0{=}0$; $\Delta q_1{=}0$; $L{=}R$; 16-D cube & Noise at $1.5\mathrm{r}$ ($3.61$--$4.62\sigma$); kernel noise at $1.0\mathrm{r}$; $0/1024$ cubes; $19/56$ $G$ ($N{=}128,160$) & $1.5\mathrm{r} / 7\mathrm{r}$ \\
+\BTHREE\ \texttt{Pack$_1$} \& $\Pi_{\mathrm{PRG}}$ & All 54 tweak bits; 16-D cubes; RX; 7r active $G$; 4r signed $\mathrm{adp}^{\oplus}$ & Noise at $1.5\mathrm{r}$ ($\le 4.04\sigma$); $23/56$ $G$; exact $34\mathrm{b}$ 4r signed $\mathrm{adp}^{\oplus}$ & $1.5\mathrm{r} / 7\mathrm{r}$ \\
+\BTHREE\ \texttt{Double} (\texttt{0x1/2/3/C/D}) & Flip $A$, $B$, stuck \texttt{opt\_rand}, \texttt{dom} flip, chosen $B'{=}B{\oplus}y{\oplus}y'$ cancel & $A$/\texttt{dom} noise at $1.0\mathrm{r}$; $B$-only $34.6\sigma$ at $1.5\mathrm{r}\to 2.53\sigma$ noise at $2.0\mathrm{r}$ & $2.0\mathrm{r} / 7\mathrm{r}$ \\
+\texttt{SHA-512/256} (Keyed-IV) & \texttt{Pack$_2$} in $W[1..8]$ vs.\ naive $W[15]$ late child ($N{=}2^{20}$) & Naive reaches $20\mathrm{s}$ ($1024\sigma$); \texttt{Pack$_2$} noise at $12\mathrm{s}$ ($3.2\sigma$; $+8\mathrm{s}$ shift) & $12\mathrm{s} / 80\mathrm{s}$ \\
+\texttt{Keccak-f[1600]} \& \texttt{f[800]} & \texttt{P6(c)} Row-0 tweak dup; 9-D cubes @ 4r; CP-kernel DL on \texttt{Pack$_2$} & 9-D @ 4r: $256/256\to 0/256$ (\texttt{f[1600]}), $512/512\to 0/512$ (\MINI); CP-DL noise at 3r ($3.3\sigma$) & $3\mathrm{r} / 12\mathrm{r}$ or $24\mathrm{r}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Master Index and Independent Reproducibility}
+
+Every proof, SAT certificate, and cross-family reference test in this paper is public, zero-dependency, and independently runnable in \href{https://github.com/devonjonte/hash-collision-frontier}{\code{devonjonte/hash-collision-frontier}}:
+
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=1.5pt]
+  \raggedright
+  \item \textbf{Lean~4.34.1 Proofs (10 Master Theorems + 12 Community Modules):} Run \texttt{\small ./verify\_all.sh -{}-board} for the \texttt{D1}--\texttt{D6} defensive cover and \texttt{\small lean proofs/UnifiedCryptanalysisTheory.lean} (zero \texttt{sorry}, zero \code{native\_decide}, zero Mathlib).
+  \item \textbf{SAT + \texttt{drat-trim} Certificates (222 Verified Receipts):} Inspect \code{datasets/drat\_receipts.tsv} and replay \texttt{\small python3 tools/\allowbreak blake3\_signed\_sat\_auditor.py -{}-audit -{}-audit-vnext -{}-drat-dir /tmp/drat}.
+  \item \textbf{Independent Cross-Family \SLINCS\ vNext Reference:} Run \texttt{\small python3 tools/\allowbreak slincs\_vnext\_ref\_audit.py -{}-self-test} to verify official \BTHREE\ KATs, exact $d=3$ Option-1B verify call counts ($696$), 0-ALU slice left-inverses of \texttt{Pack$_1$}/\texttt{Pack$_2$}, wrap-band \code{length\_tag} uniqueness, and $9/9$ profiles $\times$ $8/8$ planted forgery rejections ($72/72$ negative controls) across \BTHREE, \texttt{SHA-512/256}, and \SHATHREETWO\ for all $N \in \{128, 144, 160\}$.
+\end{itemize}
+
+\takeawaybox{Checklist for Future Cryptanalysts and Wrapper Designers}{%
+When auditing a symmetric hash function or signature wrapper, ask three questions in order: \textbf{(1)}~Where does the local two-group mismatch drop to a zero-carry cliff or degree-1 derivative? \textbf{(2)}~Can controllable public inputs form a nonzero kernel across the first key-coupled mixing layer? \textbf{(3)}~How many hidden state bits remain behind $\pi_{\mathrm{out}}$, and how does word width shift sparse diffusion versus recursive cascades? Answering those three questions systematically uncovers wrapper bypasses before standards freeze.}
+
+\vspace{-0.4em}
+\begin{thebibliography}{9}
+\small\setlength{\itemsep}{1.5pt}
+\bibitem{frontier} D.~Jonte, \emph{\code{hash-collision-frontier}: Lean~4.34.1 Proofs, 222 \texttt{drat-trim} Receipts, and Reproducible Cryptanalysis Toolkit}, Dec.~2026, \url{https://github.com/devonjonte/hash-collision-frontier}.
+\bibitem{weaker} D.~Jonte, \emph{When the Weaker Assumption Breaks First: Signature-Wrapper Cryptanalysis Across 11 Symmetric Families}, Dec.~2026, \url{https://devonjonte.github.io/blincs-paper/WHEN_WEAKER_BREAKS_FIRST.pdf}.
+\bibitem{bigthree} D.~Jonte, \emph{Choosing Among the Big Three: Machine-Checked Safety, Speed, and Energy Evidence for \BTHREE, \SHATWO, and \SHATHREE}, Dec.~2026, \url{https://devonjonte.github.io/blincs-paper/THE_BIG_THREE_SAFETY_AND_SPEED.pdf}.
+\bibitem{blincs_spec} Z.~Wilcox, J.~Hadler, and D.~Jonte, \emph{BLINCS Specification} (including \texttt{P6} White-Box Wrapper Rules, PR~\#151, and 32-bit vs.\ 64-bit Design Rationale, PR~\#128), Dec.~2026, \url{https://github.com/servil-software-factory/blincs-paper}.
+\bibitem{goldzweig} O.~Goldzweig (\texttt{@omergoldz}), \emph{Practical 129-Byte Real-IV Collision on 3-Round \BTHREE}, Dec.~2026; verified in \code{proofs/Spec.lean} and \code{POSTMORTEM\_BLAKE3\_R3.md}.
+\bibitem{plemonade} \texttt{@0xplemonade}, \emph{Community Lean~4.34.1 Proofs for \BTHREE\ Round-2 Probability-1 MSB Eraser and \SHATWO\ Algebraic Obstructions} (PRs~\#3--\#10), Dec.~2026, \code{proofs/Blake3R2MsbEraserAndFactP.lean}.
+\end{thebibliography}
+
+\end{document}
