@@ -270,15 +270,15 @@ Every proof, SAT certificate, and cross-family reference test in this paper is p
 \takeawaybox{Checklist for Future Cryptanalysts and Wrapper Designers}{%
 When auditing a symmetric hash function or signature wrapper, ask three questions in order: \textbf{(1)}~Where does the local two-group mismatch drop to a zero-carry cliff or degree-1 derivative? \textbf{(2)}~Can controllable public inputs form a nonzero kernel across the first key-coupled mixing layer? \textbf{(3)}~How many hidden state bits remain behind $\pi_{\mathrm{out}}$, and how does word width shift sparse diffusion versus recursive cascades? Answering those three questions systematically uncovers wrapper bypasses before standards freeze.}
 
-\vspace{-0.4em}
+\vspace{-0.8em}
 \begin{thebibliography}{9}
-\small\setlength{\itemsep}{1.5pt}
-\bibitem{frontier} D.~Jonte, \emph{\code{hash-collision-frontier}: Lean~4.34.1 Proofs, 222 \texttt{drat-trim} Receipts, and Reproducible Cryptanalysis Toolkit}, Dec.~2026, \url{https://github.com/devonjonte/hash-collision-frontier}.
-\bibitem{weaker} D.~Jonte, \emph{When the Weaker Assumption Breaks First: Signature-Wrapper Cryptanalysis Across 11 Symmetric Families}, Dec.~2026, \url{https://devonjonte.github.io/blincs-paper/WHEN_WEAKER_BREAKS_FIRST.pdf}.
+\small\setlength{\itemsep}{0.2pt}\setlength{\parskip}{0pt}
+\bibitem{frontier} D.~Jonte, \emph{\code{hash-collision-frontier}: Lean~4.34.1 Proofs, 233 \texttt{drat-trim} Receipts, and Reproducible Cryptanalysis Toolkit}, Dec.~2026, \url{https://github.com/devonjonte/hash-collision-frontier}.
+\bibitem{weaker} D.~Jonte, \emph{When the Weaker Assumption Breaks First: Signature-Wrapper Cryptanalysis Across 15 Symmetric Families}, Dec.~2026, \url{https://devonjonte.github.io/blincs-paper/WHEN_WEAKER_BREAKS_FIRST.pdf}.
 \bibitem{bigthree} D.~Jonte, \emph{Choosing Among the Big Three: Machine-Checked Safety, Speed, and Energy Evidence for \BTHREE, \SHATWO, and \SHATHREE}, Dec.~2026, \url{https://devonjonte.github.io/blincs-paper/THE_BIG_THREE_SAFETY_AND_SPEED.pdf}.
 \bibitem{blincs_spec} Z.~Wilcox, J.~Hadler, and D.~Jonte, \emph{BLINCS Specification} (including \texttt{P6} White-Box Wrapper Rules, PR~\#151, and 32-bit vs.\ 64-bit Design Rationale, PR~\#128), Dec.~2026, \url{https://github.com/servil-software-factory/blincs-paper}.
 \bibitem{goldzweig} O.~Goldzweig (\texttt{@omergoldz}), \emph{Practical 129-Byte Real-IV Collision on 3-Round \BTHREE}, Dec.~2026; verified in \code{proofs/Spec.lean} and \code{POSTMORTEM\_BLAKE3\_R3.md}.
-\bibitem{plemonade} \texttt{@0xplemonade}, \emph{Community Lean~4.34.1 Proofs for \BTHREE\ Round-2 Probability-1 MSB Eraser and \SHATWO\ Algebraic Obstructions} (PRs~\#3--\#10), Dec.~2026, \code{proofs/Blake3R2MsbEraserAndFactP.lean}.
+\bibitem{plemonade} \texttt{@0xplemonade}, \emph{Community Lean~4.34.1 Proofs for \BTHREE\ and \SHATWO\ Algebraic Obstructions} (PRs~\#3--\#14), Dec.~2026, \code{proofs/README.md}.
 \end{thebibliography}
 
 \end{document}
