@@ -34,20 +34,20 @@
   <div class="callout" id="how-to-read" style="margin-top:14px;">
     <strong>How to read the charts and tables (metric, scoring direction, and scope):</strong>
     <ul style="margin:6px 0 0 18px;padding:0;">
-      <li><strong>Cost metric:</strong> Every point plots single-user classical time-times-memory cost <code>log<sub>2</sub>(T &times; M&prime;)</code>, where <code>T</code> counts primitive evaluations (compression-function or permutation calls) and <code>M&prime; = max(1, RAM / 1&nbsp;MiB)</code> (the HashSmash cost convention).</li>
-      <li><strong>Convention — “broken through <em>b</em>/<em>R</em>” vs. “no attack &lt; 2<sup>128</sup> from <em>b</em>+1”:</strong> On an <em>R</em>-round primitive, <strong>broken through <em>b</em>/<em>R</em></strong> means a concrete or analytical attack cheaper than 2<sup>128</sup> <code>T&times;M&prime;</code> succeeds on the <em>b</em>-round reduced primitive (either forgery, key recovery, or distinguishing the keyed PRF/tweakable hash); <strong>safe from (<em>b</em>+1)/<em>R</em></strong> means no attack below 2<sup>128</sup> is known from round <em>b</em>+1 upward. <strong>Lower broken-round count = wider safety margin for the defender.</strong></li>
+      <li><strong>Cost metric — 2D Planar Area &times; Time (<code>log<sub>2</sub>(A &times; T)</code>, Wiener 2004 / Bernstein 2009):</strong> Area <code>A</code> is measured in pipelined single-evaluation-per-cycle primitive cores (<code>A = 1</code>) and time <code>T</code> in evaluation cycles (<code>T = 1</code>), so memory-free searches of <code>N</code> calls tiled across <code>P</code> cores pay <code>A &times; T<sub>wall</sub> = P &middot; (N/P) = N</code>. With 128-bit SRAM area ratio <code>&rho; = 2<sup>&minus;8</sup></code> cores/entry, bisection bandwidth <code>&beta; = 1</code> entry/core-width/cycle, and 2D mesh-sort constant <code>c<sub>sort</sub> = 4</code>: <strong>2D mesh-sorted MITM</strong> pays <code>A &times; T = max(T, 2<sup>&minus;3</sup> &middot; T&radic;M)</code>, and <strong>2D parallel vOW golden-collision search</strong> matching <code>b</code> bits (<code>S = 2<sup>b/2</sup></code>) up to the bisection routing limit <code>M = &radic;(2S/&rho;)</code> pays <code>log<sub>2</sub>(A &times; T) = 0.625b + 1.5</code>.</li>
+      <li><strong>Convention — “broken through <em>b</em>/<em>R</em>” vs. “no attack &lt; 2<sup>128</sup> from <em>b</em>+1”:</strong> On an <em>R</em>-round primitive, <strong>broken through <em>b</em>/<em>R</em></strong> means a concrete or analytical attack cheaper than 2<sup>128</sup> <code>A&times;T</code> succeeds on the <em>b</em>-round reduced primitive (either forgery, key recovery, or distinguishing the keyed PRF/tweakable hash); <strong>safe from (<em>b</em>+1)/<em>R</em></strong> means no attack below 2<sup>128</sup> is known from round <em>b</em>+1 upward. <strong>Lower broken-round count = wider safety margin for the defender.</strong></li>
       <li><strong>Statistical tests (<code>&sigma;</code>):</strong> Empirical distinguisher sweeps test <code>N</code> input pairs and report the maximum per-bit z-score <code>max<sub>b</sub> |Z<sub>b</sub>|</code> across output bits; an ideal random 256-bit output naturally peaks around <code>2.5&sigma;–4.5&sigma;</code>, whereas values above <code>10&sigma;</code> reflect real bias.</li>
       <li><strong>Limitations:</strong> Reduced-round margin is a structural heuristic, not a full-round security proof, and “safe from round <em>r</em>” means no attack below 2<sup>128</sup> is currently known (not that none can exist). Formal proofs in Lean&nbsp;4 and SAT/<code>drat-trim</code> certificates prove specific structural lemmas and lower bounds within stated assumptions, not full-scheme cryptographic security. Note also that SLINCS uses a 256-bit secret seed while FIPS&nbsp;205 <code>SLH-DSA-128s</code> uses a 128-bit secret seed; single-user curves isolate per-round wrapper effects, and we note where seed width itself matters (notably on Ascon).</li>
     </ul>
   </div>
 
   <div class="controls" id="frontiers" style="margin-top:16px;">
-    <div style="font-size:13px;font-weight:600;color:var(--ink);">Per-Primitive Cost Curves — Single-User <code>log<sub>2</sub>(T &times; M&prime;)</code> (farther left = wider safety margin)</div>
+    <div style="font-size:13px;font-weight:600;color:var(--ink);">Per-Primitive Cost Curves — Single-User 2D <code>log<sub>2</sub>(A &times; T)</code> (farther left = wider safety margin)</div>
     <div class="legend">
       <span class="legend-item"><span class="swatch swatch-slincs"></span> SLINCS</span>
       <span class="legend-item"><span class="swatch swatch-naive"></span> FIPS 205 SLH-DSA-128s</span>
       <span class="legend-item"><span class="swatch swatch-cr"></span><span>Collision resistance (CR)</span></span>
-      <span class="legend-item"><svg width="17" height="17" viewBox="-12 -12 24 24" style="display:inline-block;vertical-align:middle;" aria-hidden="true"><polygon points="0,-10.6 2.9,-6.9 7.5,-7.5 6.9,-2.9 10.6,0 6.9,2.9 7.5,7.5 2.9,6.9 0,10.6 -2.9,6.9 -7.5,7.5 -6.9,2.9 -10.6,0 -6.9,-2.9 -7.5,-7.5 -2.9,-6.9" fill="#22c55e" stroke="#14532d" stroke-width="1.1" stroke-linejoin="round"/><polygon points="0,-7.4 2.1,-5.0 5.2,-5.2 5.0,-2.1 7.4,0 5.0,2.1 5.2,5.2 2.1,5.0 0,7.4 -2.1,5.0 -5.2,5.2 -5.0,2.1 -7.4,0 -5.0,-2.1 -5.2,-5.2 -2.1,-5.0" fill="#86efac"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#14532d" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reaches 2<sup>128</sup> T&times;M&prime;</span></span>
+      <span class="legend-item"><svg width="17" height="17" viewBox="-12 -12 24 24" style="display:inline-block;vertical-align:middle;" aria-hidden="true"><polygon points="0,-10.6 2.9,-6.9 7.5,-7.5 6.9,-2.9 10.6,0 6.9,2.9 7.5,7.5 2.9,6.9 0,10.6 -2.9,6.9 -7.5,7.5 -6.9,2.9 -10.6,0 -6.9,-2.9 -7.5,-7.5 -2.9,-6.9" fill="#22c55e" stroke="#14532d" stroke-width="1.1" stroke-linejoin="round"/><polygon points="0,-7.4 2.1,-5.0 5.2,-5.2 5.0,-2.1 7.4,0 5.0,2.1 5.2,5.2 2.1,5.0 0,7.4 -2.1,5.0 -5.2,5.2 -5.0,2.1 -7.4,0 -5.0,-2.1 -5.2,-5.2 -2.1,-5.0" fill="#86efac"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#14532d" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M -4.4,0.5 L -1.2,3.8 L 4.8,-3.5" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reaches 2<sup>128</sup> A&times;T</span></span>
       <span class="legend-item"><svg width="16" height="16" viewBox="-12 -12 24 24" style="display:inline-block;vertical-align:middle;" aria-hidden="true"><polygon points="0,-10.5 1.8,-4.4 7.4,-7.4 4.4,-1.8 10.5,0 4.4,1.8 7.4,7.4 1.8,4.4 0,10.5 -1.8,4.4 -7.4,7.4 -4.4,1.8 -10.5,0 -4.4,-1.8 -7.4,-7.4 -1.8,-4.4" fill="#ef4444" stroke="#991b1b" stroke-width="1"/><polygon points="0,-6 1,-2.5 4.2,-4.2 2.5,-1 6,0 2.5,1 4.2,4.2 1,2.5 0,6 -1,2.5 -4.2,4.2 -2.5,1 -6,0 -2.5,-1 -4.2,-4.2 -1,-2.5" fill="#fde047"/></svg><span>Full-round break</span></span>
     </div>
   </div>
@@ -60,7 +60,7 @@
       </div>
       <svg id="svg-md4" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD4 reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        <a href="#summary-table">SLINCS Dual-Pipe: broken 19/48 (2<sup>111</sup>), safe from 20/48</a> ·
+        <a href="#summary-table">SLINCS Dual-Pipe: broken 19/48 (2<sup>108.5</sup> 2D A&times;T), safe from 20/48</a> ·
         <a href="slincs-md4-attacks.html">SLH-DSA single-pipe: broken 48/48 (2<sup>102</sup>)</a>
       </p>
     </section>
@@ -72,20 +72,20 @@
       </div>
       <svg id="svg-md5" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MD5 reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        <a href="#summary-table">SLINCS Dual-Pipe: broken 22/64 (2<sup>111</sup>), safe from 23/64</a> ·
-        <a href="slincs-md5-attacks.html">SLH-DSA single-pipe: broken 46/64 (2<sup>111</sup>)</a>
+        <a href="#summary-table">SLINCS Dual-Pipe: broken 22/64 (2<sup>108.5</sup> 2D A&times;T), safe from 23/64</a> ·
+        <a href="slincs-md5-attacks.html">SLH-DSA single-pipe: broken 46/64 (2<sup>108.5</sup> 2D A&times;T)</a>
       </p>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-s1-title">
       <div class="chart-head">
         <h2 id="ch-s1-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-1 (80 steps)</h2>
-        <span class="chart-meta">Broken through: SLINCS 16/80 · SLH-DSA 21/80 · CR 80/80</span>
+        <span class="chart-meta">Broken through: SLINCS 17/80 · SLH-DSA 31/80 · CR 80/80</span>
       </div>
       <svg id="svg-sha1" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-1 reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        <a href="#summary-table">SLINCS Dual-Pipe: broken 16/80 (2<sup>112.5</sup>), safe from 17/80</a> ·
-        <a href="slincs-sha1-attacks.html">SLH-DSA single-pipe: broken 21/80</a>
+        <a href="#summary-table">SLINCS Dual-Pipe: broken 17/80 (2<sup>121.5</sup> 2D vOW), safe from 18/80</a> ·
+        <a href="slincs-sha1-attacks.html">SLH-DSA single-pipe: broken 31/80 (2<sup>125.0</sup> 2D mesh MITM), safe from 32/80</a>
       </p>
     </section>
 
@@ -117,12 +117,12 @@
     <section class="chart-card" aria-labelledby="ch-s512-title">
       <div class="chart-head">
         <h2 id="ch-s512-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-512/256 (80 steps)</h2>
-        <span class="chart-meta" style="color:#0f766e;font-weight:700;">Broken through: SLINCS 14/80 · SLH-DSA 21/80 · CR 39/80</span>
+        <span class="chart-meta" style="color:#0f766e;font-weight:700;">Broken through: SLINCS 15/80 · SLH-DSA 22/80 · CR 39/80</span>
       </div>
       <svg id="svg-sha512_256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-512/256 reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        SLINCS (256-bit hidden state, Keyed-IV + early Pack): 12s noise (3.2&sigma;), safe from 15/80 ·
-        SLH-DSA late <code>W[15]</code>: 20s bias 1024&sigma;, safe from 22/80
+        SLINCS (256-bit hidden state, Keyed-IV + early Pack): 12s noise (3.2&sigma;), broken 15/80 (2<sup>121.5</sup>), safe from 16/80 ·
+        SLH-DSA late <code>W[15]</code>: 20s bias 1024&sigma;, broken 22/80 (2<sup>121.5</sup>), safe from 23/80
       </p>
     </section>
 
@@ -145,7 +145,7 @@
       </div>
       <svg id="svg-chacha" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="ChaCha reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        <a href="slincs-chacha-stop.html">SLINCS 32-byte folded: broken 3/20 (2<sup>28.9</sup>), safe from 4/20</a> ·
+        <a href="slincs-chacha-stop.html">SLINCS 32-byte folded: broken 3/20 (2<sup>32.9</sup> 2D A&times;T), safe from 4/20</a> ·
         <a href="slincs-chacha-attacks.html">SLH-DSA 64-byte unfolded: broken 6/20 (2<sup>77.4</sup>)</a>
       </p>
     </section>
@@ -201,11 +201,11 @@
     <section class="chart-card" aria-labelledby="ch-s256-title">
       <div class="chart-head">
         <h2 id="ch-s256-title" class="chart-title" style="border:0;margin:0;padding:0;">SHA-256 (64 steps · baseline)</h2>
-        <span class="chart-meta">Broken through: SLINCS 21/64 · SLH-DSA 21/64 · CR 39/64</span>
+        <span class="chart-meta">Broken through: SLINCS 22/64 · SLH-DSA 22/64 · CR 39/64</span>
       </div>
       <svg id="svg-sha256" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="SHA-256 reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        <a href="slincs-sha256-stop.html">Both broken through 21/64 (2<sup>115.3</sup>), safe from 22/64</a> ·
+        <a href="slincs-sha256-stop.html">Both broken through 22/64 (2<sup>121.5</sup> 2D vOW), safe from 23/64</a> ·
         Raw single-pipe SHA-256 has 0 hidden state bits (shown as baseline; SHA-512/256 above satisfies SLINCS's hidden-state rule)
       </p>
     </section>
@@ -217,7 +217,7 @@
       </div>
       <svg id="svg-turboshake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="TurboSHAKE128 reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        SLINCS duplicated 58-bit tweak: broken 4/12 (2<sup>33</sup>), safe from 5/12 ·
+        SLINCS duplicated 58-bit tweak: broken 4/12 (2<sup>36.0</sup> 2D A&times;T), safe from 5/12 ·
         SLH-DSA: det. 7/12 (2<sup>68</sup>); hedged 5/12 (2<sup>17</sup>)
       </p>
     </section>
@@ -229,7 +229,7 @@
       </div>
       <svg id="svg-minishake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MiniSHAKE128 reduced-round time times memory comparison"></svg>
       <p class="chart-caption">
-        SLINCS duplicated Row-0 tweak: broken 4/12 (2<sup>33</sup>), safe from 5/12 ·
+        SLINCS duplicated Row-0 tweak: broken 4/12 (2<sup>36.0</sup> 2D A&times;T), safe from 5/12 ·
         SLH-DSA 32-byte ADRS: broken 5/12 (2<sup>17</sup>) &amp; 6/12 (2<sup>32</sup>)
       </p>
     </section>
@@ -238,7 +238,7 @@
   <h2 id="overview">Overview Across All Fifteen Primitives (% of Full Rounds Broken)</h2>
   <div class="overview-card">
     <div class="chart-head">
-      <h3 class="chart-title" style="font-size:17px;margin:0;">Highest Round Broken Below 2<sup>128</sup> Single-User <code>T &times; M&prime;</code> (as % of Full Rounds)</h3>
+      <h3 class="chart-title" style="font-size:17px;margin:0;">Highest Round Broken Below 2<sup>128</sup> Single-User 2D <code>A &times; T</code> (as % of Full Rounds)</h3>
       <span class="chart-meta">Shorter bar = wider safety margin · SLINCS stays strictly left of SLH-DSA on 14 of 15 families (ties on baseline single-pipe SHA-256) and never exceeds collision resistance</span>
     </div>
     <svg id="svg-overview" class="frontier-svg" viewBox="0 0 1120 960" role="img" aria-label="Bar chart comparing highest broken round percentage for collision resistance, FIPS 205 SLH-DSA-128s, and SLINCS across fifteen primitives"></svg>
@@ -262,7 +262,7 @@
         <td><strong>1. Single-block tree input packing (<code>Pack</code>)</strong></td>
         <td>Places a 32-byte address (<code>ADRS</code>) in middle/late words and hashes variable-length multi-block leaves (<code>T<sub>len</sub></code>, <code>T<sub>k</sub></code>).</td>
         <td>Every 1-child and 2-child tree-hash call fills one fixed 64-byte block: given child inputs <code>(L, R)</code> (with <code>R = rotl<sub>64</sub>(x)</code> for single-child calls), a byte-wise parity fold of <code>(L, R)</code> fills the early block words <code>blk[0..P&minus;1]</code> (<code>P = 64 &minus; 2n</code>, where <code>n = N/8</code> is the digest length in bytes), followed by verbatim <code>L || R</code> in <code>blk[P..63]</code>.</td>
-        <td>Forces every child bit into the first round of compression: on <code>BLAKE3</code>, closes the 2/7 break (<code>2<sup>32</sup></code>) and achieves <code>31/56</code> (1-child) and <code>19/56</code> (2-child) sound active quarter-rounds at 7 rounds; on <code>BLAKE2b</code>, eliminates the 2.0r/3.0r MAC bias (+1 round); on <code>SHA-512/256</code>, moves noise onset 8 steps earlier (20s &rarr; 12s, safe from 15/80 vs. 22/80).</td>
+        <td>Forces every child bit into the first round of compression: on <code>BLAKE3</code>, closes the 2/7 break (<code>2<sup>32</sup></code>) and achieves <code>31/56</code> (1-child) and <code>19/56</code> (2-child) sound active quarter-rounds at 7 rounds; on <code>BLAKE2b</code>, eliminates the 2.0r/3.0r MAC bias (+1 round); on <code>SHA-512/256</code>, moves noise onset 8 steps earlier (20s &rarr; 12s, safe from 16/80 vs. 23/80).</td>
       </tr>
       <tr>
         <td><strong>2. Hidden internal state floor (<code>L<sub>out</sub> &le; W &minus; 2N</code>)</strong></td>
@@ -299,17 +299,17 @@
 
   <h2 id="methodology">How Each Family Is Modeled (Methodology &amp; Scope)</h2>
   <div class="callout" id="slhdsa-callout">
-    To compare wrapper behavior cleanly across primitives, every chart uses <strong>single-user</strong> <code>log<sub>2</sub>(T &times; M&prime;)</code> so that <code>SLH-DSA-128s</code>'s 128-bit <code>PK.seed</code> (which reduces multi-user precomputation across <code>10<sup>15</sup></code> users to 2<sup>78.2</sup> vs. 2<sup>206.2</sup> for a 256-bit public seed) does not obscure single-key reduced-round behavior. Note that FIPS&nbsp;205 standardizes only <code>SHAKE</code> and <code>SHA-2</code>; for the remaining primitives, the “SLH-DSA” curve applies FIPS&nbsp;205's exact wrapper template for that primitive family:
+    To compare wrapper behavior cleanly across primitives, every chart uses <strong>single-user</strong> 2D <code>log<sub>2</sub>(A &times; T)</code> so that <code>SLH-DSA-128s</code>'s 128-bit <code>PK.seed</code> (which reduces multi-user precomputation across <code>10<sup>15</sup></code> users to 2<sup>78.2</sup> vs. 2<sup>206.2</sup> for a 256-bit public seed) does not obscure single-key reduced-round behavior. Note that FIPS&nbsp;205 standardizes only <code>SHAKE</code> and <code>SHA-2</code>; for the remaining primitives, the “SLH-DSA” curve applies FIPS&nbsp;205's exact wrapper template for that primitive family:
     <ul style="margin:6px 0 0 18px;padding:0;">
       <li><strong>Sponges (<code>SHA-3</code>, <code>TurboSHAKE128</code>, <code>MiniSHAKE128</code> — FIPS&nbsp;205 &sect;10.1):</strong> <code>PRF(PK.seed[16] || ADRS[32] || SK.seed[16])</code> and <code>PRF<sub>msg</sub>(SK.prf[16] || opt_rand[16] || M)</code>. Deterministic signing (<code>opt_rand = PK.seed</code>, permitted by FIPS&nbsp;205) places 13 message lanes (512 bits in <code>ker(&theta;)</code>) next to <code>SK.prf</code>, enabling 7-round conditional-cube breaks on <code>SHA-3</code> / <code>TurboSHAKE128</code> (<code>2<sup>68</sup></code>) and 6-round breaks on <code>MiniSHAKE128</code> (<code>2<sup>32</sup></code>). Under hedged signing, 32-byte <code>ADRS</code> still leaves 26+ independent bits on <code>Keccak-f[1600]</code> (and 20 on <code>f[800]</code>), yielding empirical 5-round all-zero cube breaks in <code>2<sup>17</sup></code> queries (4/4 keys).</li>
-      <li><strong>Merkle–Damg&aring;rd (<code>SHA-256</code>, <code>SHA-512/256</code>, <code>SHA-1</code>, <code>MD5</code>, <code>MD4</code>, <code>MD2</code> — FIPS&nbsp;205 &sect;10.2):</strong> Single-pipe <code>Block&nbsp;0 = PK.seed || 0</code>, <code>Block&nbsp;1 = ADRS<sup>c</sup> || SK.seed</code>, plus multi-block <code>T<sub>len</sub></code> / <code>T<sub>k</sub></code>. On <code>SHA-256</code>, single-user Double-Bridge meet-in-the-middle with 1&nbsp;MiB van Oorschot–Wiener (vOW) collision search breaks through 21/64 for both schemes (while SLH-DSA's pre-key <code>ADRS<sup>c</sup></code> additionally exposes <code>PRF</code> to a 10–11-step pre-key differential vs. 9 steps with a keyed IV). On <code>MD4</code> and <code>MD2</code>, single-pipe wrappers inherit full-round breaks (48/48 and 18/18), whereas SLINCS's Dual-Pipe wrapper limits breaks to 19/48 and 8/18. Raw single-pipe <code>SHA-256</code> does not satisfy SLINCS's <code>L<sub>out</sub> &le; W &minus; 2N</code> rule and is shown as a baseline alongside compliant <code>SHA-512/256</code>.</li>
+      <li><strong>Merkle–Damg&aring;rd (<code>SHA-256</code>, <code>SHA-512/256</code>, <code>SHA-1</code>, <code>MD5</code>, <code>MD4</code>, <code>MD2</code> — FIPS&nbsp;205 &sect;10.2):</strong> Single-pipe <code>Block&nbsp;0 = PK.seed || 0</code>, <code>Block&nbsp;1 = ADRS<sup>c</sup> || SK.seed</code>, plus multi-block <code>T<sub>len</sub></code> / <code>T<sub>k</sub></code>. On <code>SHA-256</code>, 2D parallel van Oorschot–Wiener (vOW) Double-Bridge golden-collision search breaks through 22/64 (<code>2<sup>121.5</sup></code>) for both schemes (while SLH-DSA's pre-key <code>ADRS<sup>c</sup></code> additionally exposes <code>PRF</code> to a 10–11-step pre-key differential vs. 9 steps with a keyed IV). On <code>MD4</code> and <code>MD2</code>, single-pipe wrappers inherit full-round breaks (48/48 and 18/18), whereas SLINCS's Dual-Pipe wrapper limits breaks to 19/48 and 8/18. Raw single-pipe <code>SHA-256</code> does not satisfy SLINCS's <code>L<sub>out</sub> &le; W &minus; 2N</code> rule and is shown as a baseline alongside compliant <code>SHA-512/256</code>.</li>
       <li><strong>ARX, 128-bit sponges, &amp; block ciphers (<code>BLAKE3</code>, <code>BLAKE2b</code>, <code>ChaCha</code>, <code>Ascon</code>, <code>AES-128/256</code>):</strong> Applying the FIPS&nbsp;205 SHAKE-style single-block layout to <code>BLAKE3</code> places 32-byte <code>ADRS</code> in <code>m[8..11]</code> (second half-round), enabling a 2/7 key-recovery break at <code>2<sup>32</sup></code>; applying the two-block SHA-2 layout avoids <code>m[8..11]</code> in <code>PRF</code> but leaves late words exposed in 9-block <code>T<sub>len</sub></code> (41.7&sigma; at 2r). Standard 64-byte unfolded <code>ChaCha</code> breaks through 6/20 (<code>2<sup>77.4</sup></code>); 128-bit-seed <code>Ascon</code> breaks through 5/12 (<code>2<sup>109</sup></code>); single-permutation Matyas–Meyer–Oseas (MMO) <code>AES-128/256</code> breaks through 6 rounds (<code>2<sup>120</sup></code>).</li>
     </ul>
   </div>
 
   <h2 id="summary-table">Fifteen-Family Summary Table</h2>
   <p style="font-size:13.5px;color:var(--muted);margin-top:0;">
-    Every numeric column reports the <strong>highest round broken below 2<sup>128</sup> single-user <code>T &times; M&prime;</code></strong> (lower is safer). “Safe from” in the notes is always one round higher.
+    Every numeric column reports the <strong>highest round broken below 2<sup>128</sup> single-user 2D <code>A &times; T</code></strong> (lower is safer). “Safe from” in the notes is always one round higher.
   </p>
   <table>
     <thead>
@@ -323,27 +323,27 @@
       </tr>
     </thead>
     <tbody>
-      <tr style="background:#ecfdf5;"><td><strong>MD4</strong> (48 steps)</td><td>Dual-Pipe MD4 (256-bit key, 256-bit hidden state)</td><td class="num" style="color:#b91c1c;font-weight:700;">48/48 (full)</td><td class="num" style="color:#b91c1c;font-weight:700;">48/48 (full)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>19/48 (39.6%)</strong></td><td>Single-pipe SLH-DSA breaks at full 48 steps (Leurent, <code>2<sup>102</sup></code>); Dual-Pipe stops at 19/48 (<code>2<sup>111</sup></code>), safe from 20/48.</td></tr>
-      <tr><td><strong>MD5</strong> (64 steps)</td><td>Dual-Pipe MD5 (256-bit key, 256-bit hidden state)</td><td class="num" style="color:#b91c1c;font-weight:700;">64/64 (full)</td><td class="num">46/64</td><td class="num"><strong>22/64 (34.4%)</strong></td><td>Single-pipe SLH-DSA breaks through 46/64 (<code>2<sup>111</sup></code>); Dual-Pipe stops at 22/64 (<code>2<sup>111</sup></code>), safe from 23/64.</td></tr>
-      <tr><td><strong>SHA-1</strong> (80 steps)</td><td>Dual-Pipe SHA-1 (256-bit key, 256-bit hidden state)</td><td class="num" style="color:#b91c1c;font-weight:700;">80/80 (full)</td><td class="num">21/80</td><td class="num"><strong>16/80 (20.0%)</strong></td><td>Single-pipe SLH-DSA breaks through 21/80; Dual-Pipe stops at 16/80 (<code>2<sup>112.5</sup></code>), safe from 17/80.</td></tr>
+      <tr style="background:#ecfdf5;"><td><strong>MD4</strong> (48 steps)</td><td>Dual-Pipe MD4 (256-bit key, 256-bit hidden state)</td><td class="num" style="color:#b91c1c;font-weight:700;">48/48 (full)</td><td class="num" style="color:#b91c1c;font-weight:700;">48/48 (full)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>19/48 (39.6%)</strong></td><td>Single-pipe SLH-DSA breaks at full 48 steps (Leurent, <code>2<sup>102</sup></code>); Dual-Pipe stops at 19/48 (<code>2<sup>108.5</sup></code> 2D mesh MITM), safe from 20/48.</td></tr>
+      <tr><td><strong>MD5</strong> (64 steps)</td><td>Dual-Pipe MD5 (256-bit key, 256-bit hidden state)</td><td class="num" style="color:#b91c1c;font-weight:700;">64/64 (full)</td><td class="num">46/64</td><td class="num"><strong>22/64 (34.4%)</strong></td><td>Single-pipe SLH-DSA breaks through 46/64 (<code>2<sup>108.5</sup></code>); Dual-Pipe stops at 22/64 (<code>2<sup>108.5</sup></code>), safe from 23/64.</td></tr>
+      <tr><td><strong>SHA-1</strong> (80 steps)</td><td>Dual-Pipe SHA-1 (256-bit key, 256-bit hidden state)</td><td class="num" style="color:#b91c1c;font-weight:700;">80/80 (full)</td><td class="num">31/80</td><td class="num"><strong>17/80 (21.3%)</strong></td><td>Under 2D mesh-sorted MITM, single-pipe SLH-DSA breaks through 31/80 (<code>2<sup>125.0</sup></code>, safe from 32/80); Dual-Pipe stops at 17/80 (<code>2<sup>121.5</sup></code> 2D vOW), safe from 18/80 (+14 steps).</td></tr>
       <tr style="background:#eff6ff;"><td><strong>BLAKE3</strong> (7 rounds)</td><td><strong>BLINCS</strong>: 32-byte folded output + <code>Pack</code> + <code>Double</code></td><td class="num">3/7</td><td class="num">2/7</td><td class="num"><strong>1/7 (14.3%)</strong></td><td>Safe from 2/7: <code>Pack</code> clears to noise at 1.5r (<code>3.6–4.6&sigma;</code>) with <code>31/56</code> (1-child) &amp; <code>19/56</code> (2-child) sound active <code>G</code> at 7r; <code>Double</code> clears at 1.5r/pass (<code>2.7–4.3&sigma;</code>). Real-IV 3r CR broken (Goldzweig, Dec.&nbsp;2026); 4r CR unbroken (<code>r0_free</code> signed-modular <code>adp<sup>&oplus;</sup> &ge; 12b</code> free-CV / <code>15b</code> same-len).</td></tr>
       <tr style="background:#eff6ff;"><td><strong>BLAKE2b</strong> (12 rounds)</td><td>64-byte folded output (512-bit hidden) + early <code>Pack</code></td><td class="num">4/12</td><td class="num">3/12</td><td class="num"><strong>2/12 (16.7%)</strong></td><td>SLH-DSA late <code>m[15]</code> leaks <code>857&sigma;</code> at 2.0r and breaks 3.0r MAC (<code>38.95&sigma;</code>, 8/8 keys); SLINCS clears to <code>3.3&sigma;</code> noise at 2.0r, safe from 3/12.</td></tr>
-      <tr style="background:#eff6ff;"><td><strong>SHA-512/256</strong> (80 steps)</td><td>Keyed-IV + early <code>Pack</code> in <code>W[1..8]</code> (256–368-bit hidden)</td><td class="num">39/80</td><td class="num">21/80</td><td class="num"><strong>14/80 (17.5%)</strong></td><td>Satisfies <code>L<sub>out</sub> &le; W &minus; 2N</code> across <code>N &in; {128, 144, 160}</code>; early packing shifts noise onset from 20s (<code>1024&sigma;</code>) to 12s (<code>3.2&sigma;</code>) and safe wall from 22/80 to 15/80.</td></tr>
+      <tr style="background:#eff6ff;"><td><strong>SHA-512/256</strong> (80 steps)</td><td>Keyed-IV + early <code>Pack</code> in <code>W[1..8]</code> (256–368-bit hidden)</td><td class="num">39/80</td><td class="num">22/80</td><td class="num"><strong>15/80 (18.8%)</strong></td><td>Satisfies <code>L<sub>out</sub> &le; W &minus; 2N</code> across <code>N &in; {128, 144, 160}</code>; early packing shifts noise onset from 20s (<code>1024&sigma;</code>) to 12s (<code>3.2&sigma;</code>) and 2D vOW safe wall from 23/80 to 16/80 (+7 steps).</td></tr>
       <tr style="background:#ecfdf5;"><td><strong>MD2</strong> (18 rounds)</td><td>Dual-Pipe MD2 (256-bit key, 512-bit hidden state)</td><td class="num" style="color:#b91c1c;font-weight:700;">18/18 (full)</td><td class="num" style="color:#b91c1c;font-weight:700;">18/18 (full)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>8/18 (44.4%)</strong></td><td>Single-pipe SLH-DSA breaks full 18/18 (Muller 2004, <code>2<sup>104</sup></code>); Dual-Pipe hits the 16-byte carry entropy wall at 9/18 (8/18 = <code>2<sup>112</sup></code>).</td></tr>
-      <tr><td><strong>ChaCha</strong> (20 rounds)</td><td>32-byte folded ChaCha (256-bit hidden state)</td><td class="num">6/20</td><td class="num">6/20</td><td class="num"><strong>3/20 (15.0%)</strong></td><td>Folded SLINCS breaks through 3/20 via carry-peeling (<code>2<sup>28.9</sup></code>), safe from 4/20; unfolded 64-byte SLH-DSA breaks through 6/20 (<code>2<sup>77.4</sup></code>).</td></tr>
+      <tr><td><strong>ChaCha</strong> (20 rounds)</td><td>32-byte folded ChaCha (256-bit hidden state)</td><td class="num">6/20</td><td class="num">6/20</td><td class="num"><strong>3/20 (15.0%)</strong></td><td>Folded SLINCS breaks through 3/20 via carry-peeling (<code>2<sup>32.9</sup></code> 2D A&times;T), safe from 4/20; unfolded 64-byte SLH-DSA breaks through 6/20 (<code>2<sup>77.4</sup></code>).</td></tr>
       <tr><td><strong>SHA-3</strong> (24 rounds)</td><td>SHA3-256 (512-bit cap.) + duplicated 58-bit Row-0 tweak</td><td class="num">6/24</td><td class="num" style="color:#2563eb;font-weight:700;">7/24 (hedged 5/24)</td><td class="num"><strong>4/24 (16.7%)</strong></td><td>FIPS&nbsp;205 deterministic <code>PRF<sub>msg</sub></code> breaks 7/24 (<code>2<sup>68</sup></code>, exceeding 6/24 CR); hedged <code>PRF</code> breaks 5/24 (<code>2<sup>17</sup></code>). SLINCS caps cubes at <code>&alpha; = 8</code>, safe from 5/24.</td></tr>
       <tr><td><strong>Ascon</strong> (12 rounds)</td><td>Ascon-Hash256 (256-bit seed, 256-bit capacity)</td><td class="num">4/12</td><td class="num" style="color:#2563eb;font-weight:700;">5/12</td><td class="num"><strong>2/12 (16.7%)</strong></td><td>128-bit <code>SK.seed</code> in SLH-DSA enables 5/12 sparse cubes (<code>2<sup>109</sup></code>, exceeding 4/12 CR); SLINCS's 256-bit seed stops attacks at 2/12, safe from 3/12.</td></tr>
       <tr><td><strong>AES-256</strong> (14 rounds)</td><td>Sum-of-PRPs AES-256 (128-bit hidden state)</td><td class="num">6/14</td><td class="num">6/14</td><td class="num"><strong>3/14 (21.4%)</strong></td><td>SLINCS breaks through 3/14 via integral leaf forgery (<code>2<sup>8</sup></code>), safe from 4/14; single-permutation MMO SLH-DSA breaks through 6/14 (<code>2<sup>120</sup></code>).</td></tr>
       <tr><td><strong>AES-128</strong> (10 rounds)</td><td>DualKey-XOR AES-128 (128-bit hidden, 256-bit key)</td><td class="num">6/10</td><td class="num">6/10</td><td class="num"><strong>3/10 (30.0%)</strong></td><td>SLINCS breaks through 3/10 (<code>2<sup>8</sup></code>), safe from 4/10; single-permutation MMO SLH-DSA breaks through 6/10 (<code>2<sup>120</sup></code>).</td></tr>
-      <tr><td><strong>SHA-256</strong> (64 steps)</td><td>Baseline comparison (raw 32-byte SHA-256 has 0 hidden bits)</td><td class="num">39/64</td><td class="num">21/64</td><td class="num"><strong>21/64 (32.8%)</strong></td><td>Double-Bridge + 1&nbsp;MiB vOW stops at 21/64 (<code>2<sup>115.3</sup></code>) for both; raw SHA-256 does not meet <code>L<sub>out</sub> &le; W &minus; 2N</code> (use <code>SHA-512/256</code> or Dual-Pipe SHA-256).</td></tr>
-      <tr><td><strong>TurboSHAKE128</strong> (12 r)</td><td>TurboSHAKE128 (256-bit cap.) + duplicated 58-bit tweak</td><td class="num">5/12</td><td class="num" style="color:#2563eb;font-weight:700;">7/12 (hedged 5/12)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>SLH-DSA deterministic <code>PRF<sub>msg</sub></code> breaks 7/12 (<code>2<sup>68</sup></code>) and hedged breaks 5/12 (<code>2<sup>17</sup></code>); SLINCS breaks 4/12 (<code>2<sup>33</sup></code>), safe from 5/12.</td></tr>
+      <tr><td><strong>SHA-256</strong> (64 steps)</td><td>Baseline comparison (raw 32-byte SHA-256 has 0 hidden bits)</td><td class="num">39/64</td><td class="num">22/64</td><td class="num"><strong>22/64 (34.4%)</strong></td><td>2D parallel vOW Double-Bridge stops at 22/64 (<code>2<sup>121.5</sup></code>, safe from 23/64) for both; raw SHA-256 does not meet <code>L<sub>out</sub> &le; W &minus; 2N</code> (use <code>SHA-512/256</code> or Dual-Pipe SHA-256).</td></tr>
+      <tr><td><strong>TurboSHAKE128</strong> (12 r)</td><td>TurboSHAKE128 (256-bit cap.) + duplicated 58-bit tweak</td><td class="num">5/12</td><td class="num" style="color:#2563eb;font-weight:700;">7/12 (hedged 5/12)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>SLH-DSA deterministic <code>PRF<sub>msg</sub></code> breaks 7/12 (<code>2<sup>68</sup></code>) and hedged breaks 5/12 (<code>2<sup>17</sup></code>); SLINCS breaks 4/12 (<code>2<sup>36.0</sup></code>), safe from 5/12.</td></tr>
       <tr><td><strong>MiniSHAKE128</strong> (12 r)</td><td>Keccak-f[800] (256-bit cap.) + duplicated Row-0 tweak</td><td class="num">5/12</td><td class="num" style="color:#2563eb;font-weight:700;">6/12</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>SLH-DSA 32-byte <code>ADRS</code> breaks 5/12 (<code>2<sup>17</sup></code>) &amp; 6/12 (<code>2<sup>32</sup></code>); SLINCS 7-clique cover caps cube dim at <code>&alpha; = 4</code>, safe from 5/12.</td></tr>
     </tbody>
   </table>
 
-  <h2 id="ledger">Round-by-Round Time&times;Memory Cost Ledger</h2>
+  <h2 id="ledger">Round-by-Round 2D Area&times;Time Cost Ledger</h2>
   <p style="font-size:13.5px;color:var(--muted);margin-top:0;">
-    Detailed single-user cost entries underlying the plots above: <code>log<sub>2</sub>(T &times; M&prime;)</code> with <code>M&prime; = max(1, RAM / 1&nbsp;MiB)</code>, where <code>T</code> counts classical compression-function or permutation evaluations.
+    Detailed single-user 2D planar <code>log<sub>2</sub>(A &times; T)</code> entries underlying the plots above (Wiener 2004 / Bernstein 2009: <code>&rho; = 2<sup>&minus;8</sup></code> cores/entry, <code>&beta; = 1</code>, <code>c<sub>sort</sub> = 4</code>).
   </p>
   <table id="ledger-table">
     <thead>
@@ -354,7 +354,7 @@
         <th class="num">% Full</th>
         <th class="num">Time log<sub>2</sub>(T)</th>
         <th class="num">Peak RAM</th>
-        <th class="num">log<sub>2</sub>(T &times; M&prime;)</th>
+        <th class="num">log<sub>2</sub>(A &times; T)</th>
         <th>Attack or Barrier &amp; Link</th>
       </tr>
     </thead>
@@ -373,6 +373,6 @@
 </div>
 
 <div id="tooltip" class="tooltip" role="status"></div>
-<script src="slincs-sufficiency.js?v=20261220-clean-15fam"></script>
+<script src="slincs-sufficiency.js?v=20261220-2d-at-15fam"></script>
 </body>
 </html>
