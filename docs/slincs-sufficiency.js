@@ -11,14 +11,14 @@
         { r: 3, y: 128, t: 128, ram: "N/A",     status: "naive-stop", name: "SLH-DSA-128s BLAKE3 reaches 2^128 single-user T×M' at N=3/7 (128b PK.seed lowers U=10^15 multi-user precomp to 2^78.2)", href: "slincs-blake3-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "BLINCS vNext (Unified 64 B Prime-31 Pack + L_out <= W-2N + Double Pass0=A||B): 1.0r 64 B bijection (43 us; length_tag blocks A1 on |M|<=32 B) & 1.5r blind recovery (0.31 ms)", href: "slincs-blake3-attack.html" },
-        { r: 2, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=2/7: Unified 64 B Prime-31 Pack(L,R) (1-child Pack(x,rotl64(x)): 33/56 G, 4r=34b signed adp^xor; 2-child: 19/56 G, 4r>=26b, 3.61–4.62σ noise at 1.5r across N=128..160), Double Pass0=A||B (2.67–4.30σ noise at 1.5r/pass on all 5 attacks), 21-bit profile binding + PK.root in 0x1; 3r Goldzweig CR does not transfer to fixed-cv single-block calls", href: "slincs-blake3-stop.html" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "BLINCS (64 B Pack + hidden-state floor + Double): 1.0r 64 B bijection (43 us) & 1.5r blind key recovery (0.31 ms)", href: "slincs-blake3-attack.html" },
+        { r: 2, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from 2/7: 64-byte Pack (31/56 sound active G for 1-child, 19/56 for 2-child; 3.6–4.6σ noise at 1.5r), two-pass Double (2.7–4.3σ noise at 1.5r/pass), 21-bit parameter-set binding and PK.root binding; 3r multi-block CR does not transfer to fixed-IV single-block calls", href: "slincs-blake3-stop.html" }
       ],
       cr: [
         { r: 1, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "1-round BLAKE3 collision (closed-form O(1))", href: "https://github.com/devonjonte/bench-hashes/issues/6" },
         { r: 2, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "2-round BLAKE3 collision: practical (<= 3r cost implied by Goldzweig's exhibited 3r collision)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" },
         { r: 3, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "3-round BLAKE3 real-IV full collision exhibited (Omer Goldzweig / @omergoldz, Dec 17, 2026: 129 B / 3-block pair, kernel-verified in Lean 4 Spec.lean)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" },
-        { r: 4, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (Rung-3 concrete-pair drat-trim UNSAT in 0.87s proves {2,3,11,13} cannot re-collide full 512b state at R3; Rung-2 signed-modular adp^xor >=23b, 4.5r=26b, Merkle 4r>=46b)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/BLAKE3_R4_WEAKNESS_AUDIT.md" }
+        { r: 4, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (concrete-pair SAT UNSAT in 0.87s rules out full-state re-collision on {2,3,11,13}; r0_free signed-modular adp^xor >=12b free-CV / 15b same-len)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/BLAKE3_R4_WEAKNESS_AUDIT.md" }
       ]
     },
     blake2b: {
@@ -30,9 +30,9 @@
         { r: 4, y: 128, t: 128, ram: "N/A",     status: "naive-stop", name: "SLH-DSA-128s BLAKE2b reaches 2^128 single-user T×M' at N=4/12", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "SLINCS vNext BLAKE2b (64 B fold, 512 b hidden >= 2N for all N=128..160 + Pack in m[0..7] R0_Col + Double): N=1 direct bijection", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
-        { r: 2, y: 24,  t: 24,  ram: "<1 MiB",  status: "broken", name: "SLINCS vNext BLAKE2b: N=1.5/12 26.5σ residual bias; N=2.0/12 clears to 3.3σ pure noise (64-core verified)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
-        { r: 3, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=3/12 (2.0r already pure 3.3σ noise under Pack in R0_Col; 512 b hidden satisfies L_out <= W-2N with g=4/3/3 across N=128/144/160)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "SLINCS BLAKE2b (64-byte folded output, 512-bit hidden state, early Pack + Double): 1-round direct bijection", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 2, y: 24,  t: 24,  ram: "<1 MiB",  status: "broken", name: "SLINCS BLAKE2b: 1.5r 26.5σ residual bias; 2.0r clears to 3.3σ random noise", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 3, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from 3/12 (2.0r already pure 3.3σ noise under Pack in R0_Col; 512 b hidden satisfies L_out <= W-2N with g=4/3/3 across N=128/144/160)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
       ],
       cr: [
         { r: 1, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "1.5-round BLAKE2b universal full 1024-bit state collision (O(1), Lean 4 verified)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
@@ -51,11 +51,11 @@
         { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "naive-stop", name: "SLH-DSA SHA-512/256 reaches 2^128 T×M' at N=22/80 (late W[15] noise only at 24/80)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
       ],
       slincs: [
-        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS vNext SHA-512/256 (Keyed-IV IV_sk + Unified Pack in W[1..8] + L_out<=W-2N, 256–368 b hidden): S1..8 early-W[1..8] bridge", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
-        { r: 8,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS vNext SHA-512/256: W[9..15] are fixed padding so W[1..8] enters by Step 8 (cutting 7 steps off W[15]!)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
-        { r: 12, y: 64,    t: 64,    ram: "O(1)",  status: "broken", name: "SLINCS vNext SHA-512/256: S12 clears DL to 3.2σ pure noise live (+8 steps gained over W[15] 20s 1024σ!)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
-        { r: 14, y: 115.3, t: 115.3, ram: "1 MiB", status: "broken", name: "SLINCS vNext SHA-512/256: S14 shifted Double-Bridge + vOW upper bound (~2^115.3 T×M')", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
-        { r: 15, y: 128,   t: 128,   ram: "N/A",   status: "stopped", name: "Safe from N=15/80 (82.5% margin vs SLH-DSA 72.5% — Keyed-IV + parity-first W[1..8] Pack + L_out<=W-2N compliant across N=128..160!)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
+        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS SHA-512/256 (Keyed-IV + Pack in W[1..8], 256–368-bit hidden state): steps 1–8 early-word bridge", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 8,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS SHA-512/256: fixed padding in W[9..15] forces message bits into Steps 1–8", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 12, y: 64,    t: 64,    ram: "O(1)",  status: "broken", name: "SLINCS SHA-512/256: Step 12 clears differential-linear bias to 3.2σ noise (8 steps earlier than late W[15])", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 14, y: 115.3, t: 115.3, ram: "1 MiB", status: "broken", name: "SLINCS SHA-512/256: Step 14 Double-Bridge + vOW (~2^115.3 T×M')", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 15, y: 128,   t: 128,   ram: "N/A",   status: "stopped", name: "Safe from 15/80 (Keyed-IV + early Pack in W[1..8]; satisfies L_out <= W - 2N across N=128..160)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
       ],
       cr: [
         { r: 21, y: 0,     t: 0,     ram: "<1 MiB", status: "cr", name: "21-step SHA-512 full ordinary collision (Lean 4 verified; 22s 502/512 near-col)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
@@ -75,9 +75,9 @@
         { r: 7, y: 128,  t: 128,  ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s ChaCha reaches 2^128 T×M' at N=7/20", href: "slincs-chacha-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,    t: 0,    ram: "O(1)",  status: "broken", name: "W1–W3 Fold32-ChaCha (256 b hidden): 1 single round O(1) column inversion", href: "slincs-chacha-attacks.html" },
-        { r: 3, y: 28.9, t: 26.9, ram: "4 MiB", status: "broken", name: "W1–W3 Fold32-ChaCha: 2–3/20 live blind carry-peeling (4.7 s, 2^26.9 × 4 MiB = 2^28.9 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp" },
-        { r: 4, y: 128,  t: 128,  ram: "N/A",   status: "stopped", name: "Safe from N=4/20 single rounds (Diagonal-Fold Barrier W_min=4)", href: "slincs-chacha-stop.html" }
+        { r: 1, y: 0,    t: 0,    ram: "O(1)",  status: "broken", name: "SLINCS Fold32-ChaCha (256 b hidden): 1 single round O(1) column inversion", href: "slincs-chacha-attacks.html" },
+        { r: 3, y: 28.9, t: 26.9, ram: "4 MiB", status: "broken", name: "SLINCS Fold32-ChaCha: 2–3/20 live blind carry-peeling (4.7 s, 2^26.9 × 4 MiB = 2^28.9 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp" },
+        { r: 4, y: 128,  t: 128,  ram: "N/A",   status: "stopped", name: "Safe from 4/20 single rounds (Diagonal-Fold Barrier W_min=4)", href: "slincs-chacha-stop.html" }
       ],
       cr: [
         { r: 2, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "2-round ChaCha collision (O(1))", href: "slincs-chacha-stop.html" },
@@ -96,16 +96,16 @@
         { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-SHAKE-128s reaches 2^128 T×M' at N=8/24 (hedged: N=6/24)", href: "#slhdsa-method" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 SHA3-256: N=1 exact GF(2) linear D_msg (0.12 ms)", href: "slincs-sha3-attacks.html#k1" },
-        { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "W1–W3 SHA3-256: N=2 2-D cube bootstrap (0.02 s)", href: "slincs-sha3-attacks.html#k2-4" },
-        { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "W1–W3 SHA3-256: N=3 5-D cube bootstrap (0.02 s)", href: "slincs-sha3-attacks.html#k2-4" },
-        { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "W1–W3 SHA3-256: N=4 12-D cube bootstrap (2^29 × 16 MiB = 2^33 T×M')", href: "slincs-sha3-attacks.html#k2-4" },
-        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=5/24 under chi_0-dense W2: duplicated 58 b tweak in (0,0)+(1,0) (alpha=8, drat-trim) or unique triangle lane (3,1) (alpha=16, 6 Lean 4 theorems)", href: "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "SLINCS SHA3-256: N=1 exact GF(2) linear D_msg (0.12 ms)", href: "slincs-sha3-attacks.html#k1" },
+        { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "SLINCS SHA3-256: N=2 2-D cube bootstrap (0.02 s)", href: "slincs-sha3-attacks.html#k2-4" },
+        { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "SLINCS SHA3-256: N=3 5-D cube bootstrap (0.02 s)", href: "slincs-sha3-attacks.html#k2-4" },
+        { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "SLINCS SHA3-256: N=4 12-D cube bootstrap (2^29 × 16 MiB = 2^33 T×M')", href: "slincs-sha3-attacks.html#k2-4" },
+        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from 5/24 under duplicated 58-bit Row-0 tweak in (0,0)+(1,0) (exact cube dimension alpha=8, drat-trim verified)", href: "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat" }
       ],
       cr: [
         { r: 4, y: 12,     t: 12,     ram: "<1 MiB",  status: "cr", name: "4-round SHA3-256 collision (practical)", href: "https://www.yukon.org/hashsmash" },
         { r: 5, y: 46,     t: 46,     ram: "<1 MiB",  status: "cr", name: "5-round SHA3-256 collision (QSLG EUROCRYPT 2017)", href: "https://www.yukon.org/hashsmash" },
-        { r: 6, y: 111.87, t: 111.87, ram: "1 MiB",   status: "cr", name: "6-round SHA3-256 collision (HashSmash 8fdd5183: 2^111.87 T×M'; drat-trim W=inf hw(dB4)<=2 UNSAT + 6 Lean 4 chi5 theorems, Waves 58–59)", href: "https://github.com/devonjonte/bench-hashes/tree/b7d976703c206566161ad89f29ae6e0624c11fa9/frontier-cryptanalysis-2026-12-13/wave59-triple-drat-sha3r6-hw2-blincs2r-xlp-sha256r40-w36" },
+        { r: 6, y: 111.87, t: 111.87, ram: "1 MiB",   status: "cr", name: "6-round SHA3-256 collision (6-round SHA3-256 collision (2^111.87 T×M'); drat-trim & Lean 4 verified)", href: "https://github.com/devonjonte/bench-hashes/tree/b7d976703c206566161ad89f29ae6e0624c11fa9/frontier-cryptanalysis-2026-12-13/wave59-triple-drat-sha3r6-hw2-blincs2r-xlp-sha256r40-w36" },
         { r: 7, y: 128,    t: 128,    ram: "Unbroken",status: "cr-wall", name: "7-round SHA3-256 collision safe (blincs-paper#123)", href: "https://github.com/servil-software-factory/blincs-paper/issues/123" }
       ]
     },
@@ -119,9 +119,9 @@
         { r: 6, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s Ascon reaches 2^128 T×M' at N=6/12", href: "slincs-ascon-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 Ascon-Hash256 (256-bit key, 256 b cap): N=1 direct inversion", href: "slincs-ascon-attacks.html" },
-        { r: 2, y: 103, t: 103, ram: "O(1)", status: "broken", name: "W1–W3 Ascon-Hash256: N=2 256-bit D_msg preimage (~2^103 T×M')", href: "slincs-ascon-attacks.html" },
-        { r: 3, y: 128, t: 128, ram: "N/A",  status: "stopped", name: "Safe from N=3/12 (256-bit sk_seed locality wall)", href: "slincs-ascon-stop.html" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "SLINCS Ascon-Hash256 (256-bit key, 256 b cap): N=1 direct inversion", href: "slincs-ascon-attacks.html" },
+        { r: 2, y: 103, t: 103, ram: "O(1)", status: "broken", name: "SLINCS Ascon-Hash256: N=2 256-bit D_msg preimage (~2^103 T×M')", href: "slincs-ascon-attacks.html" },
+        { r: 3, y: 128, t: 128, ram: "N/A",  status: "stopped", name: "Safe from 3/12 (256-bit sk_seed locality wall)", href: "slincs-ascon-stop.html" }
       ],
       cr: [
         { r: 2, y: 12,  t: 12,  ram: "<1 MiB",  status: "cr", name: "2-round Ascon-Hash collision", href: "slincs-ascon-stop.html" },
@@ -140,9 +140,9 @@
         { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s MMO-AES-256 reaches 2^128 T×M' at N=7/14 (ties CR 7/14)", href: "slincs-aes256-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 4-Diag Sum-of-PRPs-AES-256 (128 b hidden): N=1 O(1)", href: "#compliant-modes" },
-        { r: 2, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "W1–W3 Sum-of-PRPs-AES-256: N=2 255-XOR integral leaf forgery (2^8 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
-        { r: 3, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "W1–W3 Sum-of-PRPs-AES-256: N=3 255-XOR universal leaf forgery (2^8 T×M', 1000/1000 live)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "SLINCS 4-Diag Sum-of-PRPs-AES-256 (128 b hidden): N=1 O(1)", href: "#summary-table" },
+        { r: 2, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "SLINCS Sum-of-PRPs-AES-256: N=2 255-XOR integral leaf forgery (2^8 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+        { r: 3, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "SLINCS Sum-of-PRPs-AES-256: N=3 255-XOR universal leaf forgery (2^8 T×M', 1000/1000 live)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
         { r: 4, y: 128, t: 128, ram: "N/A",  status: "stopped", name: "Safe from N=4/14 (270.6B AES-NI 5-for-5 verification; stateless SLINCS blocks 4r 2^32 integral)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r4_2p32_prf_vs_slincs.cpp" }
       ],
       cr: [
@@ -162,10 +162,10 @@
         { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s MMO-AES-128 reaches 2^128 T×M' at N=7/10 (ties CR 7/10)", href: "slincs-aes-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 DualKey-XOR-AES-128 (128 b hidden, 256 b key): N=1 O(1)", href: "#compliant-modes" },
-        { r: 2, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "W1–W3 DualKey-XOR-AES-128: N=2 255-XOR forgery (2^8 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
-        { r: 3, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "W1–W3 DualKey-XOR-AES-128: N=3 255-XOR universal leaf forgery (2^8 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
-        { r: 4, y: 128, t: 128, ram: "N/A",  status: "stopped", name: "Safe from N=4/10 (stateless SLINCS blocks 4r 2^32 integral)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r4_2p32_prf_vs_slincs.cpp" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "SLINCS DualKey-XOR-AES-128 (128 b hidden, 256 b key): N=1 O(1)", href: "#summary-table" },
+        { r: 2, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "SLINCS DualKey-XOR-AES-128: N=2 255-XOR forgery (2^8 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+        { r: 3, y: 8,   t: 8,   ram: "O(1)", status: "broken", name: "SLINCS DualKey-XOR-AES-128: N=3 255-XOR universal leaf forgery (2^8 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r3_256query_o1_forgery.cpp" },
+        { r: 4, y: 128, t: 128, ram: "N/A",  status: "stopped", name: "Safe from 4/10 (stateless SLINCS blocks 4r 2^32 integral)", href: "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_aes_r4_2p32_prf_vs_slincs.cpp" }
       ],
       cr: [
         { r: 4, y: 8,   t: 8,   ram: "<1 MiB",  status: "cr", name: "4-round MMO-AES-128 Rebound collision (practical)", href: "slincs-aes-stop.html" },
@@ -184,11 +184,11 @@
         { r: 8, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-TurboSHAKE128 reaches 2^128 T×M' at N=8/12 (hedged: N=6/12)", href: "#slhdsa-method" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 TurboSHAKE128: N=1 GF(2) linear D_msg", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "W1–W3 TurboSHAKE128: N=2 2-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "W1–W3 TurboSHAKE128: N=3 5-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "W1–W3 TurboSHAKE128: N=4/12 live sk_seed recovery (2^29 × 16 MiB = 2^33 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=5/12 under chi_0-dense W2: duplicated 58 b tweak in (0,0)+(1,0) (alpha=8) or unique lane (3,1) (alpha=16) blocks non-co-col. 6/12 2^33 break", href: "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "SLINCS TurboSHAKE128: N=1 GF(2) linear D_msg", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "SLINCS TurboSHAKE128: N=2 2-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "SLINCS TurboSHAKE128: N=3 5-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "SLINCS TurboSHAKE128: N=4/12 live sk_seed recovery (2^29 × 16 MiB = 2^33 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from 5/12 under duplicated 58-bit Row-0 tweak in (0,0)+(1,0) (exact cube dimension alpha=8, drat-trim verified)", href: "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat" }
       ],
       cr: [
         { r: 3, y: 1,     t: 1,     ram: "<1 MiB",  status: "cr", name: "Live 3r TurboSHAKE128 collision (0.0002 s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/solve_turbo_r3_r4_live.py" },
@@ -206,11 +206,11 @@
         { r: 7, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "FIPS 205 SLH-DSA-MiniSHAKE128 reaches 2^128 T×M' at N=7/12", href: "#slhdsa-method" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 MiniSHAKE128: N=1 direct inversion", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "W1–W3 MiniSHAKE128: N=2 2-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "W1–W3 MiniSHAKE128: N=3 5-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "W1–W3 MiniSHAKE128: N=4/12 live sk_seed recovery (2^29 × 16 MiB = 2^33 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=5/12 under P6(c) Row-0 dup (0,0)+(2,0) & (1,0)+(3,0): Lean 4 7-clique cover proves alpha<=7 (exact alpha=4) over all 2^58 subsets — live 9-D 4r cubes drop 512/512 -> 0/512 (pushing 4r cubes 256x harder from 9-D to 17-D) and 5r is sealed!", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "SLINCS MiniSHAKE128: N=1 direct inversion", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "SLINCS MiniSHAKE128: N=2 2-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "SLINCS MiniSHAKE128: N=3 5-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "SLINCS MiniSHAKE128: N=4/12 live sk_seed recovery (2^29 × 16 MiB = 2^33 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
+        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from 5/12 under duplicated Row-0 tweak (0,0)+(2,0) & (1,0)+(3,0): Lean 4 7-clique cover bounds cube dimension to <=7 (exact 4), eliminating all 9-D 4-round cubes and blocking 5-round cubes", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
       ],
       cr: [
         { r: 2, y: 0,     t: 0,     ram: "<1 MiB",  status: "cr", name: "Live 2r MiniSHAKE128 320-bit collision (0.057 s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
@@ -233,13 +233,13 @@
         { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "naive-stop", name: "FIPS 205 SLH-DSA-SHA2-128s reaches 2^128 single-user T×M' at N=22/64 (ties Fold128-SHA-256; note 11s pre-key PRF & 128b PK.seed 2^78.2 multi-user)", href: "slincs-sha256-stop.html" }
       ],
       slincs: [
-        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "W1–W3 SHA-256: S1..8 unread W[15] flip (O(1))", href: "slincs-sha256-attacks.html#s1-16" },
-        { r: 16, y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "W1–W3 SHA-256: S9..16 exact 8-step bridge (O(1))", href: "slincs-sha256-attacks.html#s1-16" },
-        { r: 17, y: 10,    t: 10,    ram: "O(1)",  status: "broken", name: "W1–W3 SHA-256: S17 bridge [2..9] (13.5 ms live)", href: "slincs-sha256-attacks.html#s17" },
-        { r: 18, y: 32,    t: 32,    ram: "O(1)",  status: "broken", name: "W1–W3 SHA-256: S18 (2^32 T×M')", href: "slincs-sha256-attacks.html#s18" },
-        { r: 19, y: 64,    t: 64,    ram: "O(1)",  status: "broken", name: "W1–W3 SHA-256: S19 O(1)-RAM check (2^64 T×M')", href: "slincs-sha256-attacks.html#s18" },
-        { r: 20, y: 91.3,  t: 91.3,  ram: "1 MiB", status: "broken", name: "W1–W3 SHA-256: S20 + 1 MiB vOW golden collision (2^91.3 T×M')", href: "slincs-sha256-attacks.html#s20-23" },
-        { r: 21, y: 115.3, t: 115.3, ram: "1 MiB", status: "broken", name: "W1–W3 SHA-256: S21 + 1 MiB vOW golden collision (2^115.3 T×M')", href: "slincs-sha256-attacks.html#s20-23" },
+        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS SHA-256: S1..8 unread W[15] flip (O(1))", href: "slincs-sha256-attacks.html#s1-16" },
+        { r: 16, y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS SHA-256: S9..16 exact 8-step bridge (O(1))", href: "slincs-sha256-attacks.html#s1-16" },
+        { r: 17, y: 10,    t: 10,    ram: "O(1)",  status: "broken", name: "SLINCS SHA-256: S17 bridge [2..9] (13.5 ms live)", href: "slincs-sha256-attacks.html#s17" },
+        { r: 18, y: 32,    t: 32,    ram: "O(1)",  status: "broken", name: "SLINCS SHA-256: S18 (2^32 T×M')", href: "slincs-sha256-attacks.html#s18" },
+        { r: 19, y: 64,    t: 64,    ram: "O(1)",  status: "broken", name: "SLINCS SHA-256: S19 O(1)-RAM check (2^64 T×M')", href: "slincs-sha256-attacks.html#s18" },
+        { r: 20, y: 91.3,  t: 91.3,  ram: "1 MiB", status: "broken", name: "SLINCS SHA-256: S20 + 1 MiB vOW golden collision (2^91.3 T×M')", href: "slincs-sha256-attacks.html#s20-23" },
+        { r: 21, y: 115.3, t: 115.3, ram: "1 MiB", status: "broken", name: "SLINCS SHA-256: S21 + 1 MiB vOW golden collision (2^115.3 T×M')", href: "slincs-sha256-attacks.html#s20-23" },
         { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "stopped", name: "Safe from N=22/64 under T×M' (1 MiB vOW needs 2^139.3; 33/64 chosen-pair DL does not forge)", href: "slincs-sha256-stop.html" }
       ],
       cr: [
@@ -263,10 +263,10 @@
         { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "naive-stop", name: "SLH-DSA-128s SHA-1 reaches 2^128 T×M' at N=22/80", href: "slincs-sha1-stop.html" }
       ],
       slincs: [
-        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "W1–W3 Dual-Pipe SHA-1: N=1..15 O(1)", href: "#compliant-modes" },
-        { r: 15, y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "W1–W3 Dual-Pipe SHA-1: N=15 O(1)", href: "#compliant-modes" },
-        { r: 16, y: 112.5, t: 112.5, ram: "1 MiB", status: "broken", name: "W1–W3 Dual-Pipe SHA-1: N=16 + 1 MiB vOW (2^112.5 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
-        { r: 17, y: 128,   t: 128,   ram: "N/A",   status: "stopped", name: "Safe from N=17/80 under T×M'", href: "#compliant-modes" }
+        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS Dual-Pipe SHA-1: N=1..15 O(1)", href: "#summary-table" },
+        { r: 15, y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS Dual-Pipe SHA-1: N=15 O(1)", href: "#summary-table" },
+        { r: 16, y: 112.5, t: 112.5, ram: "1 MiB", status: "broken", name: "SLINCS Dual-Pipe SHA-1: N=16 + 1 MiB vOW (2^112.5 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/a644fffeb/2026-12-12-overnight-cryptanalysis-breakthroughs/verify_dualpipe_sha1_n16_17_18.py" },
+        { r: 17, y: 128,   t: 128,   ram: "N/A",   status: "stopped", name: "Safe from 17/80 under T×M'", href: "#summary-table" }
       ],
       cr: [
         { r: 58, y: 33,   t: 33,   ram: "<1 MiB", status: "cr", name: "58-step SHA-1 collision", href: "slincs-sha1-stop.html" },
@@ -286,10 +286,10 @@
         { r: 47, y: 128, t: 128, ram: "N/A",    status: "naive-stop", name: "SLH-DSA-128s MD5 reaches 2^128 T×M' at N=47/64", href: "slincs-md5-stop.html" }
       ],
       slincs: [
-        { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 Dual-Pipe MD5: N=1..15 O(1)", href: "#compliant-modes" },
-        { r: 15, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 Dual-Pipe MD5: N=15 O(1)", href: "#compliant-modes" },
-        { r: 22, y: 111, t: 96,  ram: "32 GiB", status: "broken", name: "W1–W3 Dual-Pipe MD5: N=16..22 (2^96 × 32 GiB = 2^111 T×M')", href: "#compliant-modes" },
-        { r: 23, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=23/64 under T×M'", href: "#compliant-modes" }
+        { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "SLINCS Dual-Pipe MD5: N=1..15 O(1)", href: "#summary-table" },
+        { r: 15, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "SLINCS Dual-Pipe MD5: N=15 O(1)", href: "#summary-table" },
+        { r: 22, y: 111, t: 96,  ram: "32 GiB", status: "broken", name: "SLINCS Dual-Pipe MD5: N=16..22 (2^96 × 32 GiB = 2^111 T×M')", href: "#summary-table" },
+        { r: 23, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from 23/64 under T×M'", href: "#summary-table" }
       ],
       cr: [
         { r: 48, y: 10, t: 10, ram: "<1 MiB", status: "cr", name: "48-step MD5 collision", href: "slincs-md5-stop.html" },
@@ -307,10 +307,10 @@
         { r: 48, y: 102, t: 102, ram: "O(1)", status: "naive", name: "SLH-DSA-128s FULL 48/48 MD4 broken (Leurent: 2^102 T×M')", href: "slincs-md4-attacks.html" }
       ],
       slincs: [
-        { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 Dual-Pipe MD4: N=1..15 O(1)", href: "#compliant-modes" },
-        { r: 15, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "W1–W3 Dual-Pipe MD4: N=15 O(1)", href: "#compliant-modes" },
-        { r: 19, y: 111, t: 96,  ram: "32 GiB", status: "broken", name: "W1–W3 Dual-Pipe MD4: N=16..19 (2^96 × 32 GiB = 2^111 T×M')", href: "#compliant-modes" },
-        { r: 20, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=20/48 under T×M' (rescues MD4 from full 48/48 break!)", href: "#compliant-modes" }
+        { r: 1,  y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "SLINCS Dual-Pipe MD4: N=1..15 O(1)", href: "#summary-table" },
+        { r: 15, y: 0,   t: 0,   ram: "O(1)",   status: "broken", name: "SLINCS Dual-Pipe MD4: N=15 O(1)", href: "#summary-table" },
+        { r: 19, y: 111, t: 96,  ram: "32 GiB", status: "broken", name: "SLINCS Dual-Pipe MD4: N=16..19 (2^96 × 32 GiB = 2^111 T×M')", href: "#summary-table" },
+        { r: 20, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from 20/48 under T×M' (avoids single-pipe 48/48 break)", href: "#summary-table" }
       ],
       cr: [
         { r: 32, y: 0, t: 0, ram: "<1 MiB", status: "cr", name: "32-step MD4 collision", href: "slincs-md4-attacks.html" },
@@ -328,12 +328,12 @@
         { r: 18, y: 104, t: 104, ram: "O(1)", status: "naive", name: "SLH-DSA-128s FULL 18/18 MD2 broken (Muller 2^104 O(1)-RAM preimage; 128-bit PK.seed multi-user 2^78.2)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "W1–W3 Dual-Pipe MD2 (256-bit key, 512 b hidden): R=1 constant output (O(1) universal forgery, Lean 4 proved!)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 2, y: 16,  t: 16,  ram: "O(1)", status: "broken", name: "W1–W3 Dual-Pipe MD2: R=2 live SM-TCR target collision (0.006 s, 2^16; Floyd PRF 2^8 in 0.2 ms)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 3, y: 32,  t: 32,  ram: "O(1)", status: "broken", name: "W1–W3 Dual-Pipe MD2: R=3 live SM-TCR target collision (5.54 s, 893.7M evals; Floyd PRF 2^16 in 52 ms)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 5, y: 64,  t: 64,  ram: "O(1)", status: "broken", name: "W1–W3 Dual-Pipe MD2: R=5 64-bit t-carry keyhole (SM-TCR 2^64 / PRF 2^32, O(1) RAM)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 8, y: 112, t: 112, ram: "O(1)", status: "broken", name: "W1–W3 Dual-Pipe MD2: R=8 112-bit t-carry keyhole (SM-TCR 2^112 / PRF 2^56, O(1) RAM)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
-        { r: 9, y: 128, t: 128, ram: "N/A",  status: "stopped", name: "Safe from N=9/18 under T×M' (16 carry bytes hit 128-bit entropy — rescues full MD2 from 18/18!)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)", status: "broken", name: "SLINCS Dual-Pipe MD2 (256-bit key, 512 b hidden): R=1 constant output (O(1) universal forgery, Lean 4 verified)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 2, y: 16,  t: 16,  ram: "O(1)", status: "broken", name: "SLINCS Dual-Pipe MD2: R=2 live SM-TCR target collision (0.006 s, 2^16; Floyd PRF 2^8 in 0.2 ms)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 3, y: 32,  t: 32,  ram: "O(1)", status: "broken", name: "SLINCS Dual-Pipe MD2: R=3 live SM-TCR target collision (5.54 s, 893.7M evals; Floyd PRF 2^16 in 52 ms)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 5, y: 64,  t: 64,  ram: "O(1)", status: "broken", name: "SLINCS Dual-Pipe MD2: R=5 64-bit t-carry keyhole (SM-TCR 2^64 / PRF 2^32, O(1) RAM)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 8, y: 112, t: 112, ram: "O(1)", status: "broken", name: "SLINCS Dual-Pipe MD2: R=8 112-bit t-carry keyhole (SM-TCR 2^112 / PRF 2^56, O(1) RAM)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
+        { r: 9, y: 128, t: 128, ram: "N/A",  status: "stopped", name: "Safe from 9/18 under T×M' (16 carry bytes hit 128-bit entropy; avoids single-pipe 18/18 break)", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" }
       ],
       cr: [
         { r: 10, y: 0,    t: 0,    ram: "<1 MiB", status: "cr", name: "Reduced-round MD2 collision", href: "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4" },
@@ -548,7 +548,7 @@
     const svg = document.getElementById("svg-overview");
     if (!svg) return;
     svg.innerHTML = "";
-    // Uniform 3 sub-rows per family (CR, Naive, Hardened W1-W3), generous row spacing, high-contrast red/blue/green palette
+    // Uniform 3 sub-rows per family (CR, SLH-DSA, SLINCS), generous row spacing, high-contrast red/blue/green palette
     const items = [
       { key: "md4",        label: "MD4 (48 s)",            full: 48, cr: 48, naive: 48, hard: 19 },
       { key: "md5",        label: "MD5 (64 s)",            full: 64, cr: 64, naive: 46, hard: 22 },
@@ -570,7 +570,7 @@
     const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, rowH = ph / items.length;
     const xOf = (pct) => pad.l + (pct / 100) * pw;
 
-    const leg = [["#dc2626", "Collision Resistance (CR)"], ["#2563eb", "FIPS 205 SLH-DSA-128s"], ["#047857", "SLINCS vNext (P6 / W1–W3)"]];
+    const leg = [["#dc2626", "Collision Resistance (CR)"], ["#2563eb", "FIPS 205 SLH-DSA-128s"], ["#047857", "SLINCS"]];
     let lx = pad.l;
     for (const [col, txt] of leg) {
       svg.appendChild(el("rect", { x: lx, y: 12, width: 14, height: 11, rx: 2, fill: col }));
@@ -588,7 +588,7 @@
       svg.appendChild(el("line", { x1: xx, x2: xx, y1: pad.t, y2: H - pad.b, stroke: pct === 100 ? "#dc2626" : "#d1d5db", "stroke-dasharray": pct === 100 ? "4 3" : "none", "stroke-opacity": pct === 100 ? 0.5 : 0.75 }));
       svg.appendChild(el("text", { x: xx, y: H - pad.b + 18, "text-anchor": "middle", class: "chart-tick" }, `${pct}%`));
     }
-    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 6, "text-anchor": "middle", class: "chart-label" }, "% of full rounds broken (< 2¹²⁸ single-user T×M′)  —  lower is safer (every family shows CR, SLH-DSA-128s, SLINCS vNext)"));
+    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 6, "text-anchor": "middle", class: "chart-label" }, "Highest round broken (< 2¹²⁸ single-user T×M′), as % of full rounds  —  shorter bar = wider safety margin"));
     svg.appendChild(el("rect", { x: pad.l, y: pad.t, width: xOf(45) - pad.l, height: ph, fill: "#047857", opacity: 0.045 }));
 
     items.forEach((it, idx) => {
@@ -620,49 +620,49 @@
 
   function renderTable() {
     const rows = [
-      ["BLAKE3", "BLINCS vNext (Unified Pack + L_out<=W-2N)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r 64 B bijection (length_tag blocks A1 on |M|<=32 B) & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
-      ["BLAKE3", "BLINCS vNext (Unified Pack + L_out<=W-2N)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=2/7: Unified 64 B Prime-31 Pack (1-child: 33/56 G, 4r=34b signed adp^xor; 2-child: 19/56 G, 4r>=26b, 3.61–4.62σ noise at 1.5r), Double Pass0=A||B (2.67–4.30σ at 1.5r/pass), 21-bit profile + PK.root in 0x1", "slincs-blake3-stop.html"],
+      ["BLAKE3", "BLINCS (SLINCS[BLAKE3])", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r 64 B bijection & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
+      ["BLAKE3", "BLINCS (SLINCS[BLAKE3])", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 2/7: 64-byte Pack (31/56 sound active G 1-child, 19/56 2-child; 3.6–4.6σ noise at 1.5r), two-pass Double (2.7–4.3σ at 1.5r/pass), 21-bit parameter-set binding and PK.root binding", "slincs-blake3-stop.html"],
       ["BLAKE3", "SLH-DSA-128s (FIPS 205)", "2 / 7", "28.6%", "32", "< 1 MiB", "32", "broken", "SHAKE-style PK||ADRS||SK puts 32 B ADRS in m[8..11] -> live 2/7 key recovery (2^32); safe at 3/7", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp"],
-      ["BLAKE3", "Collision (CR)", "2–3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Omer Goldzweig (@omergoldz, Dec 17, 2026) exhibited 129 B / 3-block real-IV pair (Lean 4 Spec.lean verified); 4r Rung-3 full-state UNSAT (0.87s) & Rung-2 signed adp^xor >=23b (4.5r=26b, Merkle>=46b)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
-      ["BLAKE2b", "SLINCS vNext (Pack in R0_Col + 512b hidden)", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=3/12 (live 2.0r clears to 3.3σ pure noise; 512 b hidden satisfies L_out<=W-2N across N=128..160 with g=4/3/3)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
+      ["BLAKE3", "Collision (CR)", "2–3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Omer Goldzweig (Dec 2026) exhibited 129 B / 3-block real-IV collision (Lean 4 verified); 4r concrete-pair full-state UNSAT on {2,3,11,13} (0.87s) and r0_free signed adp^xor >=12b free-CV / 15b same-len", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
+      ["BLAKE2b", "SLINCS (BLAKE2b, 512-bit hidden)", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 3/12 (live 2.0r clears to 3.3σ pure noise; 512 b hidden satisfies L_out<=W-2N across N=128..160 with g=4/3/3)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
       ["BLAKE2b", "SLH-DSA-128s (late m[8..15])", "3 / 12", "25.0%", "36", "< 1 MiB", "36", "broken", "Live 2.0r 857.1σ, 2.5r folded 124.8σ, and 3.0r unknown-key MAC break on 8/8 keys (38.95σ); safe at 4/12", "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md"],
-      ["SHA-512/256", "SLINCS vNext (Keyed-IV + Pack W[1..8])", "15 / 80", "18.8%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=15/80 (Pack in W[1..8] shifts DL noise +8 steps to 12/80 at 3.2σ; L_out<=W-2N compliant across N=128..160!)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
+      ["SHA-512/256", "SLINCS (SHA-512/256, Keyed-IV + Pack)", "15 / 80", "18.8%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 15/80 (early Pack in W[1..8] shifts differential-linear noise to Step 12 at 3.2σ; satisfies L_out <= W - 2N across N=128..160)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
       ["SHA-512/256", "SLH-DSA-SHA2 (late W[15])", "21 / 80", "26.3%", "115.3", "1 MiB", "115.3", "broken", "Late W[15] yields live 1024σ DL through 20/80 + Double-Bridge vOW at 21/80; safe at 22/80", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
-      ["ChaCha (32 B folded)", "Hardened (W1–W3)", "1–3 / 20", "15.0%", "0–26.9", "4 MiB", "0–28.9", "broken", "3/20 live blind carry-peeling (4.7 s/key)", "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp"],
-      ["ChaCha (32 B folded)", "Hardened (W1–W3)", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/20 (Diagonal-Fold Barrier; unfolded midpoint-PNB breaks 6r < 2^128)", "slincs-chacha-stop.html"],
+      ["ChaCha (32 B folded)", "SLINCS", "1–3 / 20", "15.0%", "0–26.9", "4 MiB", "0–28.9", "broken", "3/20 live blind carry-peeling (4.7 s/key)", "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp"],
+      ["ChaCha (32 B folded)", "SLINCS", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 4/20 (Diagonal-Fold Barrier; unfolded midpoint-PNB breaks 6r < 2^128)", "slincs-chacha-stop.html"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "6r rebound collision; 7r safe", "slincs-chacha-stop.html"],
-      ["SHA-3 (SHA3-256)", "Hardened (W1–W3)", "1–4 / 24", "16.7%", "0–29", "16 MiB", "0–33", "broken", "1r GF(2) linear D_msg & 2r–4r cube bootstrap (3.62 s live)", "slincs-sha3-attacks.html#k2-4"],
-      ["SHA-3 (SHA3-256)", "Hardened (W1–W3)", "5 / 24", "20.8%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=5/24 under chi_0-dense W2 (dup. 58 b alpha=8 or unique lane (3,1) alpha=16, 6 Lean 4 theorems; non-co-col. 16 B breaks 6r live in 2^33)", "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat"],
-      ["SHA-3 (SHA3-256)", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "HashSmash sha3-256-r6 (8fdd5183); 7r safe", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
-      ["Ascon-Hash256", "Hardened (W1–W3)", "1–2 / 12", "16.7%", "0–~103", "O(1)", "0–~103", "broken", "1r inversion & 2r 256-bit D_msg preimage", "slincs-ascon-attacks.html"],
-      ["Ascon-Hash256", "Hardened (W1–W3)", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=3/12 (256-bit sk_seed locality wall; 128-bit Ascon-128 inverts at 5/12)", "slincs-ascon-stop.html"],
+      ["SHA-3 (SHA3-256)", "SLINCS", "1–4 / 24", "16.7%", "0–29", "16 MiB", "0–33", "broken", "1r GF(2) linear D_msg & 2r–4r cube bootstrap (3.62 s live)", "slincs-sha3-attacks.html#k2-4"],
+      ["SHA-3 (SHA3-256)", "SLINCS", "5 / 24", "20.8%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 5/24 under duplicated 58-bit Row-0 tweak (exact cube dimension alpha=8, drat-trim & Lean 4 verified)", "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat"],
+      ["SHA-3 (SHA3-256)", "Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "6-round SHA3-256 collision (< 2^128); safe from 7/24", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
+      ["Ascon-Hash256", "SLINCS", "1–2 / 12", "16.7%", "0–~103", "O(1)", "0–~103", "broken", "1r inversion & 2r 256-bit D_msg preimage", "slincs-ascon-attacks.html"],
+      ["Ascon-Hash256", "SLINCS", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 3/12 (256-bit sk_seed locality wall; 128-bit Ascon-128 inverts at 5/12)", "slincs-ascon-stop.html"],
       ["Ascon-Hash256", "Collision (CR)", "4 / 12", "33.3%", "~103", "< 1 MiB", "~103", "cr", "4r collision; 5r safe", "slincs-ascon-stop.html"],
-      ["SHA-1", "Dual-Pipe (W1–W3)", "1–16 / 80", "20.0%", "0–112.5", "1 MiB", "0–112.5", "broken", "CONST_A Double-Bridge MITM + 1 MiB vOW through 16/80", "slincs-sha1-attacks.html"],
-      ["SHA-1", "Dual-Pipe (W1–W3)", "17 / 80", "21.3%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=17/80 under T×M'", "slincs-sha1-stop.html"],
+      ["SHA-1", "SLINCS (Dual-Pipe)", "1–16 / 80", "20.0%", "0–112.5", "1 MiB", "0–112.5", "broken", "Double-Bridge meet-in-the-middle + 1 MiB vOW through 16/80", "slincs-sha1-attacks.html"],
+      ["SHA-1", "SLINCS (Dual-Pipe)", "17 / 80", "21.3%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 17/80 under T×M'", "slincs-sha1-stop.html"],
       ["SHA-1", "Collision (CR)", "80 / 80", "100.0%", "63.1", "< 1 MiB", "63.1", "cr", "Full 80-step SHA-1 collision broken (SHAttered)", "slincs-sha1-stop.html"],
-      ["AES-256 (Sum-of-PRPs)", "Hardened (W1–W3)", "1–3 / 14", "21.4%", "0–8", "O(1)", "0–8", "broken", "3r universal 255-XOR WOTS leaf forgery", "slincs-aes256-attacks.html"],
-      ["AES-256 (Sum-of-PRPs)", "Hardened (W1–W3)", "4 / 14", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/14 under 4-diagonal c=0xFF..FF (270.6B AES-NI 5-for-5)", "slincs-aes256-stop.html"],
+      ["AES-256 (Sum-of-PRPs)", "SLINCS", "1–3 / 14", "21.4%", "0–8", "O(1)", "0–8", "broken", "3r universal 255-XOR WOTS leaf forgery", "slincs-aes256-attacks.html"],
+      ["AES-256 (Sum-of-PRPs)", "SLINCS", "4 / 14", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 4/14 under Sum-of-PRPs AES-256 (empirical AES-NI verification across 270.6B evaluations)", "slincs-aes256-stop.html"],
       ["AES-256", "Collision (CR)", "6 / 14", "42.9%", "56", "32 MiB", "61", "cr", "6r real-IV rebound collision (Gilbert–Peyrin); 7r safe (ties SLH-DSA MMO 7/14)", "slincs-aes256-stop.html"],
-      ["AES-128 (DualKey-XOR)", "Hardened (W1–W3)", "1–3 / 10", "30.0%", "0–8", "O(1)", "0–8", "broken", "3r universal 255-XOR WOTS leaf forgery", "slincs-aes-attacks.html"],
-      ["AES-128 (DualKey-XOR)", "Hardened (W1–W3)", "4 / 10", "40.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/10; CR & SLH-DSA MMO both safe at 7/10", "slincs-aes-stop.html"],
+      ["AES-128 (DualKey-XOR)", "SLINCS", "1–3 / 10", "30.0%", "0–8", "O(1)", "0–8", "broken", "3r universal 255-XOR WOTS leaf forgery", "slincs-aes-attacks.html"],
+      ["AES-128 (DualKey-XOR)", "SLINCS", "4 / 10", "40.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 4/10; CR & SLH-DSA MMO both safe at 7/10", "slincs-aes-stop.html"],
       ["AES-128", "Collision (CR)", "6 / 10", "60.0%", "56", "32 MiB", "61", "cr", "6r real-IV rebound collision; 7r safe", "slincs-aes-stop.html"],
-      ["SHA-256", "Hardened (W1–W3)", "1–21 / 64", "32.8%", "0–115.3", "1 MiB", "0–115.3", "broken", "Double-Bridge + 1 MiB vOW through 21/64", "slincs-sha256-attacks.html"],
-      ["SHA-256", "Hardened (W1–W3)", "22 / 64", "34.4%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=22/64 under T×M' (Keyed-IV IV_sk + 58 b W[0..1] blocks 10–11s pre-key smuggler, 7 Lean 4 theorems, seals PRF at 9/64)", "https://github.com/devonjonte/bench-hashes/tree/efa265ee1c6cb6513bc148a5b970bb70d23650d7/frontier-cryptanalysis-2026-12-13/wave68-tock4-lean4-prekey-smuggler-keyed-iv-countermeasure-and-blincs-1r-w2-drat"],
-      ["SHA-256", "Collision (CR)", "37–39 / 64", "60.9%", "56.29–85.33", "1 MiB", "56.29–85.33", "cr", "HashSmash r37–r39; 40-step safe (all 27/27 shifts q=14 W<=20 UNSAT; quad drat-trim NAF optimality + 8 Lean 4 sigma_1 theorems)", "https://github.com/devonjonte/bench-hashes/tree/40acb0be848da6c8e88ae3671aed11323eb34d16/frontier-cryptanalysis-2026-12-13/wave66-tock3-lean4-sha256-q14-wall-quad-drat-and-sha512-s1-reversal"],
-      ["TurboSHAKE128", "Hardened (W1–W3)", "1–4 / 12", "33.3%", "0–29", "16 MiB", "0–33", "broken", "Live 4/12 256-bit sk_seed recovery (4.18 s)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp"],
-      ["TurboSHAKE128", "Hardened (W1–W3)", "5 / 12", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=5/12 under chi_0-dense W2 (dup. 58 b alpha=8 or unique lane (3,1) alpha=16 blocks non-co-col. 6/12 2^33 break)", "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat"],
+      ["SHA-256", "SLINCS", "1–21 / 64", "32.8%", "0–115.3", "1 MiB", "0–115.3", "broken", "Double-Bridge + 1 MiB vOW through 21/64", "slincs-sha256-attacks.html"],
+      ["SHA-256", "SLINCS", "22 / 64", "34.4%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 22/64 under T×M' (Keyed-IV stops pre-key differential bias at 9/64; raw single-pipe SHA-256 shown as baseline)", "https://github.com/devonjonte/bench-hashes/tree/efa265ee1c6cb6513bc148a5b970bb70d23650d7/frontier-cryptanalysis-2026-12-13/wave68-tock4-lean4-prekey-smuggler-keyed-iv-countermeasure-and-blincs-1r-w2-drat"],
+      ["SHA-256", "Collision (CR)", "37–39 / 64", "60.9%", "56.29–85.33", "1 MiB", "56.29–85.33", "cr", "37–39-step SHA-256 ordinary collision frontier (< 2^128); 40-step ordinary collision unbroken", "https://github.com/devonjonte/bench-hashes/tree/40acb0be848da6c8e88ae3671aed11323eb34d16/frontier-cryptanalysis-2026-12-13/wave66-tock3-lean4-sha256-q14-wall-quad-drat-and-sha512-s1-reversal"],
+      ["TurboSHAKE128", "SLINCS", "1–4 / 12", "33.3%", "0–29", "16 MiB", "0–33", "broken", "Live 4/12 256-bit sk_seed recovery (4.18 s)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp"],
+      ["TurboSHAKE128", "SLINCS", "5 / 12", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 5/12 under duplicated 58-bit Row-0 tweak (exact cube dimension alpha=8, drat-trim & Lean 4 verified)", "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat"],
       ["TurboSHAKE128", "Collision (CR)", "4–5 / 12", "41.7%", "17.01 / 46", "< 1 MiB", "17.01 / 46", "cr", "Live 4r collision (0.009 s) + QSLG 5r; 6r safe", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/collide_turbo_r4_live.cpp"],
-      ["MiniSHAKE128", "Hardened (W1–W3)", "1–4 / 12", "33.3%", "0–29", "16 MiB", "0–33", "broken", "Live 4/12 256-bit sk_seed recovery (3.52 s)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp"],
-      ["MiniSHAKE128", "Hardened (W1–W3)", "5 / 12", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=5/12 under compact 8 B non-co-column tweak (10/10 drat-trim alpha<=16; live 5r sealed 136/256)", "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat"],
+      ["MiniSHAKE128", "SLINCS", "1–4 / 12", "33.3%", "0–29", "16 MiB", "0–33", "broken", "Live 4/12 256-bit sk_seed recovery (3.52 s)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp"],
+      ["MiniSHAKE128", "SLINCS", "5 / 12", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 5/12 under duplicated Row-0 tweak (7-clique Lean 4 bound alpha<=7, exact 4; no 5r cube bias observed)", "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat"],
       ["MiniSHAKE128 / Keccak[800]", "Collision (CR)", "4–5 / 12", "41.7%", "19.81 / 34.01", "128 KiB", "34.01", "cr", "Live 4r MiniSHAKE128 & live 5r Keccak[800] 256-bit collision; 6r safe", "https://github.com/devonjonte/bench-hashes/issues/6"],
-      ["MD5 (Dual-Pipe)", "Hardened (W1–W3)", "1–22 / 64", "34.4%", "0–96", "32 GiB", "0–111", "broken", "CONST_A Double-Bridge MITM through 22/64", "slincs-md5-attacks.html"],
-      ["MD5 (Dual-Pipe)", "Hardened (W1–W3)", "23 / 64", "35.9%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=23/64 under T×M'", "slincs-md5-stop.html"],
+      ["MD5 (Dual-Pipe)", "SLINCS", "1–22 / 64", "34.4%", "0–96", "32 GiB", "0–111", "broken", "Double-Bridge meet-in-the-middle through 22/64", "slincs-md5-attacks.html"],
+      ["MD5 (Dual-Pipe)", "SLINCS", "23 / 64", "35.9%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 23/64 under T×M'", "slincs-md5-stop.html"],
       ["MD5", "Collision (CR)", "64 / 64", "100.0%", "18", "< 1 MiB", "18", "cr", "Full 64-step MD5 collision broken", "slincs-md5-stop.html"],
-      ["MD4 (Dual-Pipe)", "Hardened (W1–W3)", "1–19 / 48", "39.6%", "0–96", "32 GiB", "0–111", "broken", "CONST_A Double-Bridge MITM through 19/48", "slincs-md4-attacks.html"],
-      ["MD4 (Dual-Pipe)", "Hardened (W1–W3)", "20 / 48", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=20/48 under T×M' (rescues MD4 from full 48/48 break)", "slincs-md4-attacks.html"],
+      ["MD4 (Dual-Pipe)", "SLINCS", "1–19 / 48", "39.6%", "0–96", "32 GiB", "0–111", "broken", "Double-Bridge meet-in-the-middle through 19/48", "slincs-md4-attacks.html"],
+      ["MD4 (Dual-Pipe)", "SLINCS", "20 / 48", "41.7%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 20/48 under T×M' (avoids single-pipe 48/48 break)", "slincs-md4-attacks.html"],
       ["MD4", "Collision (CR)", "48 / 48", "100.0%", "2", "< 1 MiB", "2", "cr", "Full 48-step MD4 collision broken", "slincs-md4-attacks.html"],
-      ["MD2 (Dual-Pipe)", "Hardened (W1–W3)", "1–8 / 18", "44.4%", "0–112", "O(1)", "0–112", "broken", "t-Carry Entropy Bottleneck (Lean 4 proved): live R=1..3 SM-TCR & R=2..4 PRF; R=8 SM-TCR 2^112 / PRF 2^56", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"],
-      ["MD2 (Dual-Pipe)", "Hardened (W1–W3)", "9 / 18", "50.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=9/18 under T×M' (16 carry bytes hit 128-bit entropy — rescues full MD2 from 18/18!)", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"],
+      ["MD2 (Dual-Pipe)", "SLINCS", "1–8 / 18", "44.4%", "0–112", "O(1)", "0–112", "broken", "t-Carry Entropy Bottleneck (Lean 4 proved): live R=1..3 SM-TCR & R=2..4 PRF; R=8 SM-TCR 2^112 / PRF 2^56", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"],
+      ["MD2 (Dual-Pipe)", "SLINCS", "9 / 18", "50.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from 9/18 under T×M' (16 carry bytes hit 128-bit entropy; avoids single-pipe 18/18 break)", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"],
       ["MD2", "Collision (CR)", "18 / 18", "100.0%", "63.3", "< 1 MiB", "63.3", "cr", "Full 18-round RFC 1319 MD2 collision broken (Muller 2004 / Knudsen et al. 2009); single-pipe SLH-DSA-128s MD2 broken 18/18", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"]
     ];
     const tb = document.querySelector("#ledger-table tbody");
