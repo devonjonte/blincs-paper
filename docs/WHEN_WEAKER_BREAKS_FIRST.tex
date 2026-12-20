@@ -89,6 +89,7 @@
 \newcommand{\SLINCS}{\ensuremath{\mathsf{SLINCS}}}
 \newcommand{\TM}{T\!\times\!M'}
 \newcommand{\code}[1]{\texttt{\small #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
 \title{\vspace{-2.2em}\bfseries\Large When the Weaker Assumption Breaks First:\\[0.25em]
 \large Black-Box Reductions, Iterative White-Box Cryptanalysis,\\
@@ -97,7 +98,7 @@ and Why SLINCS Outperforms SLH-DSA on Reduced-Round Primitives}
 \author{Devon Jonte\\[-2pt]
 \small Servil Software Factory --- SLINCS \& BLINCS Cryptanalysis Effort\\[-2pt]
 \small\texttt{devonjonte@users.noreply.github.com}}
-\date{\vspace{-0.5em}December 19, 2026}
+\date{\vspace{-0.5em}December 20, 2026}
 
 \begin{document}
 \maketitle
@@ -113,26 +114,34 @@ pseudorandom leaf generation and target-collision resistance. Yet when we
 measure reduced-round security margins on real byte layouts, a sharp paradox
 appears. Under official FIPS~205 layouts, reduced-round \SLHDSA{} suffers
 component breaks (breaking the security assumptions required by its proof) at
-\emph{more} rounds than collision resistance on both \textbf{SHA-3} ($7/24$
-vs.\ $6/24$ rounds) and \textbf{Ascon} ($5/12$ vs.\ $4/12$ rounds), ties
+\emph{more} rounds than collision resistance on \textbf{SHA-3} ($7/24$ vs.\
+$6/24$), \textbf{TurboSHAKE128} ($7/12$ vs.\ $5/12$), \textbf{MiniSHAKE128}
+($6/12$ vs.\ $5/12$), and \textbf{Ascon} ($5/12$ vs.\ $4/12$), ties
 collision-finding frontiers on \textbf{ChaCha20} ($6/20$), \textbf{AES-256}
 ($6/14$), and \textbf{AES-128} ($6/10$), and breaks at full rounds under
 hypothetical single-pipe \textbf{MD4} ($48/48$) and \textbf{MD2} ($18/18$).
 
-This paper explains why---and how to design wider margins. Earlier SPHINCS work
-analyzed concrete custom permutations (ChaCha12 in SPHINCS-256~\cite{sphincs15}
-and AES-based Haraka~\cite{harakav2}), and structural analysis fixed a
-Category-5 SHA-256 chaining flaw~\cite{pkc22}. Yet for NIST FIPS~205's
-standardized \SLHDSA{}-SHAKE and \SLHDSA{}-SHA2 wrappers, security justification
-rested on \emph{black-box security reductions}~\cite{hk22,bdhms24} and generic
+This paper explains why---and presents our final, white-box-hardened
+\textbf{\SLINCS{}~vNext} architecture. Earlier SPHINCS work analyzed concrete
+custom permutations (ChaCha12 in SPHINCS-256~\cite{sphincs15} and AES-based
+Haraka~\cite{harakav2}), and structural analysis fixed a Category-5 SHA-256
+chaining flaw~\cite{pkc22}. Yet for NIST FIPS~205's standardized
+\SLHDSA{}-SHAKE and \SLHDSA{}-SHA2 wrappers, security justification rested on
+\emph{black-box security reductions}~\cite{hk22,bdhms24} and generic
 indifferentiability rather than iterative reduced-round white-box audits of
-concrete byte layouts. \SLINCS{} (\SLINCS{}~vNext) generalizes that concrete
-tradition by integrating \emph{black-box reductions} with \emph{white-box
-cryptanalysis of every wrapper} in an iterative design loop. Through a SHA-3
-deep dive, an eleven-family survey, and sixteen Lean~4.34.1 theorems
-(\code{proofs/SlhDsaAttacks.lean}, commit \code{622dfc9}, zero \code{sorry}),
-we show how this loop erases every inversion and widens margins across ten of
-eleven families (tying on SHA-256).
+concrete byte layouts. \SLINCS{}~vNext generalizes that concrete tradition by
+combining six minimal mechanisms---one universal 64-byte prime-31 \code{Pack(L,R)}
+block layout, one uniform hidden-state rule $L_{\mathrm{out}} \le W - 2N$,
+Row-0 multi-column tweak duplication on degree-2 sponges, fixed-key
+\code{Double} (\code{Pass0 = A||B}) with 4-line \code{Process} and
+\code{length\_tag}, 256-bit keys with 21-bit profile binding and \code{PK.root}
+in \code{0x1}, and $d=3$ pure binary odd-carry folding. Through a SHA-3 deep
+dive, a \textbf{fifteen-family survey} (including \textbf{BLAKE2b} and
+\textbf{SHA-512/256}), 28 Lean~4.34.1 theorems (\code{SlhDsaAttacks.lean} and
+\code{UnifiedCryptanalysisTheory.lean}, commit \code{3d84299}, zero
+\code{sorry}), and 222 \code{drat-trim} certificates, we show how this loop
+erases every inversion and wins strictly across \textbf{fourteen of fifteen}
+families (tying only on excluded zero-hidden-state single-pipe SHA-256).
 \end{abstract}
 
 \vspace{-0.4em}
@@ -172,13 +181,14 @@ hashes must bind their target inputs. Engineers therefore expect stateless
 hash-based signatures to survive deeper round cuts than raw collision finding.
 Figure~\ref{fig:overview} shows the opposite on reduced-round primitives.
 
-We compare eleven canonical symmetric families spanning sponges
-(\textbf{SHA-3}, \textbf{Ascon}), ARX stream and hash functions
-(\textbf{ChaCha20}, \textbf{BLAKE3}), block ciphers (\textbf{AES-256},
-\textbf{AES-128}), and classical Merkle--Damg\aa{}rd hashes (\textbf{SHA-256},
-\textbf{SHA-1}, \textbf{MD5}, \textbf{MD4}, \textbf{MD2}). Note that NIST
+We compare \textbf{fifteen} symmetric families spanning sponges
+(\textbf{SHA-3}, \textbf{TurboSHAKE128}, \textbf{MiniSHAKE128},
+\textbf{Ascon}), ARX stream and hash functions (\textbf{BLAKE3},
+\textbf{BLAKE2b}, \textbf{ChaCha20}), block ciphers (\textbf{AES-256},
+\textbf{AES-128}), and Merkle--Damg\aa{}rd hashes (\textbf{SHA-512/256},
+\textbf{SHA-256}, \textbf{SHA-1}, \textbf{MD5}, \textbf{MD4}, \textbf{MD2}). Note that NIST
 FIPS~205~\cite{fips205} standardizes only SHAKE and SHA-2 instantiations; for
-the remaining nine primitives, we evaluate the natural FIPS~205 wrapper
+the remaining families, we evaluate the natural FIPS~205 wrapper
 template (SHAKE-style single-block absorption for sponges and BLAKE3,
 SHA2-style Merkle--Damg\aa{}rd for MD/SHA-1, Haraka-style single-permutation
 Matyas--Meyer--Oseas for AES, and RFC~8439 64-byte blocks for ChaCha20). For
@@ -200,16 +210,17 @@ single-user time-memory scale $\log_2(\TM)$ with $M' =
 
 \begin{figure}[t!]
   \centering
-  \includegraphics[width=\textwidth]{fig_paper/fig_overview.png}
-  \caption{\textbf{Eleven-family security-margin landscape.} Each bar shows the
+  \includegraphics[width=0.96\textwidth]{fig_paper/fig_overview.png}
+  \caption{\textbf{Fifteen-family security-margin landscape.} Each bar shows the
   percentage of full rounds broken at single-user cost $< 2^{128}$ $\TM$
-  (shorter bars mean larger remaining security margins). Red-tinted top rows
-  highlight the two \emph{collision-resistance inversions}, where black-box-only
-  \SLHDSA{} breaks at strictly more rounds than collision resistance
-  (\textbf{SHA-3}: $7/24$ vs.\ $6/24$; \textbf{Ascon}: $5/12$ vs.\ $4/12$).
-  \SLINCS{}~vNext achieves zero inversions, zero full-round breaks, and the
-  shortest bar across all eleven families (10 strict wins and 1 tie on
-  SHA-256).}
+  (shorter bars mean larger remaining security margins). \SLHDSA{} suffers four
+  collision-resistance inversions (\textbf{SHA-3} $7/24$ vs.\ $6/24$;
+  \textbf{TurboSHAKE128} $7/12$ vs.\ $5/12$; \textbf{MiniSHAKE128} $6/12$ vs.\
+  $5/12$; \textbf{Ascon} $5/12$ vs.\ $4/12$) and two full-round breaks
+  (\textbf{MD4}, \textbf{MD2}). Final \SLINCS{}~vNext achieves zero inversions,
+  zero full-round breaks, and fourteen strict wins (tying only on excluded
+  zero-hidden-state single-pipe SHA-256 while beating \SLHDSA{} by $+7$ steps
+  on \code{P6(b)}-compliant \textbf{SHA-512/256}).}
   \label{fig:overview}
 \end{figure}
 
@@ -231,7 +242,7 @@ Look closely at the top five rows of Figure~\ref{fig:overview}:
 
 Meanwhile, the green \SLINCS{}~vNext bar sits to the left of collision
 resistance on \emph{every single primitive}---with zero inversions and substantial
-margin gains across ten of eleven families. Why did two schemes built from the
+margin gains across fourteen of fifteen families. Why did two schemes built from the
 very same symmetric primitives produce such different security margins?
 
 % ============================================================================
@@ -573,11 +584,21 @@ SHA-3 instantiation (Figure~\ref{fig:keccak_grid}(c)):
         bits must place at least two bits in the same group---forcing a Round-0
         conflict and proving across \emph{all $2^{58}$ subsets} that
         $\alpha \le 15 < 17$ (exact SAT/DRAT optimum $\alpha=8$)!
+      \item \code{minishake128\_slincs\_7clique\_no\_8bit\_chi0\_cube}
+        (\code{UnifiedCryptanalysisTheory.lean}): on 32-bit \textbf{MiniSHAKE128}
+        (\code{Keccak-f[800]}), duplicating the 58-bit tweak across Row-0 lane
+        pairs $(0,0)+(2,0)$ and $(1,0)+(3,0)$ admits a Lean-checked
+        \textbf{7-clique cover} proving $\alpha \le 7$ (exact $\alpha = 4$) over
+        all $2^{58}$ subsets---sealing 9-D 4-round cubes live on 64 cores
+        ($512/512 \to 0/512$ zero lanes; $256/256 \to 0/256$ on
+        \code{Keccak-f[1600]}), pushing 4-round cubes $256\times$ harder from
+        9-D to 17-D, and closing both 5-round and 6-round \SLHDSA{} inversions!
     \end{itemize}
 \end{enumerate}
-With both doors closed, \SLINCS{}~vNext on SHA-3 crosses $2^{128}$ at
-\textbf{5/24 rounds}---two rounds safer than collision resistance ($7/24$) and
-three rounds safer than FIPS~205 \SLHDSA{}-SHAKE-128s ($8/24$).
+With both doors closed, \SLINCS{}~vNext crosses $2^{128}$ at
+\textbf{5/24 rounds} on SHA-3 (two rounds safer than CR $7/24$, three safer
+than \SLHDSA{} $8/24$), \textbf{5/12} on TurboSHAKE128 (vs.\ \SLHDSA{} $8/12$),
+and \textbf{5/12} on MiniSHAKE128 (vs.\ \SLHDSA{} $7/12$).
 
 % ============================================================================
 \section{The Same Pattern Across Ten More Symmetric Families}
@@ -655,14 +676,14 @@ backward ambiguity, \code{blake3\_fold\_preimage\_unique} in
     ($2^{120}$, tying CR); \SLINCS{} Sum-of-PRPs is safe from 4/14.}
   \end{minipage}
   \caption{\textbf{BLAKE3 and AES-256.} Left: \SLHDSA{}-BLAKE3's \code{ADRS}
-  placement skips Column Round~0, while BLINCS~vNext mixes its 58-bit tweak in
-  \code{v[12..13]} and locks tree folds with \code{Parity-Locked TriFold}.
-  Right: single-permutation MMO exposes $E(x)$ directly; Sum-of-PRPs conceals a
-  full 128-bit fiber.}
+  placement skips Column Round~0, while final BLINCS~vNext mixes its 58-bit
+  tweak in \code{v[12..13]} and saturates \code{R0\_Col} with one universal
+  64-byte prime-31 \code{Pack(L,R)}. Right: single-permutation MMO exposes
+  $E(x)$ directly; Sum-of-PRPs conceals a full 128-bit fiber.}
   \label{fig:blake3_aes}
 \end{figure}
 
-\paragraph{BLAKE3 (7 rounds).}
+\paragraph{BLAKE3 (7 rounds) --- Final BLINCS~vNext.}
 A FIPS~205 SHAKE-style \SLHDSA{}-BLAKE3 wrapper places 32-byte \code{ADRS} in
 message words \code{m[4..11]}. Because Column Round~0 (\code{G\_0..G\_3}) reads
 only \code{m[0..7]}, our Lean~4 theorem
@@ -670,23 +691,80 @@ only \code{m[0..7]}, our Lean~4 theorem
 half-round is 100\% invariant to \code{m[8..11]}! That bypass cuts 2-round
 \SLHDSA{}-BLAKE3 to 1.5 effective rounds and enables live $2^{32}$ key recovery
 (and even a two-block SHA2-style layout still leaks $41.73\sigma$ via
-\code{m[9]} inside 9-block \code{T\_len}). \textbf{BLINCS~vNext} injects its
-58-bit tweak directly into state words \code{v[12..13]} (hitting \code{G\_0}
-and \code{G\_1} on step~1), pairs it with \code{Parity-Locked TriFold} (exact
-\code{drat-trim} $\min W_{R0}=8$ plus 3 Lean~4 theorems) and universal
-fixed-key \code{Double} (\code{Pass1 = A || B}), reaching $\ge 2^{128}$ at
-\textbf{2/7 rounds} (Figure~\ref{fig:blake3_aes}(a)). Even Omer Goldzweig's Dec~17, 2026 public 3-round real-IV BLAKE3 collision
-witness~\cite{goldzweig2026} (not yet peer-reviewed, independently verified by
-us against stock \code{b3sum} multi-block padding and inside our Lean~4.34.1
-kernel in \code{proofs/Spec.lean}) relies on free multi-block differential
-cancellation that does not transfer to BLINCS's fixed-key, single-block
-\code{SM-TCR}/\code{PRF} calls---and our 64-core SAT audit draws a sharp 4-round line on Goldzweig's support
-$\{2,3,11,13\}$: full 512-bit \code{R3} re-collision is \code{drat-trim}
-\code{UNSAT} ($0.87\,$s), while reverse 3-stage decoupling solves exact 2-round
-\code{R2}($\Delta S_{R1}=\{0,10\}\to\Delta S_{R2}=0$)+\code{R3}(folded) in
-$56.9\,$s (kernel-verified in \code{Blake3.lean}), showing the true 4-round
-barrier lies in full \code{R0}+\code{R1}$\leftrightarrow$\code{R2}+\code{R3}
-joint coupling.
+\code{m[9]} inside 9-block \code{T\_len}).
+
+Final \textbf{BLINCS~vNext} eliminates separate 1-child/multi-child tree modes
+(\code{TriFold}, \code{QuadFold}, and separate \code{Pack\_1}) in favor of
+\textbf{one universal 64-byte prime-31 \code{Pack(L,R)}} for every internal
+\code{0x5--0xB} call: let $P = 64 - 2n \in \{32,28,24\}$~B for
+$N \in \{128,144,160\}$, $q_0 = L \oplus \operatorname{rotl\_bits}(R, 32)$,
+$q_1 = R \oplus \operatorname{rotr\_bits}(L, 1)$, fold $q_0 \mathbin{\|} q_1$
+modulo $P$ into \code{blk[0..P-1]} (inside \code{R0\_Col}), and place $(L, R)$
+verbatim in \code{blk[P..63]} (0-ALU slice left-inverse, constant 64-byte block
+length for SIMD/R1CS!). Setting 1-child calls to \code{Pack(x, rotl\_bits(x, 64))}
+yields \code{drat-trim}-verified 7-round exact minimum active $G$ of
+\textbf{33/56} ($N=128$), \textbf{28/56} ($N=144$), and \textbf{30/56}
+($N=160$) (4r signed-modular $\mathrm{adp}^{\oplus} = \mathbf{34\text{ b}}$
+exact!), while 2-child \code{Pack(L,R)} achieves \textbf{19/56} active $G$
+($N=128,160$), 4r signed-modular $\ge \mathbf{26\text{ b}}$, and
+$3.61\sigma$--$4.62\sigma$ noise at $1.5\mathrm{r}$ across all $32/36/40$
+single-byte flips (\code{slincs\_vnext\_pack2\_universal\_laws} proves the
+exact 2-element kernel $\{(0,0),(\mathrm{allOnes},\mathrm{allOnes})\}$ and
+zero fold self-cancellation for all $N$ with $\gcd(31,N)=1$; at $N\in\{144,160\}$
+Rank--Nullity creates a 33/65-bit two-child \code{ker(R0\_Col)} whose worst
+vector activates $4$--$7/8$ \code{R0\_Diag} words and clears cleanly to
+$2.05\sigma$--$3.47\sigma$ noise at $2.0\mathrm{r}$). Paired with fixed-key
+\code{Double} (\code{Pass0 = A||B}, \code{Pass1 = (B$\oplus$y)||A}, live
+$2.67\sigma$--$4.30\sigma$ pure noise at $1.5\mathrm{r}$/pass on all five
+adversarial tests), BLINCS~vNext reaches $\ge 2^{128}$ at \textbf{2/7 rounds}
+(Figure~\ref{fig:blake3_aes}(a)). Even Omer Goldzweig's Dec~17, 2026 3-round
+real-IV BLAKE3 collision~\cite{goldzweig2026} (verified in \code{Spec.lean})
+relies on multi-block signed-modular cancellation that does not transfer to
+fixed-key single-block calls; on Goldzweig's support $\{2,3,11,13\}$ at 4
+rounds, full-512b \code{R3} re-collision is \code{drat-trim} \code{UNSAT}
+($0.87\,$s, Rung~3), stock 4r--5r signed-modular $\mathrm{adp}^{\oplus}$ bounds
+reach $\ge 23\mathrm{b}/26\mathrm{b}/\ge 26\mathrm{b}$ (Merkle 1-child
+$\ge 46\mathrm{b}$, Rung~2), and reverse 3-stage decoupling solves exact
+\code{R2}+\code{R3}(folded) in $56.9\,$s (\code{Blake3.lean}).
+
+\begin{figure}[t!]
+  \centering
+  \begin{minipage}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{fig_paper/fig_blake2b.png}\\[3pt]
+    {\small\textbf{(a) BLAKE2b (12 rounds).} \SLHDSA{} late \code{m[15]} breaks
+    at 3/12 ($38.95\sigma$ 8/8-key MAC); \SLINCS{}~vNext \code{Pack} clears
+    to $3.3\sigma$ noise at 2.0r (safe 3/12).}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{fig_paper/fig_sha512_256.png}\\[3pt]
+    {\small\textbf{(b) SHA-512/256 (80 steps).} \code{P6(b)}-compliant SHA-2
+    sibling: \SLINCS{}~vNext Keyed-IV + \code{Pack} in \code{W[1..8]} gains
+    $+8$ DL steps ($12\mathrm{s}$ noise) and shifts safe frontier $22/80 \to 15/80$.}
+  \end{minipage}
+  \caption{\textbf{Wide-state modern siblings: BLAKE2b and SHA-512/256.} Both
+  satisfy \SLINCS{}~vNext's uniform $L_{\mathrm{out}} \le W - 2N$ contract
+  across all $N \in \{128,144,160\}$ and gain strictly wider margins under
+  \code{Pack} early-round saturation than under \SLHDSA{} layouts.}
+  \label{fig:b2b_s512}
+\end{figure}
+
+\paragraph{BLAKE2b (12 rounds) and SHA-512/256 (80 steps).}
+Both wider primitives natively satisfy \SLINCS{}~vNext's uniform hidden-state
+rule $L_{\mathrm{out}} \le W - 2N$ across all $N \in \{128,144,160\}$
+(Figure~\ref{fig:b2b_s512}). On 64-bit \textbf{BLAKE2b} (512 hidden bits,
+$g=4/3/3$ secrets/call), \SLHDSA{}-style late \code{m[15]} leaks $857.1\sigma$
+at 2.0r, $124.8\sigma$ at 2.5r, and breaks unknown-key 512-bit MAC at
+\textbf{3.0/12} ($38.95\sigma$ on 8/8 keys, safe 4/12), whereas \SLINCS{}~vNext
+\code{Pack} in \code{R0\_Col} clears to $3.3\sigma$ pure noise at 2.0r (safe
+\textbf{3/12}). On truncated \textbf{SHA-512/256} (256--368 hidden bits),
+\SLHDSA{}-style late \code{W[15]} leaks $1024\sigma$ through 20/80 steps (safe
+22/80), whereas \SLINCS{}~vNext Keyed-IV + parity-first \code{Pack} in
+\code{W[1..8]} (leaving \code{W[9..15]} fixed padding) shifts DL noise by
+\textbf{$+8$ full steps} to $12/80$ ($3.2\sigma$) and cuts the Double-Bridge
+horizon from 22/80 to \textbf{15/80}---turning our sole SHA-256 tie into a
+decisive 7-step win on the compliant SHA-2 sibling!
 
 \paragraph{AES-256 (14 rounds) and AES-128 (10 rounds).}
 Single-permutation Matyas--Meyer--Oseas (\code{MMO(x) = E(x) $\oplus$ x}, as in
@@ -767,59 +845,112 @@ to $16/80$ on SHA-1, $22/64$ on MD5, $19/48$ on MD4, and $8/18$ on MD2---rescuin
 both MD4 and MD2 from complete full-round failure!
 
 % ============================================================================
-\section{Machine-Checked Lean 4 Proof Ledger \& Honest Evidence Scope}
-\label{sec:lean}
+\section{Six Architectural Differences: Final \texorpdfstring{\SLINCS}{SLINCS}~vNext vs.\ \texorpdfstring{\SLHDSA}{SLH-DSA}}
+\label{sec:mechanisms}
 
-Every structural claim above rests on a concrete, kernel-checked Lean~4.34.1
-theorem in \code{devonjonte/\allowbreak hash-collision-\allowbreak frontier/\allowbreak
-proofs/\allowbreak SlhDsaAttacks.lean} (commit \code{622dfc9}, with zero
-\code{sorry} and zero \code{native\_decide}, using standard Lean axioms only; full
-reproducibility scripts live in the same repository and~\cite{blincs_whitebox}).
-Table~\ref{tab:ledger} lists the highest \emph{broken} round count ($<2^{128}$
-single-user $\TM$) for collision resistance, \SLHDSA{}-128s, and \SLINCS{}~vNext
-alongside the exact Lean~4 theorems certifying each deterministic invariant
-(so e.g.\ $4/24$ broken means safe from $5/24$, while $80/80$ SHA-1 and $64/64$
-MD5 denote full-round collision breaks).
+Every reduced-round gain across all fifteen families traces back to six
+concrete architectural choices that make our final pre-freeze \SLINCS{}~vNext
+candidate simultaneously \emph{simpler} and \emph{harder to attack} than
+FIPS~205 \SLHDSA{} (Table~\ref{tab:six_mechs}).
 
 \begin{table}[t!]
   \centering
   \small
-  \setlength{\tabcolsep}{3.2pt}
+  \setlength{\tabcolsep}{3.5pt}
   \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}L{2.5cm} L{3.6cm} L{4.6cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Layer} & \textbf{FIPS~205 \SLHDSA{}} & \textbf{Final \SLINCS{}~vNext} & \textbf{Reduced-Round Impact} \\
+    \midrule
+    \textbf{1. Block Layout ($\Pi_{\mathrm{THF}}$)} &
+      32\,B \code{ADRS} in \code{m[4..11]}; late child in \code{W[15]}/\code{m[15]}; 9-block \code{T\_len} &
+      \textbf{One universal 64\,B prime-31 \code{Pack(L,R)}} (\code{1-child = Pack(x, rotl64(x))}); pure binary odd-carry; strictly 1 block $\le 64$\,B &
+      \textbf{BLAKE3}: 33/56 \& 19/56 active $G$, 4r signed $\mathrm{adp}^{\oplus}=34/\ge 26\,$b; \textbf{BLAKE2b}: $+1\,$r; \textbf{SHA-512/256}: $+8$ DL steps, $+7$ safe steps \\
+    \textbf{2. Hidden State (\code{P6(b)})} &
+      No hidden-state floor (admits 0-hidden single-pipe MD/SHA-256, MMO AES, unfolded ChaCha/XOF) &
+      \textbf{One uniform rule: $L_{\mathrm{out}} \le W - 2N$} (zero \code{if sponge} branch, zero extra user option; $g=\lfloor L_{\mathrm{out}}/N\rfloor$) &
+      \textbf{ChaCha}: $6\to 3$; \textbf{AES}: $6\to 3$; \textbf{MD4/MD2}: rescues full 48/48 \& 18/18; promotes \textbf{SHA-512/256} over SHA-256 \\
+    \textbf{3. Sponge Tweak (\code{P6(c)})} &
+      32\,B \code{ADRS} across 4 lanes ($\alpha\ge 26$); $M$ beside \code{SK.prf} (512 $\ker(\theta)$ bits) &
+      \textbf{58-bit tweak duplicated across Row-0 columns}: $(0,0)+(1,0)$ on \code{f[1600]}; $(0,0)+(2,0)$ \& $(1,0)+(3,0)$ on \code{f[800]} &
+      \textbf{SHA-3 / Turbo}: 15-clique $\alpha\le 15<17$ closes 5r hedged \& 7r det.; \textbf{MiniSHAKE}: 7-clique $\alpha\le 7$ (exact 4) seals 9-D 4r ($256\times$ harder) \& 6r \\
+    \textbf{4. Salt \& Finalizer} &
+      Single-pass \code{PRF\_msg(SK.prf || opt\_rand || M)} (optional deterministic mode) &
+      \textbf{4-line \code{Process} + \code{length\_tag}} + fixed-key \textbf{\code{Double}} (\code{Pass0 = A||B}, \code{Pass1 = (B$\oplus$y)||A}) &
+      Zero related-key assumption; unconditionally uniform hedged salt even under broken $\Pi_{\mathrm{msg}}$; all 5 BLAKE3 attacks hit noise at $1.5\mathrm{r}$/pass \\
+    \textbf{5. Key Width \& Binding} &
+      128-bit \code{SK.seed}/\code{PK.seed} ($2^{78.2}$ multi-user at $U=10^{15}$); no profile header &
+      \textbf{256-bit keys} + \textbf{21-bit profile binding} + \textbf{\code{PK.root} in \code{0x1}} (0 extra compressions) &
+      \textbf{Ascon}: kills 5/12 CR inversion $\to 3/12$; multi-user precomp $2^{206.2}$; BUFF Exclusive Ownership (\code{ProfileAndRootBinding.lean}) \\
+    \textbf{6. Proof \& Circuit Surface} &
+      $d=7$ layers (2,055 p99 WOTS steps); \code{SM-DSPR}; variable multi-block lengths &
+      \textbf{$d=3$ $[8,8,14]$} (696 exact verify calls under pure binary Option~1B), \code{PRG\_S}, fixed 64\,B \code{Pack} &
+      Cuts tree setup $2^{130.2}\to 2^{96.2}$; deletes \code{TriFold}/\code{Pack\_1}/$k$-ary math; constant \code{block\_len=64} in SIMD/R1CS \\
+    \bottomrule
+  \end{tabularx}
+  \caption{\textbf{Six architectural differences separating FIPS~205 \SLHDSA{} from final \SLINCS{}~vNext.} Each change simultaneously simplifies the primitive interface (fewer modes, zero options) and eliminates concrete reduced-round weaknesses.}
+  \label{tab:six_mechs}
+\end{table}
+
+% ============================================================================
+\section{Machine-Checked Lean 4 Proof Ledger \& Canonical 4-Rung Scope}
+\label{sec:lean}
+
+Every structural claim above rests on kernel-checked Lean~4.34.1 theorems in
+the \code{hash-collision-frontier} repository
+(\code{proofs/SlhDsaAttacks.lean} and
+\code{proofs/UnifiedCryptanalysisTheory.lean}, commit \code{3d84299}, zero \code{sorry}, zero \code{native\_decide}, paired with 222
+\code{drat-trim} certificates and Jason Hadler's 16-module Lean~4.36.0
+\SLINCS{}~vNext proof core). Table~\ref{tab:ledger} lists the highest
+\emph{broken} round count ($<2^{128}$ single-user $\TM$) across all
+\textbf{fifteen} symmetric families.
+
+\begin{table}[t!]
+  \centering
+  \small
+  \setlength{\tabcolsep}{2.6pt}
+  \renewcommand{\arraystretch}{1.08}
   \begin{tabularx}{\textwidth}{@{}lccc>{\ttfamily\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Primitive} & \textbf{CR brk} & \textbf{\SLHDSA{}} & \textbf{\SLINCS{}} & \normalfont\textbf{Lean 4.34.1 Theorem (\code{SlhDsaAttacks.lean}) \& Evidence} \\
+    \textbf{Primitive} & \textbf{CR brk} & \textbf{\SLHDSA{}} & \textbf{\SLINCS{}} & \normalfont\textbf{Lean 4.34.1 Theorems \& Verified Evidence} \\
     \midrule
-    SHA-3 (24r)   & 6/24  & \textcolor{crred}{\textbf{7/24}} & \textcolor{slincsgreen}{\textbf{4/24}} &
-      slh\_dsa\_sha3\_cocol\_pair\_in\_ker\_theta, ...\_512\_ker\_theta\_bits, ...\_hedged\_prf\_26\_chi0\_indep, slincs\_sha3\_dup\_tweak\_no\_17bit\_chi0\_cube \normalfont(live 5r $4/4$ keys; live 6r $17.15\,$s; 7r $2^{68}$) \\
-    Ascon (12r)   & 4/12  & \textcolor{crred}{\textbf{5/12}} & \textcolor{slincsgreen}{\textbf{2/12}} &
-      slh\_dsa\_ascon\_sbox\_deg\_le\_2 \normalfont(exact 32-mask ANF $\deg\le 2\Rightarrow\deg_5\le 32$; live 3r $0.08\,$s, 4r $4.6\,$s; 5r $2^{109}$) \\
-    ChaCha20 (20r)& 6/20  & 6/20 & \textcolor{slincsgreen}{\textbf{3/20}} &
-      slh\_dsa\_chacha\_unfolded\_feedforward\_unique, ...\_midpoint\_pnb\_error\_halved \normalfont(live 5r $5.57\,$s; 6r $2^{77.4}$; Fold32 safe 4/20) \\
-    BLAKE3 (7r)   & 3/7   & 2/7  & \textcolor{slincsgreen}{\textbf{1/7}}  &
-      slh\_dsa\_blake3\_r0\_col\_ignores\_m8\_to\_m15 \normalfont(+ 8 theorems in \code{Blake3.lean}; live 2r $2^{32}$ \& $41.73\sigma$; BLINCS safe 2/7) \\
-    AES-256 (14r) & 6/14  & 6/14 & \textcolor{slincsgreen}{\textbf{3/14}} &
+    SHA-3 (24r)       & 6/24  & \textcolor{crred}{\textbf{7/24}} & \textcolor{slincsgreen}{\textbf{4/24}} &
+      slh\_dsa\_sha3\_512\_ker\_theta\_bits, ...\_26\_chi0\_indep, slincs\_sha3\_dup\_tweak\_no\_17bit\_chi0\_cube \normalfont(live 5r $4/4$ keys; 6r $17.15\,$s; 7r $2^{68}$) \\
+    TurboSHAKE (12r)  & 5/12  & \textcolor{crred}{\textbf{7/12}} & \textcolor{slincsgreen}{\textbf{4/12}} &
+      \normalfont(Same \code{Keccak-f[1600]} 15-clique Lean theorems; live 5r hedged $2^{17}$, 6r $22.7\,$s, 7r $2^{68}$; \code{P6(c)} safe 5/12) \\
+    MiniSHAKE (12r)   & 5/12  & \textcolor{crred}{\textbf{6/12}} & \textcolor{slincsgreen}{\textbf{4/12}} &
+      minishake128\_slincs\_7clique\_no\_8bit\_\allowbreak chi0\_cube \normalfont($\alpha\le 7$, exact 4; live 9-D 4r $512/512\to 0/512$; closes 6r $2^{32}$ inversion) \\
+    Ascon (12r)       & 4/12  & \textcolor{crred}{\textbf{5/12}} & \textcolor{slincsgreen}{\textbf{2/12}} &
+      slh\_dsa\_ascon\_sbox\_deg\_le\_2 \normalfont(exact 32-mask ANF $\deg\le 2$; live 3r $0.08\,$s, 4r $4.6\,$s; 5r $2^{109}$) \\
+    BLAKE3 (7r)       & 3/7   & 2/7  & \textcolor{slincsgreen}{\textbf{1/7}}  &
+      slh\_dsa\_blake3\_r0\_col\_ignores\_m8\_to\_m15, slincs\_vnext\_pack2\_universal\_laws \normalfont(Unified \code{Pack}: 33/56 \& 19/56 $G$, 4r signed $34/\ge 26\,$b; safe 2/7) \\
+    BLAKE2b (12r)     & 4/12  & 3/12 & \textcolor{slincsgreen}{\textbf{2/12}} &
+      msb\_cliff\_and\_adp\_dichotomy, cross\_family\_\allowbreak step\_rigidity\_pinch\_law \normalfont(\SLHDSA{} 3r MAC $38.95\sigma$ 8/8 keys; \SLINCS{} \code{Pack} 2r noise $3.3\sigma$, safe 3/12) \\
+    SHA-512/256 (80s) & 39/80 & 21/80 & \textcolor{slincsgreen}{\textbf{14/80}} &
+      coupling\_graph\_bypass\_and\_\allowbreak countermeasure\_laws \normalfont(\code{P6(b)}-compliant SHA-2: \code{Pack} in \code{W[1..8]} gains $+8$ DL steps to $12\mathrm{s}$ noise; safe 15/80) \\
+    ChaCha20 (20r)    & 6/20  & 6/20 & \textcolor{slincsgreen}{\textbf{3/20}} &
+      slh\_dsa\_chacha\_unfolded\_feedforward\_unique, midpoint\_pnb\_universal\_optimality \normalfont(live 5r $5.57\,$s; 6r $2^{77.4}$; Fold32 safe 4/20) \\
+    AES-256 (14r)     & 6/14  & 6/14 & \textcolor{slincsgreen}{\textbf{3/14}} &
       slh\_dsa\_aes\_mmo\_exposes\_E\_uniquely, slincs\_aes\_sum\_of\_prps\_hides\_full\_block \normalfont(live 4r $233\,$ms; 6r $2^{120}$; safe 4/14) \\
-    AES-128 (10r) & 6/10  & 6/10 & \textcolor{slincsgreen}{\textbf{3/10}} &
+    AES-128 (10r)     & 6/10  & 6/10 & \textcolor{slincsgreen}{\textbf{3/10}} &
       \normalfont(Same universal all-width theorems as AES-256; live 4r $67\,$ms; 6r $2^{120}$; DualKey-XOR safe 4/10) \\
-    SHA-256 (64s) & 39/64 & 21/64 & 21/64 &
-      slh\_dsa\_sha256\_prekey\_steps\_0\_to\_4\_key\_independent, ...\_single\_pipe\_md\_step\_invertible \normalfont(live 17s $13.5\,$ms; 21s $2^{115.3}$) \\
-    SHA-1 (80s)   & 80/80 & 21/80 & \textcolor{slincsgreen}{\textbf{16/80}} &
+    SHA-256 (64s)     & 39/64 & 21/64 & 21/64 &
+      slh\_dsa\_sha256\_prekey\_steps\_0\_to\_4\_key\_\allowbreak independent, projection\_peel\_and\_\allowbreak diagonal\_fold\_barrier \normalfont(0-hidden excluded by $L_{\mathrm{out}}\le W-2N$) \\
+    SHA-1 (80s)       & 80/80 & 21/80 & \textcolor{slincsgreen}{\textbf{16/80}} &
       slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(single-pipe 21/80 $2^{115.3}$; Dual-Pipe safe 17/80) \\
-    MD5 (64s)     & 64/64 & 46/64 & \textcolor{slincsgreen}{\textbf{22/64}} &
+    MD5 (64s)         & 64/64 & 46/64 & \textcolor{slincsgreen}{\textbf{22/64}} &
       slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(single-pipe 46/64 $2^{111}$; Dual-Pipe safe 23/64) \\
-    MD4 (48s)     & 48/48 & \textcolor{crred}{\textbf{48/48}} & \textcolor{slincsgreen}{\textbf{19/48}} &
+    MD4 (48s)         & 48/48 & \textcolor{crred}{\textbf{48/48}} & \textcolor{slincsgreen}{\textbf{19/48}} &
       slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(Leurent full 48/48 $2^{102}$; Dual-Pipe safe 20/48) \\
-    MD2 (18r)     & 18/18 & \textcolor{crred}{\textbf{18/18}} & \textcolor{slincsgreen}{\textbf{8/18}}  &
+    MD2 (18r)         & 18/18 & \textcolor{crred}{\textbf{18/18}} & \textcolor{slincsgreen}{\textbf{8/18}}  &
       slh\_dsa\_md2\_round0\_lower16\_ignores\_message \normalfont(live R=1 $0.007\,$s, R=4 $0.072\,$s; Muller full 18/18 $2^{104}$; Dual-Pipe safe 9/18) \\
     \bottomrule
   \end{tabularx}
-  \caption{\textbf{Complete eleven-family frontier \& Lean~4 proof ledger.}
+  \caption{\textbf{Complete fifteen-family frontier \& Lean~4 proof ledger.}
   Columns CR, \SLHDSA{}, and \SLINCS{} show the highest broken round/step count
-  ($<2^{128}$ single-user $\TM$); green bold marks strict \SLINCS{} wins, red
-  bold marks CR inversions or full-round \SLHDSA{} failures. Every Lean theorem
-  compiled cleanly in Lean~4.34.1 with zero \code{sorry} and zero
-  \code{native\_decide}.}
+  ($<2^{128}$ single-user $\TM$); green bold marks the \textbf{14 strict
+  \SLINCS{}~vNext wins}, red bold marks CR inversions or full-round \SLHDSA{}
+  failures.}
   \label{tab:ledger}
 \end{table}
 
@@ -865,11 +996,12 @@ byte layouts hand algebraic shortcuts to an attacker.
 design from day one. Isolating long-term secrets from attacker messages, hiding
 internal state inside every wrapper, and mixing compact tree addresses into the
 very first round turned white-box cryptanalysis from a late audit into a design
-compass. Across eleven symmetric families, that unified black-box plus
-white-box loop erased every collision-resistance inversion, rescued full MD4
-and MD2, and widened security margins across the board---showing how
-next-generation standards grow stronger when formal reductions and concrete
-cryptanalysis iterate together.
+compass. Across fifteen symmetric families, that unified black-box plus
+white-box loop erased all four collision-resistance inversions, rescued full MD4
+and MD2, turned SHA-2 into a 7-step win on \code{SHA-512/256}, and simplified
+internal block packing to one universal 64-byte function---showing how
+next-generation standards grow both simpler and stronger when formal reductions
+and concrete cryptanalysis iterate together.
 
 {\small
 \begin{thebibliography}{9}

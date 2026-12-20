@@ -11,14 +11,57 @@
         { r: 3, y: 128, t: 128, ram: "N/A",     status: "naive-stop", name: "SLH-DSA-128s BLAKE3 reaches 2^128 single-user T×M' at N=3/7 (128b PK.seed lowers U=10^15 multi-user precomp to 2^78.2)", href: "slincs-blake3-stop.html" }
       ],
       slincs: [
-        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "BLINCS vNext (P6 Option B / W1–W3): 1.0r 64 B bijection (43 us; length_tag blocks length-changing A1 on |M|<=32 B) & 1.5r blind recovery (0.31 ms)", href: "slincs-blake3-attack.html" },
-        { r: 2, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=2/7: Parity-Locked TriFold (Lean 4 + drat-trim min W_R0=8 vs. 1), Double Pass1=A||B (3.19σ noise at 1.5r×2), 173.9B DL <=4.13σ, W_xdp>=37, W_xlp>=11; 3r Goldzweig CR does not transfer to fixed-cv SM-TCR/keyed Π_msg", href: "slincs-blake3-stop.html" }
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "BLINCS vNext (Unified 64 B Prime-31 Pack + L_out <= W-2N + Double Pass0=A||B): 1.0r 64 B bijection (43 us; length_tag blocks A1 on |M|<=32 B) & 1.5r blind recovery (0.31 ms)", href: "slincs-blake3-attack.html" },
+        { r: 2, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=2/7: Unified 64 B Prime-31 Pack(L,R) (1-child Pack(x,rotl64(x)): 33/56 G, 4r=34b signed adp^xor; 2-child: 19/56 G, 4r>=26b, 3.61–4.62σ noise at 1.5r across N=128..160), Double Pass0=A||B (2.67–4.30σ noise at 1.5r/pass on all 5 attacks), 21-bit profile binding + PK.root in 0x1; 3r Goldzweig CR does not transfer to fixed-cv single-block calls", href: "slincs-blake3-stop.html" }
       ],
       cr: [
         { r: 1, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "1-round BLAKE3 collision (closed-form O(1))", href: "https://github.com/devonjonte/bench-hashes/issues/6" },
         { r: 2, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "2-round BLAKE3 collision: practical (<= 3r cost implied by Goldzweig's exhibited 3r collision)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" },
         { r: 3, y: 40,  t: 40,  ram: "Unpub.",  status: "cr", name: "3-round BLAKE3 real-IV full collision exhibited (Omer Goldzweig / @omergoldz, Dec 17, 2026: 129 B / 3-block pair, kernel-verified in Lean 4 Spec.lean)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" },
-        { r: 4, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (Rung-3 concrete-pair drat-trim UNSAT in 0.87s proves {2,3,11,13} cannot re-collide full 512b state at R3; folded R3 open)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md" }
+        { r: 4, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "4-round BLAKE3 collision unbroken (Rung-3 concrete-pair drat-trim UNSAT in 0.87s proves {2,3,11,13} cannot re-collide full 512b state at R3; Rung-2 signed-modular adp^xor >=23b, 4.5r=26b, Merkle 4r>=46b)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/BLAKE3_R4_WEAKNESS_AUDIT.md" }
+      ]
+    },
+    blake2b: {
+      full: 12, unit: "rounds", xTicks: [1, 2, 3, 4, 5, 8, 12],
+      naive: [
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "naive", name: "SLH-DSA-128s BLAKE2b (ADRS / late child in m[8..15], R0_Diag): N=1 O(1)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 2, y: 16,  t: 16,  ram: "<1 MiB",  status: "naive", name: "SLH-DSA-128s BLAKE2b: N=2.0/12 live 857.1σ DL bias on m[15] flip (64-core verified)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 3, y: 36,  t: 36,  ram: "<1 MiB",  status: "naive", name: "SLH-DSA-128s BLAKE2b: N=3.0/12 live unknown-key 512-bit MAC break (8/8 keys, 38.95σ combined; 2.5r folded 124.8σ)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 4, y: 128, t: 128, ram: "N/A",     status: "naive-stop", name: "SLH-DSA-128s BLAKE2b reaches 2^128 single-user T×M' at N=4/12", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" }
+      ],
+      slincs: [
+        { r: 1, y: 0,   t: 0,   ram: "O(1)",    status: "broken", name: "SLINCS vNext BLAKE2b (64 B fold, 512 b hidden >= 2N for all N=128..160 + Pack in m[0..7] R0_Col + Double): N=1 direct bijection", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 2, y: 24,  t: 24,  ram: "<1 MiB",  status: "broken", name: "SLINCS vNext BLAKE2b: N=1.5/12 26.5σ residual bias; N=2.0/12 clears to 3.3σ pure noise (64-core verified)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 3, y: 128, t: 128, ram: "N/A",     status: "stopped", name: "Safe from N=3/12 (2.0r already pure 3.3σ noise under Pack in R0_Col; 512 b hidden satisfies L_out <= W-2N with g=4/3/3 across N=128/144/160)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
+      ],
+      cr: [
+        { r: 1, y: 0,   t: 0,   ram: "<1 MiB",  status: "cr", name: "1.5-round BLAKE2b universal full 1024-bit state collision (O(1), Lean 4 verified)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 3, y: 56,  t: 56,  ram: "<1 MiB",  status: "cr", name: "2.5–3r BLAKE2b reduced-round collision / 393/512 near-collision frontier (64-bit sparse-diffusion lag vs BLAKE3)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 4, y: 112, t: 112, ram: "<1 MiB",  status: "cr", name: "4-round BLAKE2b reduced-round collision / semi-free-start literature frontier", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 5, y: 128, t: 128, ram: "Unbroken",status: "cr-wall", name: "5-round BLAKE2b real-IV collision unbroken", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" }
+      ]
+    },
+    sha512_256: {
+      full: 80, unit: "steps", xTicks: [1, 12, 15, 22, 32, 40, 60, 80],
+      naive: [
+        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "FIPS 205 SLH-DSA-SHA2-512 style (late child in W[15] + pre-key ADRS^c): S1..16 O(1)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 16, y: 0,     t: 0,     ram: "O(1)",  status: "naive", name: "SLH-DSA SHA-512/256: S1..16 O(1); live 64-core W[15] DL hits 1024σ through 20/80 steps!", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 20, y: 91.3,  t: 91.3,  ram: "1 MiB", status: "naive", name: "SLH-DSA SHA-512/256: S20 late-W[15] Double-Bridge + 1 MiB vOW (2^91.3 T×M'; 1024σ DL live)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 21, y: 115.3, t: 115.3, ram: "1 MiB", status: "naive", name: "SLH-DSA SHA-512/256: S21 Double-Bridge + vOW (2^115.3 T×M')", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 22, y: 128,   t: 128,   ram: "N/A",   status: "naive-stop", name: "SLH-DSA SHA-512/256 reaches 2^128 T×M' at N=22/80 (late W[15] noise only at 24/80)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
+      ],
+      slincs: [
+        { r: 1,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS vNext SHA-512/256 (Keyed-IV IV_sk + Unified Pack in W[1..8] + L_out<=W-2N, 256–368 b hidden): S1..8 early-W[1..8] bridge", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 8,  y: 0,     t: 0,     ram: "O(1)",  status: "broken", name: "SLINCS vNext SHA-512/256: W[9..15] are fixed padding so W[1..8] enters by Step 8 (cutting 7 steps off W[15]!)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 12, y: 64,    t: 64,    ram: "O(1)",  status: "broken", name: "SLINCS vNext SHA-512/256: S12 clears DL to 3.2σ pure noise live (+8 steps gained over W[15] 20s 1024σ!)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 14, y: 115.3, t: 115.3, ram: "1 MiB", status: "broken", name: "SLINCS vNext SHA-512/256: S14 shifted Double-Bridge + vOW upper bound (~2^115.3 T×M')", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" },
+        { r: 15, y: 128,   t: 128,   ram: "N/A",   status: "stopped", name: "Safe from N=15/80 (82.5% margin vs SLH-DSA 72.5% — Keyed-IV + parity-first W[1..8] Pack + L_out<=W-2N compliant across N=128..160!)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
+      ],
+      cr: [
+        { r: 21, y: 0,     t: 0,     ram: "<1 MiB", status: "cr", name: "21-step SHA-512 full ordinary collision (Lean 4 verified; 22s 502/512 near-col)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 31, y: 64,    t: 64,    ram: "<1 MiB", status: "cr", name: "31-step SHA-512 reduced-round collision frontier", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 39, y: 108,   t: 108,   ram: "1 MiB",  status: "cr", name: "39-step SHA-512 theoretical collision frontier (< 2^128)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" },
+        { r: 40, y: 128,   t: 128,   ram: "Unbroken",status: "cr-wall", name: "40-step SHA-512 collision unbroken (drat-trim L=9 b=44..63 & L=10 b=42..63 UNSAT; 0/128 sigma_1 NAF 1->1)", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md" }
       ]
     },
     chacha: {
@@ -167,7 +210,7 @@
         { r: 2, y: 13,  t: 13,  ram: "<1 MiB", status: "broken", name: "W1–W3 MiniSHAKE128: N=2 2-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
         { r: 3, y: 18,  t: 18,  ram: "<1 MiB", status: "broken", name: "W1–W3 MiniSHAKE128: N=3 5-D cube bootstrap", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
         { r: 4, y: 33,  t: 29,  ram: "16 MiB", status: "broken", name: "W1–W3 MiniSHAKE128: N=4/12 live sk_seed recovery (2^29 × 16 MiB = 2^33 T×M')", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp" },
-        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=5/12 under compact 8 B (58-bit) non-co-column tweak (10/10 drat-trim alpha<=16; live 5r sealed 136/256)", href: "https://github.com/devonjonte/bench-hashes/tree/89c4e481927df0804e0f74011540eee26fab5a04/frontier-cryptanalysis-2026-12-13/wave70-tock5-lean4-magic-lane31-c8sq-and-keccak-dup-tweak-w2-drat" }
+        { r: 5, y: 128, t: 128, ram: "N/A",    status: "stopped", name: "Safe from N=5/12 under P6(c) Row-0 dup (0,0)+(2,0) & (1,0)+(3,0): Lean 4 7-clique cover proves alpha<=7 (exact alpha=4) over all 2^58 subsets — live 9-D 4r cubes drop 512/512 -> 0/512 (pushing 4r cubes 256x harder from 9-D to 17-D) and 5r is sealed!", href: "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md" }
       ],
       cr: [
         { r: 2, y: 0,     t: 0,     ram: "<1 MiB",  status: "cr", name: "Live 2r MiniSHAKE128 320-bit collision (0.057 s)", href: "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md" },
@@ -439,8 +482,9 @@
       }
       const nvStop = nvPts[nvPts.length - 1];
       if (nvStop.status === "naive-stop") {
-        const dx = sameStopCrNv ? 22 : (sameStopSlNv ? 30 : (key === "minishake" || key === "sha3" || key === "turboshake" ? 24 : (key === "ascon" ? 14 : (key === "sha1" ? 18 : 0))));
-        svg.appendChild(el("text", { x: xOf(nvStop.r) + dx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#2563eb" }, `SLH-DSA ${nvStop.r}`));
+        const dx = sameStopCrNv ? 22 : (sameStopSlNv ? 30 : (key === "minishake" || key === "sha3" || key === "turboshake" ? 24 : (key === "ascon" ? 14 : (key === "sha1" ? 18 : (key === "sha512_256" ? 16 : 0)))));
+        const ndy = key === "blake2b" ? 28 : 15;
+        svg.appendChild(el("text", { x: xOf(nvStop.r) + dx, y: yOf(128) - ndy, "text-anchor": "middle", class: "chart-ann", fill: "#2563eb" }, `SLH-DSA ${nvStop.r}`));
       }
     }
     for (const p of slPts) {
@@ -451,17 +495,23 @@
 
     const stopPt = slPts[slPts.length - 1];
     if (stopPt.status === "stopped") {
-      const sdx = key === "sha1" ? -18 : (sameStopSlNv ? -30 : 0);
+      const sdx = key === "sha1" ? -18 : (sameStopSlNv ? -30 : (key === "blake2b" ? -10 : (key === "sha512_256" ? -14 : 0)));
       svg.appendChild(el("text", { x: xOf(stopPt.r) + sdx, y: yOf(128) - 15, "text-anchor": "middle", class: "chart-ann", fill: "#047857" }, `SLINCS ${stopPt.r}`));
     }
     if (crWallPt) {
-      const crX = xOf(crWallPt.r) - (sameStopCrNv ? 16 : 0);
+      const crX = xOf(crWallPt.r) - (sameStopCrNv ? 16 : (key === "blake2b" ? -10 : 0));
       const crY = yOf(128) - (sameStopCrNv || key === "sha3" || key === "minishake" || key === "turboshake" || key === "ascon" ? 28 : 15);
       svg.appendChild(el("text", { x: crX, y: crY, "text-anchor": "middle", class: "chart-ann", fill: "#dc2626" }, `CR safe ${crWallPt.r}`));
     }
     if (key === "blake3") {
       svg.appendChild(el("text", { x: xOf(3) + 10, y: yOf(40) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=2–3 (Goldzweig)"));
       svg.appendChild(el("text", { x: xOf(2) + 9, y: yOf(32) + 14, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=2 (32)"));
+    } else if (key === "blake2b") {
+      svg.appendChild(el("text", { x: xOf(4) + 9, y: yOf(112) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=4 (112)"));
+      svg.appendChild(el("text", { x: xOf(3) + 9, y: yOf(36) + 4, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=3 (36)"));
+    } else if (key === "sha512_256") {
+      svg.appendChild(el("text", { x: xOf(39) + 8, y: yOf(108) + 4, class: "chart-ann", fill: "#dc2626" }, "CR s=39 (108)"));
+      svg.appendChild(el("text", { x: xOf(21) + 8, y: yOf(115.3) + 14, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA s=21"));
     } else if (key === "sha3") {
       svg.appendChild(el("text", { x: xOf(6) + 9, y: yOf(111.87) + 4, class: "chart-ann", fill: "#dc2626" }, "CR r=6 (111.9)"));
       svg.appendChild(el("text", { x: xOf(7) + 9, y: yOf(68) + 4, class: "chart-ann", fill: "#2563eb" }, "SLH-DSA r=7 (68)"));
@@ -500,21 +550,23 @@
     svg.innerHTML = "";
     // Uniform 3 sub-rows per family (CR, Naive, Hardened W1-W3), generous row spacing, high-contrast red/blue/green palette
     const items = [
-      { key: "md4",        label: "MD4 (48 s)",           full: 48, cr: 48, naive: 48, hard: 19 },
-      { key: "md5",        label: "MD5 (64 s)",           full: 64, cr: 64, naive: 46, hard: 22 },
-      { key: "sha1",       label: "SHA-1 (80 s)",         full: 80, cr: 80, naive: 21, hard: 16 },
-      { key: "blake3",     label: "BLAKE3 (7 r)",         full: 7,  cr: 3,  naive: 2,  hard: 1  },
-      { key: "md2",        label: "MD2 (18 r, RFC 1319)", full: 18, cr: 18, naive: 18, hard: 8  },
-      { key: "chacha",     label: "ChaCha (20 r)",        full: 20, cr: 6,  naive: 6,  hard: 3  },
-      { key: "sha3",       label: "SHA-3 (24 r)",         full: 24, cr: 6,  naive: 7,  hard: 4  },
-      { key: "ascon",      label: "Ascon (12 r)",         full: 12, cr: 4,  naive: 5,  hard: 2  },
-      { key: "aes256",     label: "AES-256 (14 r)",       full: 14, cr: 6,  naive: 6,  hard: 3  },
-      { key: "aes",        label: "AES-128 (10 r)",       full: 10, cr: 6,  naive: 6,  hard: 3  },
-      { key: "sha256",     label: "SHA-256 (64 s)",       full: 64, cr: 39, naive: 21, hard: 21 },
-      { key: "turboshake", label: "TurboSHAKE128 (12 r)", full: 12, cr: 5,  naive: 7,  hard: 4  },
-      { key: "minishake",  label: "MiniSHAKE128 (12 r)",  full: 12, cr: 5,  naive: 6,  hard: 4  }
+      { key: "md4",        label: "MD4 (48 s)",            full: 48, cr: 48, naive: 48, hard: 19 },
+      { key: "md5",        label: "MD5 (64 s)",            full: 64, cr: 64, naive: 46, hard: 22 },
+      { key: "sha1",       label: "SHA-1 (80 s)",          full: 80, cr: 80, naive: 21, hard: 16 },
+      { key: "blake3",     label: "BLAKE3 (7 r)",          full: 7,  cr: 3,  naive: 2,  hard: 1  },
+      { key: "blake2b",    label: "BLAKE2b (12 r)",        full: 12, cr: 4,  naive: 3,  hard: 2  },
+      { key: "sha512_256", label: "SHA-512/256 (80 s)",    full: 80, cr: 39, naive: 21, hard: 14 },
+      { key: "md2",        label: "MD2 (18 r, RFC 1319)",  full: 18, cr: 18, naive: 18, hard: 8  },
+      { key: "chacha",     label: "ChaCha (20 r)",         full: 20, cr: 6,  naive: 6,  hard: 3  },
+      { key: "sha3",       label: "SHA-3 (24 r)",          full: 24, cr: 6,  naive: 7,  hard: 4  },
+      { key: "ascon",      label: "Ascon (12 r)",          full: 12, cr: 4,  naive: 5,  hard: 2  },
+      { key: "aes256",     label: "AES-256 (14 r)",        full: 14, cr: 6,  naive: 6,  hard: 3  },
+      { key: "aes",        label: "AES-128 (10 r)",        full: 10, cr: 6,  naive: 6,  hard: 3  },
+      { key: "sha256",     label: "SHA-256 (64 s)",        full: 64, cr: 39, naive: 21, hard: 21 },
+      { key: "turboshake", label: "TurboSHAKE128 (12 r)",  full: 12, cr: 5,  naive: 7,  hard: 4  },
+      { key: "minishake",  label: "MiniSHAKE128 (12 r)",   full: 12, cr: 5,  naive: 6,  hard: 4  }
     ];
-    const W = 1120, H = 840, pad = { l: 158, r: 145, t: 44, b: 40 };
+    const W = 1120, H = 960, pad = { l: 162, r: 150, t: 44, b: 40 };
     const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, rowH = ph / items.length;
     const xOf = (pct) => pad.l + (pct / 100) * pw;
 
@@ -568,10 +620,14 @@
 
   function renderTable() {
     const rows = [
-      ["BLAKE3", "BLINCS vNext (P6 / W1–W3)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r 64 B bijection (length_tag blocks length-changing A1 on |M|<=32 B) & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
-      ["BLAKE3", "BLINCS vNext (P6 / W1–W3)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=2/7 (Parity-Locked TriFold Lean 4 + drat-trim min W_R0=8; Double Pass1=A||B 3.19σ noise at 1.5r×2; 173.9B DL <=4.13σ, W_xdp>=37)", "slincs-blake3-stop.html"],
+      ["BLAKE3", "BLINCS vNext (Unified Pack + L_out<=W-2N)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r 64 B bijection (length_tag blocks A1 on |M|<=32 B) & 1.5r blind key recovery (0.31 ms)", "slincs-blake3-attack.html"],
+      ["BLAKE3", "BLINCS vNext (Unified Pack + L_out<=W-2N)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=2/7: Unified 64 B Prime-31 Pack (1-child: 33/56 G, 4r=34b signed adp^xor; 2-child: 19/56 G, 4r>=26b, 3.61–4.62σ noise at 1.5r), Double Pass0=A||B (2.67–4.30σ at 1.5r/pass), 21-bit profile + PK.root in 0x1", "slincs-blake3-stop.html"],
       ["BLAKE3", "SLH-DSA-128s (FIPS 205)", "2 / 7", "28.6%", "32", "< 1 MiB", "32", "broken", "SHAKE-style PK||ADRS||SK puts 32 B ADRS in m[8..11] -> live 2/7 key recovery (2^32); safe at 3/7", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp"],
-      ["BLAKE3", "Collision (CR)", "2–3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Omer Goldzweig (@omergoldz, Dec 17, 2026) exhibited 129 B / 3-block real-IV pair (Lean 4 Spec.lean verified); 4r Rung-3 R3 full-state UNSAT (drat-trim 0.87s)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
+      ["BLAKE3", "Collision (CR)", "2–3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Omer Goldzweig (@omergoldz, Dec 17, 2026) exhibited 129 B / 3-block real-IV pair (Lean 4 Spec.lean verified); 4r Rung-3 full-state UNSAT (0.87s) & Rung-2 signed adp^xor >=23b (4.5r=26b, Merkle>=46b)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
+      ["BLAKE2b", "SLINCS vNext (Pack in R0_Col + 512b hidden)", "3 / 12", "25.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=3/12 (live 2.0r clears to 3.3σ pure noise; 512 b hidden satisfies L_out<=W-2N across N=128..160 with g=4/3/3)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
+      ["BLAKE2b", "SLH-DSA-128s (late m[8..15])", "3 / 12", "25.0%", "36", "< 1 MiB", "36", "broken", "Live 2.0r 857.1σ, 2.5r folded 124.8σ, and 3.0r unknown-key MAC break on 8/8 keys (38.95σ); safe at 4/12", "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md"],
+      ["SHA-512/256", "SLINCS vNext (Keyed-IV + Pack W[1..8])", "15 / 80", "18.8%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=15/80 (Pack in W[1..8] shifts DL noise +8 steps to 12/80 at 3.2σ; L_out<=W-2N compliant across N=128..160!)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
+      ["SHA-512/256", "SLH-DSA-SHA2 (late W[15])", "21 / 80", "26.3%", "115.3", "1 MiB", "115.3", "broken", "Late W[15] yields live 1024σ DL through 20/80 + Double-Bridge vOW at 21/80; safe at 22/80", "https://github.com/devonjonte/hash-collision-frontier/blob/main/SLINCS_VNEXT_REDTEAM_REPORT.md"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "1–3 / 20", "15.0%", "0–26.9", "4 MiB", "0–28.9", "broken", "3/20 live blind carry-peeling (4.7 s/key)", "https://github.com/devonjonte/bench-hashes/blob/data/2026-12-12-overnight-cryptanalysis-breakthroughs/wave16_chacha3_full256_exact_v3.cpp"],
       ["ChaCha (32 B folded)", "Hardened (W1–W3)", "4 / 20", "20.0%", "≥ 128", "—", "≥ 128", "stopped", "Safe from N=4/20 (Diagonal-Fold Barrier; unfolded midpoint-PNB breaks 6r < 2^128)", "slincs-chacha-stop.html"],
       ["ChaCha", "Collision (CR)", "6 / 20", "30.0%", "~104", "< 1 MiB", "~104", "cr", "6r rebound collision; 7r safe", "slincs-chacha-stop.html"],
