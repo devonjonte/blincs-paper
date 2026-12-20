@@ -81,7 +81,7 @@ A reader entering symmetric hash cryptanalysis encounters separate vocabularies 
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{fig_unified/fig1_three_layers.png}
+  \includegraphics[width=0.90\textwidth]{fig_unified/fig1_three_layers.png}
   \caption{The three-layer unified architecture organizing thirty-plus findings across \texttt{BLAKE2}/\BTHREE, \SHATWO/\SHAFIVE, and \texttt{Keccak} into three mechanisms backed by ten Lean~4.34.1 master theorems.}
   \label{fig:layers}
 \end{figure}
@@ -92,20 +92,20 @@ A reader entering symmetric hash cryptanalysis encounters separate vocabularies 
   \item \textbf{Layer 3 --- The Output Projection Fiber and Word Width (What the Attacker Sees).} The final output projection $\pi_{\mathrm{out}} : \mathcal{S} \to \mathcal{Y}$ leaves a hidden-state fiber $|\pi_{\mathrm{out}}^{-1}(y)|$. Zero hidden state allows free backward peeling of final rounds; folded outputs impose geometric alignment barriers; and doubling word width $w : 32 \to 64$ creates a bidirectional trade-off between slower per-round sparse diffusion ($\propto 1/w$) and stronger modular carry cascades.
 \end{enumerate}
 
-\takeawaybox{Epistemic Discipline and Compact Glossary}{%
-\textbf{Four-Rung Ladder:} Every claim distinguishes \textbf{Rung~1}~(exact Lean~4.34.1 proofs over all concrete inputs or all widths $w$), \textbf{Rung~2}~(\texttt{drat-trim}-verified SAT lower bounds on single-trail characteristics over sound over-approximations), \textbf{Rung~3}~(concrete-pair SAT witnesses or narrow walls), and \textbf{Rung~4}~(live 64-core empirical tests reporting $\max_b |Z_b|$, where $Z_b = (2\,\mathrm{zeros}_b - N)/\sqrt{N}$ is the per-bit $z$-score; random noise across $128$--$256$ output bits falls near $2.5\sigma$--$4.7\sigma$). Rung-2 characteristic lower bounds never rule out multi-trail hulls, bicliques, or degree drops; those are audited separately via Rungs~1 and~4.\par\smallskip\noindent
-\textbf{Named objects:} \SLINCS\ vNext (\emph{Option~1B}) is a pre-freeze stateless hash-based signature candidate whose normative rule \texttt{P6} governs wrapper input layout and hidden state. \texttt{Pack$_1$} and \texttt{Pack$_2$} are its 1-child and 2-child 64-byte compression block formats; \texttt{Double} is its 2-pass fixed-key PRF combiner; \texttt{D1}--\texttt{D6} are the six baseline structural cover theorems in \code{proofs/Frontier.lean}.}
+\takeawaybox{Canonical 4-Rung Evidence Ladder and Compact Glossary}{%
+\textbf{Four-Rung Ladder (\code{POSTMORTEM\_BLAKE3\_R3.md}):} Every defensive bound is graded from narrowest to broadest scope: \textbf{Rung~1}~(heuristic search-model pruning such as XOR $\mathrm{xdp}^+$), \textbf{Rung~2}~(attack-agnostic structural laws and sound SAT over-approximations such as Lean~4 \texttt{D1}--\texttt{D6}, active-$G$, and 3-state signed-modular $\mathrm{adp}^{\oplus}$ \texttt{drat-trim} bounds), \textbf{Rung~3}~(bit-exact concrete-pair \texttt{UNSAT} over true equations with zero Markov proxy, plus kernel-verified concrete witnesses), and \textbf{Rung~4}~(outer-mode reductions assuming an ideal inner primitive, \code{BigThreeSafety.lean}), paired with calibrated 64-core empirical sweeps reporting per-bit $z$-scores $\max_b |Z_b|$ (noise $\approx 2.5\sigma$--$4.7\sigma$). Rung-2 characteristic bounds never rule out multi-trail hulls, bicliques, or degree drops; those are audited separately via Rung~3 and empirical controls.\par\smallskip\noindent
+\textbf{Named objects:} \SLINCS\ vNext (\emph{Option~1B}) is a companion stateless hash-based signature candidate whose wrapper rule \texttt{P6} uses \texttt{Pack$_1$}/\texttt{Pack$_2$} (1- and 2-child 64-byte compression blocks) and \texttt{Double} (2-pass fixed-key PRF); \texttt{D1}--\texttt{D6} are the six baseline structural covers in \code{proofs/Frontier.lean}.}
 
 \section{Pillar I: The Two-Group Mismatch Engine (Theorems 1--5)}
 
 \subsection{The Universal All-Width MSB-Cliff Law}
 
-\begin{theorem}[All-Width MSB-Cliff Law]\label{thm:msb}
-Formalized in \code{msb\_cliff\_universal\_law}. For every bit-width $w \ge 2$, let $\MSB = 2^{w-1} \in \{0,1\}^w$. Then:
+\begin{theorem}[All-Width MSB-Cliff and $\mathrm{adp}^{\oplus}\le 1/2$ Dichotomy]\label{thm:msb}
+Formalized in \code{msb\_cliff\_and\_adp\_dichotomy} (extending \code{msb\_cliff\_universal\_law}). For every bit-width $w \ge 2$, let $\MSB = 2^{w-1} \in \{0,1\}^w$. Then:
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
-  \item $\forall x \in \{0,1\}^w,\; x + \MSB \equiv x \oplus \MSB \pmod{2^w}$ (exact zero-carry isomorphism);
-  \item $\MSB + \MSB \equiv 0 \pmod{2^w}$ and $\MSB \oplus \MSB = 0$ (order-2 in both groups);
-  \item For every rotation $0 < r < w$, bit $w-1$ of $\operatorname{ROTR}_w(\MSB, r)$ is $0$ (every rotation knocks $\MSB$ strictly below the cliff into the carry zone, where every active non-MSB XOR pays $-\log_2(\mathrm{adp}^{\oplus}) \ge 1.000$~bit by \code{BigThreeSafety.lean} Theorem~6).
+  \item \emph{On the cliff:} $\forall x \in \{0,1\}^w,\; x + \MSB \equiv x \oplus \MSB \pmod{2^w}$, and $\MSB + \MSB \equiv \MSB \oplus \MSB = 0$ (zero carries, order-2 in both groups);
+  \item \emph{Off the cliff:} At any lowest active non-MSB bit $k < w - 1$ ($\alpha_k \oplus \beta_k \oplus \gamma_k = 0$), exactly $2/4$ input bit pairs flip the carry into bit $k+1$, forcing $-\log_2(\mathrm{adp}^{\oplus}) \ge 1.000$~bit per active non-MSB XOR gate;
+  \item \emph{Rotation exit:} For every rotation $0 < r < w$, bit $w-1$ of $\operatorname{ROTR}_w(\MSB, r)$ is $0$ (every rotation knocks $\MSB$ strictly off the cliff into the carry zone).
 \end{enumerate}
 \end{theorem}
 
@@ -147,9 +147,9 @@ Formalized in \code{quadratic\_sbox\_derivative\_and\_degree\_laws}. Because \te
 \end{enumerate}
 \end{theorem}
 
-\section{Pillar II: Coupling-Graph Bypasses and \texorpdfstring{\SLINCS}{SLINCS} vNext Fixes (Theorems 6--8)}
+\section{Pillar II: Step Rigidity, Coupling-Graph Bypasses, and Keyed Wrappers (Theorems 6--8)}
 
-Signature-wrapper weaknesses across \texttt{Keccak}, \texttt{SHA-2}, and \BTHREE---including the FIPS~205 \SLH\ collision-resistance inversions documented in \cite{weaker}---share one graph equation:
+Every reduced-round collision obeys an opening-and-closing pinch: in \code{cross\_family\_step\_rigidity\_pinch\_law}, we prove across all widths $w$ and rotations that both ARX quarter-rounds (\texttt{BLAKE}/\texttt{ChaCha}) and \texttt{SHA-2} Davies--Meyer steps are bijective for fixed message and strictly injective in message words for fixed state---so no 1-step/1-round collision can occur from equal state. Conversely, keyed-wrapper weaknesses across \texttt{Keccak}, \texttt{SHA-2}, and \BTHREE---including the FIPS~205 \SLH\ collision-resistance inversions in \cite{weaker}---share one bypass equation:
 \begin{equation*}
   \Delta X_{\mathrm{pub}} \in \ker(\text{first } d \text{ key-coupled mixing layers}).
 \end{equation*}
@@ -157,7 +157,7 @@ Whenever controllable public inputs (tweaks, addresses, or tree children) can va
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{fig_unified/fig2_msb_cliff_and_pack2.png}
+  \includegraphics[width=0.90\textwidth]{fig_unified/fig2_msb_cliff_and_pack2.png}
   \caption{\textbf{(A)}~The all-width MSB-Cliff Law (Master Theorem~\ref{thm:msb}) unifies four ARX phenomena at bit $w-1$ while showing why every nonzero rotation forces trails back into the carry zone. \textbf{(B)}~Universal 64-byte \SLINCS\ vNext \texttt{Pack$_2$} (Master Theorem~\ref{thm:pack2}) places both folded prime-31 parity lanes strictly inside \BTHREE's \texttt{R0\_Col} (bytes \texttt{0..31}) and leaves $(L, R)$ verbatim in bytes \texttt{P..63} across all $N \in \{128, 144, 160\}$.}
   \label{fig:msb_pack2}
 \end{figure}
@@ -232,7 +232,7 @@ Before \SLINCS\ vNext (Option~1B) freezes, we red-teamed every call shape across
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.92\textwidth]{fig_unified/fig3_cross_family_bounds.png}
+  \includegraphics[width=0.88\textwidth]{fig_unified/fig3_cross_family_bounds.png}
   \caption{\textbf{(A)}~Machine-checked Rung-2 3-state signed-modular $\mathrm{adp}^{\oplus}$ lower bounds (\texttt{kissat} + \texttt{drat-trim} \texttt{s VERIFIED}). Even with only 128 output bits required to collide, \SLINCS\ vNext \texttt{Pack$_1$} ($34$~bits exact) and \texttt{Pack$_2$} ($\ge 26$~bits) exceed unhardened 256-bit 4-round \BTHREE\ ($23$~bits), while Merkle 1-child chaining doubles the 4-round cost ($\ge 46$~bits). \textbf{(B)}~Live 64-core observed noise floors versus full primitive rounds across five \SLINCS\ vNext instantiations.}
   \label{fig:bounds}
 \end{figure}
