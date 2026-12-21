@@ -87,7 +87,7 @@
 
 \newcommand{\SLHDSA}{\ensuremath{\mathsf{SLH\mathchar`-DSA}}}
 \newcommand{\SLINCS}{\ensuremath{\mathsf{SLINCS}}}
-\newcommand{\TM}{T\!\times\!M'}
+\newcommand{\AT}{A\!\times\!T}
 \newcommand{\code}[1]{\texttt{\small #1}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
@@ -129,7 +129,7 @@ chaining flaw~\cite{pkc22}. Yet for NIST FIPS~205's standardized
 \SLHDSA{}-SHAKE and \SLHDSA{}-SHA2 wrappers, security justification rested on
 \emph{black-box security reductions}~\cite{hk22,bdhms24} and generic
 indifferentiability rather than iterative reduced-round white-box audits of
-concrete byte layouts. \SLINCS{} generalizes that concrete tradition through six wrapper choices: a single 64-byte parity-folded \code{Pack(L,R)} tree-node layout, a uniform hidden-state floor $L_{\mathrm{out}} \le W - 2N$ (leaving at least $2N$ hidden internal bits from a $W$-bit state), duplicated 58-bit Row-0 tweaks on degree-2 sponges, a fixed-key two-pass randomizer combiner (\code{Double}) with length-tagged message hashing (\code{Process}), 256-bit seeds with 21-bit parameter-set and \code{PK.root} binding, and a shallow $d=3$ binary hypertree. Across \textbf{fifteen} symmetric families, backed by 28 Lean~4.34.1 proof modules (zero \code{sorry}, zero \code{native\_decide}) and 233 independently verified \code{drat-trim} SAT certificates, \SLINCS{} avoids every collision-resistance inversion and achieves a strictly wider reduced-round margin than \SLHDSA{} on \textbf{fourteen of fifteen} families (tying only on baseline zero-hidden-state single-pipe SHA-256).
+concrete byte layouts. \SLINCS{} generalizes that concrete tradition through six wrapper choices: a single 64-byte parity-folded \code{Pack(L,R)} tree-node layout, a uniform hidden-state floor $L_{\mathrm{out}} \le W - 2N$ (leaving at least $2N$ hidden internal bits from a $W$-bit state), duplicated 58-bit Row-0 tweaks on degree-2 sponges, a fixed-key two-pass randomizer combiner (\code{Double}) with length-tagged message hashing (\code{Process}), 256-bit seeds with 21-bit parameter-set and \code{PK.root} binding, and a shallow $d=3$ binary hypertree. Across \textbf{fifteen} symmetric families, backed by 28 Lean~4.34.1 proof modules (zero \code{sorry}, zero \code{native\_decide}) and 237 independently verified \code{drat-trim} SAT certificates, \SLINCS{} avoids every collision-resistance inversion and achieves a strictly wider reduced-round margin than \SLHDSA{} on \textbf{fourteen of fifteen} families (tying only on baseline zero-hidden-state single-pipe SHA-256).
 \end{abstract}
 
 \vspace{-0.4em}
@@ -181,17 +181,16 @@ template (SHAKE-style single-block absorption for sponges and BLAKE3,
 SHA2-style Merkle--Damg\aa{}rd for MD/SHA-1, Haraka-style single-permutation
 Matyas--Meyer--Oseas for AES, and RFC~8439 64-byte blocks for ChaCha20). For
 every primitive, Figure~\ref{fig:overview} plots three bars on the unified
-single-user time-memory scale $\log_2(\TM)$ with $M' =
-\max(1,\text{RAM}/1\text{ MiB})$:
+single-user physical 2D planar Area$\times$Time scale $\log_2(\AT)$ (Thompson~1979 / Wiener~2004 / Bernstein~2009; $\rho = 2^{-8}$ cores/entry, $\beta = 1$, $c_{\mathrm{sort}} = 4$):
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt]
   \item \textcolor{crred}{\textbf{Collision Resistance (CR, red)}}: the highest
-    round count where a single-user collision attack costs $< 2^{128}$ $\TM$
+    round count where a single-user collision attack costs $< 2^{128}$ $\AT$
     (Ascon-Hash256 for Ascon; known-IV rebound collisions for MMO-AES and
     ChaCha20 compression).
   \item \textcolor{slhblue}{\textbf{\SLHDSA{}-128s (blue)}}: the highest round
     count where \SLHDSA{} suffers a single-user forgery, key-recovery, or
     proof-breaking component attack (\code{PRF} or \code{PRF\_msg}) costing
-    $< 2^{128}$ $\TM$.
+    $< 2^{128}$ $\AT$.
   \item \textcolor{slincsgreen}{\textbf{\SLINCS{} (green)}}: the highest
     round count broken under \SLINCS{}'s white-box-hardened wrapper rules.
 \end{itemize}
@@ -200,7 +199,7 @@ single-user time-memory scale $\log_2(\TM)$ with $M' =
   \centering
   \includegraphics[width=0.96\textwidth]{fig_paper/fig_overview.png}
   \caption{\textbf{Fifteen-family security-margin landscape.} Each bar shows the
-  percentage of full rounds broken at single-user cost $< 2^{128}$ $\TM$
+  percentage of full rounds broken at single-user cost $< 2^{128}$ $\AT$
   (shorter bars mean larger remaining security margins). \SLHDSA{} suffers four
   collision-resistance inversions (\textbf{SHA-3} $7/24$ vs.\ $6/24$;
   \textbf{TurboSHAKE128} $7/12$ vs.\ $5/12$; \textbf{MiniSHAKE128} $6/12$ vs.\
@@ -216,9 +215,9 @@ Look closely at the top five rows of Figure~\ref{fig:overview}:
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt]
   \item On \textbf{SHA-3}, collision resistance holds from round $7/24$ onward,
     yet deterministic FIPS~205 \SLHDSA{}-SHAKE-128s breaks at round $7/24$ in
-    $2^{68}$ $\TM$---an outright \emph{inversion} of the rule of thumb.
+    $2^{68}$ $\AT$---an outright \emph{inversion} of the rule of thumb.
   \item On \textbf{Ascon}, collision resistance holds at $5/12$ rounds, yet
-    \SLHDSA{}-128s breaks at $5/12$ rounds in $2^{109}$ $\TM$---a second
+    \SLHDSA{}-128s breaks at $5/12$ rounds in $2^{109}$ $\AT$---a second
     inversion.
   \item On \textbf{ChaCha20} ($6/20$), \textbf{AES-256} ($6/14$), and
     \textbf{AES-128} ($6/10$), \SLHDSA{} breaks at the exact same round as
@@ -286,11 +285,10 @@ instantiations} in an iterative attack-then-redesign loop. Four concrete wrapper
   \item \textbf{Give both randomizer inputs equal round depth (\code{Double}):} feed both arguments $(A, B)$ into Pass~0 (\code{Pass0 = A || B}) and combine the output symmetrically in Pass~1 (\code{Pass1 = (B $\oplus$ y) || A}), clearing all five tested differential-linear attacks on BLAKE3 to random noise ($2.67\sigma$--$4.30\sigma$) by 1.5 rounds per pass.
 \end{enumerate}
 
-\begin{storybox}{Fair Comparison Rules Used Throughout This Paper}
+\begin{storybox}{Physical 2D Planar $\AT$ Cost Model \& Fair Comparison Rules}
 Every curve in Figures~\ref{fig:overview}--\ref{fig:md4_md2} compares
-\textbf{single-user} security on the unified time-memory metric
-$\log_2(\TM)$ where $M' = \max(1,\text{RAM}/1\text{ MiB})$, matching the
-HashSmash benchmark~\cite{hashsmash}. For \SLHDSA{}, we instantiate each
+\textbf{single-user} security under the physical 2D planar Area$\times$Time metric
+$\log_2(\AT)$ (Wiener~2004 / Bernstein~2009): $A = 1$ is one pipelined single-evaluation-per-cycle core, $T = 1$ is one cycle, 128-bit SRAM area ratio $\rho = 2^{-8}$ cores/entry, bisection bandwidth $\beta = 1$ entry/core-width/cycle, and 2D mesh-sort factor $c_{\mathrm{sort}} = 4$. Memory-free attacks pay $\AT = T$; 2D mesh-sorted MITM pays $\AT = \max(T,\, 2^{-3} T\sqrt{M})$; and 2D parallel vOW golden-collision search matching $b$ bits ($S = 2^{b/2}$) up to bisection limit $M = \sqrt{2S/\rho}$ pays $\log_2(\AT) = 0.625\,b + 1.5$. For \SLHDSA{}, we instantiate each
 primitive using its official FIPS~205 \SLHDSA{}-128s template (SHAKE-style for
 sponges; SHA2-style for Merkle--Damg\aa{}rd; standard single-permutation MMO
 for AES; standard 64-byte unfolded block for ChaCha20). Although FIPS~205's
@@ -613,7 +611,7 @@ Ascon's 5-bit S-box is quadratic---our Lean~4 theorem
 32 masks and proves every 3rd-order derivative vanishes identically. After 5
 rounds, algebraic degree is bounded by $2^5 = 32 \ll 128$. Under FIPS~205's
 128-bit \code{SK.seed}, sparse cube recovery breaks \SLHDSA{}-Ascon at
-\textbf{5/12 rounds} in $2^{109}$ $\TM$ (with live 3-round and 4-round breaks
+\textbf{5/12 rounds} in $2^{109}$ $\AT$ (with live 3-round and 4-round breaks
 in $0.08\,$s and $4.6\,$s)---a second collision-resistance inversion, since
 Ascon-Hash collision resistance already holds at 5/12! Under \SLINCS{}'s
 256-bit \code{sk\_seed} and 256-bit hidden capacity ($L_{\mathrm{out}} \le W - 2N$), the
@@ -628,7 +626,7 @@ s^{\text{init}})$ hands the attacker an exact backward-decryption handle.
 Combining backward inversion with \emph{midpoint-centered} probabilistic
 neutral bits (PNBs)---where centering each $k$-bit low block at $2^{k-1}$ halves
 worst-case modular carry error (\code{slh\_dsa\_chacha\_midpoint\_pnb\_error\_halved})---breaks
-unfolded \SLHDSA{}-ChaCha at \textbf{6/20 rounds} ($2^{77.4}$ $\TM$, live
+unfolded \SLHDSA{}-ChaCha at \textbf{6/20 rounds} ($2^{77.4}$ $\AT$, live
 5-round recovery in $5.57\,$s), tying collision resistance! By contrast,
 \SLINCS{}'s \code{Fold32-ChaCha} hides 256 bits via XOR folding (256-bit
 backward ambiguity, \code{blake3\_fold\_preimage\_unique} in
@@ -702,7 +700,7 @@ rounds, full-512b \code{R3} re-collision is \code{drat-trim} \code{UNSAT}
     \includegraphics[width=\textwidth]{fig_paper/fig_sha512_256.png}\\[3pt]
     {\small\textbf{(b) SHA-512/256 (80 steps).} Hidden-state-compliant SHA-2
     sibling: \SLINCS{} Keyed-IV + \code{Pack} in \code{W[1..8]} gains
-    $+8$ DL steps ($12\mathrm{s}$ noise) and shifts safe frontier $22/80 \to 15/80$.}
+    $+8$ DL steps ($12\mathrm{s}$ noise) and shifts 2D $\AT$ safe frontier $23/80 \to 16/80$.}
   \end{minipage}
   \caption{\textbf{Wide-state modern siblings: BLAKE2b and SHA-512/256.} Both
   satisfy \SLINCS{}'s uniform $L_{\mathrm{out}} \le W - 2N$ contract
@@ -720,11 +718,10 @@ at 2.0r, $124.8\sigma$ at 2.5r, and breaks unknown-key 512-bit MAC at
 \textbf{3.0/12} ($38.95\sigma$ on 8/8 keys, safe 4/12), whereas \SLINCS{}
 \code{Pack} in \code{R0\_Col} clears to $3.3\sigma$ pure noise at 2.0r (safe
 \textbf{3/12}). On truncated \textbf{SHA-512/256} (256--368 hidden bits),
-\SLHDSA{}-style late \code{W[15]} leaks $1024\sigma$ through 20/80 steps (safe
-22/80), whereas \SLINCS{} Keyed-IV + parity-first \code{Pack} in
+\SLHDSA{}-style late \code{W[15]} leaks $1024\sigma$ through 20/80 steps and breaks through 22/80 under 2D parallel vOW ($2^{121.5}$, safe 23/80), whereas \SLINCS{} Keyed-IV + parity-first \code{Pack} in
 \code{W[1..8]} (leaving \code{W[9..15]} fixed padding) shifts DL noise by
 \textbf{$+8$ full steps} to $12/80$ ($3.2\sigma$) and cuts the Double-Bridge
-horizon from 22/80 to \textbf{15/80} (7 steps safer than \SLHDSA{}).
+horizon from 23/80 to \textbf{16/80} (broken through 15/80 at $2^{121.5}$; 7 steps safer than \SLHDSA{}).
 
 \paragraph{AES-256 (14 rounds) and AES-128 (10 rounds).}
 Single-permutation Matyas--Meyer--Oseas (\code{MMO(x) = E(x) $\oplus$ x}, as in
@@ -746,7 +743,7 @@ Figure~\ref{fig:blake3_aes}(b)).
   \centering
   \includegraphics[width=0.76\textwidth]{fig_paper/fig_sha256.png}
   \caption{\textbf{SHA-256 (64 steps).} Both FIPS~205 \SLHDSA{}-SHA2-128s and
-  \SLINCS{} reach $2^{128}$ single-user $\TM$ at step 22/64 (well ahead of
+  \SLINCS{} reach $2^{128}$ single-user 2D $\AT$ at step 23/64 (broken through 22/64 at $2^{121.5}$; well ahead of
   39-step CR), though \SLHDSA{}'s \code{ADRS$^c$} placement exposes steps
   $0..4$ before \code{SK.seed} enters, allowing a 10--11-step Pre-Key Smuggler
   on \code{PRF} that \SLINCS{}'s Keyed-IV blocks at step 9.}
@@ -755,8 +752,8 @@ Figure~\ref{fig:blake3_aes}(b)).
 
 \paragraph{SHA-256 (64 steps).}
 On SHA-256, FIPS~205 \SLHDSA{}-SHA2-128s and \SLINCS{} both reach $2^{128}$
-single-user $\TM$ at \textbf{22/64 steps} (Figure~\ref{fig:sha256}), well ahead
-of 39-step SHA-256 collision resistance ($2^{85.33}$). Even here, however,
+single-user 2D $\AT$ at \textbf{23/64 steps} (broken through 22/64 via 2D parallel vOW at $2^{121.5}$, Figure~\ref{fig:sha256}), well ahead
+of 39-step SHA-256 ordinary collision resistance ($2^{82.49}$). Even here, however,
 white-box analysis exposes a clean concrete gap inside \code{PRF}: FIPS~205
 \S10.2 computes $\operatorname{SHA\text{-}256}(\code{PK.seed} \| 0^{48} \|
 \code{ADRS}^c[22] \| \code{SK.seed}[16])$, placing purely public
@@ -789,8 +786,8 @@ wrapper seals \code{PRF} at step~9.
 \paragraph{SHA-1 (80 steps), MD5 (64 steps), MD4 (48 steps), and MD2 (18 rounds).}
 Every single-pipe Merkle--Damg\aa{}rd step updates one register invertibly
 (\code{slh\_dsa\_single\_pipe\_\allowbreak md\_step\_invertible} in Lean~4), enabling
-Double-Bridge MITM breaks on single-pipe \SLHDSA{} through \textbf{21/80} on
-SHA-1 ($2^{115.3}$), \textbf{46/64} on MD5 ($2^{111}$), and---via Leurent's
+2D mesh-sorted MITM breaks on single-pipe \SLHDSA{} through \textbf{31/80} on
+SHA-1 ($2^{125.0}$, safe from 32/80), \textbf{46/64} on MD5 ($2^{108.5}$), and---via Leurent's
 preimage attack~\cite{leurent2008}---\textbf{full 48/48 MD4} ($2^{102}$,
 Figure~\ref{fig:md4_md2}(a)). RFC~1319 MD2 is even more dramatic: our Lean~4 theorem
 \code{slh\_dsa\_md2\_round0\_\allowbreak lower16\_ignores\_message} proves for \emph{every}
@@ -799,9 +796,9 @@ message $M$, and every subsequent round couples $M$ through one 8-bit carry
 byte $t$---giving an $O(1)$ 1-round break ($0.007\,$s live), $2^{8(R-1)}$
 $t$-carry peeling through $R=14$, and \textbf{full 18/18} \SLHDSA{}-MD2 failure
 (Muller~\cite{muller2004}, $2^{104}$, Figure~\ref{fig:md4_md2}(b)). \SLINCS{}'s
-\code{P6}-compliant \textbf{Dual-Pipe} wrapper hides an entire extra pipe
-(doubling MD2's per-round carry width from 8 to 16 bits!), cutting the frontier
-to $16/80$ on SHA-1, $22/64$ on MD5, $19/48$ on MD4, and $8/18$ on MD2---rescuing
+hidden-state \textbf{Dual-Pipe} wrapper hides an entire extra pipe
+(doubling MD2's per-round carry width from 8 to 16 bits!), cutting the 2D $\AT$ frontier
+to $17/80$ on SHA-1 ($2^{121.5}$, $+14$ steps ahead of \SLHDSA{}), $22/64$ on MD5 ($2^{108.5}$), $19/48$ on MD4 ($2^{108.5}$), and $8/18$ on MD2---rescuing
 both MD4 and MD2 from complete full-round failure!
 
 % ============================================================================
@@ -855,8 +852,8 @@ Every reduced-round margin difference across all fifteen families traces back to
 
 Every structural claim above rests on kernel-checked Lean~4.34.1 theorems in
 the \code{hash-collision-frontier} repository
-(28 Lean~4.34.1 modules with zero \code{sorry} and zero \code{native\_decide}, paired with 233 independently checked \code{drat-trim} SAT certificates). Table~\ref{tab:ledger} lists the highest
-\emph{broken} round count ($<2^{128}$ single-user $\TM$) across all
+(28 Lean~4.34.1 modules with zero \code{sorry} and zero \code{native\_decide}, paired with 237 independently checked \code{drat-trim} SAT certificates). Table~\ref{tab:ledger} lists the highest
+\emph{broken} round count ($<2^{128}$ single-user $\AT$) across all
 \textbf{fifteen} symmetric families.
 
 \begin{table}[t!]
@@ -869,7 +866,7 @@ the \code{hash-collision-frontier} repository
     \textbf{Primitive} & \textbf{CR brk} & \textbf{\SLHDSA{}} & \textbf{\SLINCS{}} & \normalfont\textbf{Lean 4.34.1 Theorems \& Verified Evidence} \\
     \midrule
     SHA-3 (24r)       & 6/24  & \textcolor{crred}{\textbf{7/24}} & \textcolor{slincsgreen}{\textbf{4/24}} &
-      slh\_dsa\_sha3\_512\_ker\_theta\_bits, ...\_26\_chi0\_indep, slincs\_sha3\_dup\_tweak\_no\_17bit\_chi0\_cube \normalfont(live 5r $4/4$ keys; 6r $17.15\,$s; 7r $2^{68}$) \\
+      slh\_dsa\_sha3\_512\_ker\_theta\_bits, \allowbreak ...\_26\_chi0\_indep, \allowbreak slincs\_sha3\_dup\_tweak\_no\_17bit\_\allowbreak chi0\_cube \normalfont(live 5r $4/4$ keys; 6r $17.15\,$s; 7r $2^{68}$) \\
     TurboSHAKE (12r)  & 5/12  & \textcolor{crred}{\textbf{7/12}} & \textcolor{slincsgreen}{\textbf{4/12}} &
       \normalfont(Same \code{Keccak-f[1600]} 15-clique Lean theorems; live 5r hedged $2^{17}$, 6r $22.7\,$s, 7r $2^{68}$; safe from 5/12) \\
     MiniSHAKE (12r)   & 5/12  & \textcolor{crred}{\textbf{6/12}} & \textcolor{slincsgreen}{\textbf{4/12}} &
@@ -880,20 +877,20 @@ the \code{hash-collision-frontier} repository
       slh\_dsa\_blake3\_r0\_col\_ignores\_m8\_to\_m15, slincs\_vnext\_pack2\_universal\_laws \normalfont(\code{Pack}: 31/56 \& 19/56 sound active $G$; safe from 2/7) \\
     BLAKE2b (12r)     & 4/12  & 3/12 & \textcolor{slincsgreen}{\textbf{2/12}} &
       msb\_cliff\_and\_adp\_dichotomy, cross\_family\_\allowbreak step\_rigidity\_pinch\_law \normalfont(\SLHDSA{} 3r MAC $38.95\sigma$ 8/8 keys; \SLINCS{} \code{Pack} 2r noise $3.3\sigma$, safe 3/12) \\
-    SHA-512/256 (80s) & 39/80 & 21/80 & \textcolor{slincsgreen}{\textbf{14/80}} &
-      coupling\_graph\_bypass\_and\_\allowbreak countermeasure\_laws \normalfont(hidden-state-compliant SHA-2: \code{Pack} in \code{W[1..8]} gains $+8$ DL steps to $12\mathrm{s}$ noise; safe 15/80) \\
+    SHA-512/256 (80s) & 39/80 & 22/80 & \textcolor{slincsgreen}{\textbf{15/80}} &
+      coupling\_graph\_bypass\_and\_\allowbreak countermeasure\_laws \normalfont(hidden-state SHA-2: \code{Pack} in \code{W[1..8]} gains $+8$ DL steps to $12\mathrm{s}$; 2D vOW safe 16/80 vs.\ 23/80) \\
     ChaCha20 (20r)    & 6/20  & 6/20 & \textcolor{slincsgreen}{\textbf{3/20}} &
       slh\_dsa\_chacha\_unfolded\_feedforward\_unique, midpoint\_pnb\_universal\_optimality \normalfont(live 5r $5.57\,$s; 6r $2^{77.4}$; Fold32 safe 4/20) \\
     AES-256 (14r)     & 6/14  & 6/14 & \textcolor{slincsgreen}{\textbf{3/14}} &
       slh\_dsa\_aes\_mmo\_exposes\_E\_uniquely, slincs\_aes\_sum\_of\_prps\_hides\_full\_block \normalfont(live 4r $233\,$ms; 6r $2^{120}$; safe 4/14) \\
     AES-128 (10r)     & 6/10  & 6/10 & \textcolor{slincsgreen}{\textbf{3/10}} &
       \normalfont(Same universal all-width theorems as AES-256; live 4r $67\,$ms; 6r $2^{120}$; DualKey-XOR safe 4/10) \\
-    SHA-256 (64s)     & 39/64 & 21/64 & 21/64 &
+    SHA-256 (64s)     & 39/64 & 22/64 & 22/64 &
       slh\_dsa\_sha256\_prekey\_steps\_0\_to\_4\_key\_\allowbreak independent, projection\_peel\_and\_\allowbreak diagonal\_fold\_barrier \normalfont(0-hidden excluded by $L_{\mathrm{out}}\le W-2N$) \\
-    SHA-1 (80s)       & 80/80 & 21/80 & \textcolor{slincsgreen}{\textbf{16/80}} &
-      slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(single-pipe 21/80 $2^{115.3}$; Dual-Pipe safe 17/80) \\
+    SHA-1 (80s)       & 80/80 & 31/80 & \textcolor{slincsgreen}{\textbf{17/80}} &
+      slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(single-pipe 2D mesh MITM 31/80 $2^{125.0}$; Dual-Pipe 2D vOW safe 18/80, $+14$ steps) \\
     MD5 (64s)         & 64/64 & 46/64 & \textcolor{slincsgreen}{\textbf{22/64}} &
-      slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(single-pipe 46/64 $2^{111}$; Dual-Pipe safe 23/64) \\
+      slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(single-pipe 46/64 $2^{108.5}$; Dual-Pipe safe 23/64) \\
     MD4 (48s)         & 48/48 & \textcolor{crred}{\textbf{48/48}} & \textcolor{slincsgreen}{\textbf{19/48}} &
       slh\_dsa\_single\_pipe\_md\_step\_invertible \normalfont(Leurent full 48/48 $2^{102}$; Dual-Pipe safe 20/48) \\
     MD2 (18r)         & 18/18 & \textcolor{crred}{\textbf{18/18}} & \textcolor{slincsgreen}{\textbf{8/18}}  &
@@ -902,7 +899,7 @@ the \code{hash-collision-frontier} repository
   \end{tabularx}
   \caption{\textbf{Complete fifteen-family frontier \& Lean~4 proof ledger.}
   Columns CR, \SLHDSA{}, and \SLINCS{} show the highest broken round/step count
-  ($<2^{128}$ single-user $\TM$); green bold marks the \textbf{14 strict
+  ($<2^{128}$ single-user $\AT$); green bold marks the \textbf{14 strict
   \SLINCS{} wins}, red bold marks CR inversions or full-round \SLHDSA{}
   failures.}
   \label{tab:ledger}
@@ -924,12 +921,12 @@ We draw a bright line between three tiers of evidence:
     \SLHDSA{}-SHAKE $4/4$ keys all-zero in $2^{17}$; 6-round deterministic
     SHA-3 in $17.15\,$s; 2-round \SLHDSA{}-BLAKE3; 3--4-round Ascon; 5-round
     ChaCha20; 4-round AES; 17-step SHA-256; 1--4-round MD2).
-  \item \textbf{Asymptotic $\TM$ bounds:} For attacks above practical
+  \item \textbf{Asymptotic $\AT$ bounds:} For attacks above practical
     wall-clock scale ($2^{68}$ SHA-3 7r, $2^{109}$ Ascon 5r, $2^{77.4}$ ChaCha
-    6r, $2^{120}$ AES 6r, $2^{115.3}$ SHA-256 21s, $2^{102}$ MD4, $2^{104}$
+    6r, $2^{120}$ AES 6r, $2^{121.5}$ SHA-256 22s, $2^{125.0}$ SHA-1 31s, $2^{102}$ MD4, $2^{104}$
     MD2), costs combine exact proved algebraic degree/structure with standard
     cryptanalytic cost models. Furthermore, ``safe at round $r$'' always means
-    \emph{safe against all currently known attacks under $\TM$}, never an
+    \emph{safe against all currently known attacks under $\AT$}, never an
     unconditional lower bound against future breakthroughs---a lesson underscored
     by Goldzweig's Dec~2026 3-round BLAKE3 collision.
 \end{enumerate}
@@ -1003,7 +1000,7 @@ December 2026; verified in \code{devonjonte/hash-collision-frontier}
 
 \bibitem{hashsmash}
 HashSmash Reduced-Round Collision Benchmark (\code{yukon.org/hashsmash}),
-unified single-user $\TM$ metric, 2026.
+reduced-round collision reference values, 2026 (scored under physical 2D planar $\AT$ here).
 
 \bibitem{leurent2008}
 G.~Leurent,
