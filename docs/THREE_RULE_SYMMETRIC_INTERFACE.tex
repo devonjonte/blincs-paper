@@ -608,11 +608,12 @@ by $O(q_j \ell \cdot \Adv^{\mathrm{prf}}_{F_{\mathrm{cas}}} + q_j^2 \ell / 2^w)$
 (with the exact tight $q_j^2 \ell / 2^w$ term of~\cite{gazi2014}; note that
 keyed Merkle-tree $\Proc$ instantiations such as keyed BLAKE3 need only
 standard fixed-key TPRF security for $F(K_{\mathrm{in}}, \cdot, \cdot)$ rather
-than a chaining-value PRF assumption). Moreover, \Dbl{} is a robust combiner
-(surviving complete compromise of Pass~0 or Pass~1 individually) and enforces a
-fixed-$X$ collision barrier: for $Z_1 \neq Z_2$, neither an $F_0$ collision nor
-an $F_1$ input collision alone can produce a \Dbl{} output collision (verified
-in Lean~4).
+than a chaining-value PRF assumption). Moreover, \Dbl{} acts as an asymmetric (non-echoing) combiner---surviving
+arbitrary compromise of Pass~0 ($F_0$) or any constant/$y$-independent
+compromise of Pass~1 ($F_1$, though not a malicious echoing $F_1(u, D) = u$
+that cancels $y$)---and enforces a fixed-$X$ collision barrier: for $Z_1 \neq
+Z_2$, neither an $F_0$ collision nor an $F_1$ input collision alone can produce
+a \Dbl{} output collision (verified in Lean~4).
 \end{theorem}
 
 \begin{proof}[Proof sketch]
