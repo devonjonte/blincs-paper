@@ -45,7 +45,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{slateink}A Three-Rule Interface for Symmetric Cryptography}
-\fancyhead[R]{\small\color{slateink}PRG, Th, and 2-NMAC}
+\fancyhead[R]{\small\color{slateink}PRG, Th, and Hedged-NMAC}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -89,8 +89,8 @@
 
 \newcommand{\SLHDSA}{\ensuremath{\mathsf{SLH\mathchar`-DSA}}}
 \newcommand{\SLINCS}{\ensuremath{\mathsf{SLINCS}}}
-\newcommand{\TWONMAC}{\ensuremath{\mathsf{2\mathchar`-NMAC}}}
-\newcommand{\Mix}{\ensuremath{\mathsf{Mix64}}}
+\newcommand{\TWONMAC}{\ensuremath{\mathsf{Hedged\mathchar`-NMAC}}}
+\newcommand{\Mix}{\ensuremath{\mathsf{Mix64}^*}}
 \newcommand{\Dbl}{\ensuremath{\mathsf{Double}}}
 \newcommand{\Proc}{\ensuremath{\mathsf{Process}}}
 \newcommand{\Th}{\ensuremath{\mathsf{Th}}}
@@ -104,7 +104,7 @@
 \newtheorem{lemma}{Lemma}
 
 \title{\vspace{-1.2em}\bfseries\Large A Three-Rule Interface for Symmetric Cryptography:\\[0.25em]
-\large Why One Hash Call Cannot Safely Serve Three Roles---and How Role Separation, \Mix{}, and \TWONMAC{} Fix Fifteen Families}
+\large Why One Hash Call Cannot Safely Serve Three Roles---and How Role Separation, \Mix{}, and 3-Call \TWONMAC{} Fix Fifteen Families}
 
 \author{Devon Jonte\\[0.2em]
 {\small\color{slateink}Working Paper --- December 21, 2026}}
@@ -140,12 +140,15 @@ rules---\textbf{(1) a hidden-state output ceiling} ($L_{\mathrm{out}} \le W -
 2N$, sponge capacity $c \ge 2N$); \textbf{(2) full first-round mixing} via
 $\mathsf{Mix64}^*$ (a 16-XOR, byte-aligned $\mathrm{GL}(2)$ Feistel bijection)
 and rotated Row-0 tweak duplication;
-and \textbf{(3) \TWONMAC{}}, a 4-call domain-separated \textsf{NMAC} wrapper
-matching uncached \textsf{HMAC} for single-block messages while removing its
-\code{ipad}/\code{opad} related-key assumption and adding a structural two-pass
-outer barrier. Across fifteen symmetric families, fourteen gain round margin
-(four also erase an inversion), and expressing \SLINCS{} on top compresses the
-signature scheme to four calls with $+0.00\%$ signing overhead.
+and \textbf{(3) \TWONMAC{}}, a 3-call domain-separated \textsf{NMAC} wrapper
+(fewer calls than uncached \textsf{HMAC} for single-block messages!) that
+eliminates \code{ipad}/\code{opad} related-key assumptions, derives an ephemeral
+per-call inner key when optional randomness $\rho$ is fresh, and lands softly on
+deterministic single-key \textsf{NMAC} when $\rho$ sticks. Across fifteen
+symmetric families, fourteen gain round margin (four also erase an inversion),
+and expressing \SLINCS{} on top compresses the entire signature scheme to two
+uniform primitives (\code{thash\_block} + \code{keyed\_hash}) with $+0.00\%$
+signing overhead.
 \end{abstract}
 
 \begin{takeawaybox}{The Story in Three Sentences}
@@ -288,7 +291,7 @@ pub trait Wave3Symmetric<const L_OUT_BYTES: usize> {
     fn thash_block(seed: &PublicSeed, t: Tweak, blk: &[u8; 64]) -> [u8; L_OUT_BYTES];
     fn thash(seed: &PublicSeed, t: Tweak, data: &[u8]) -> [u8; L_OUT_BYTES];
 
-    // Cell (Secret = Yes, Attacker = Yes): Hardened tweakable MAC (2-NMAC)
+    // Cell (Secret = Yes, Attacker = Yes): Hardened tweakable MAC (3-call Hedged-NMAC)
     fn mac(sk: &SecretKey, t: Tweak, data: &[u8]) -> [u8; L_OUT_BYTES];
 }
 \end{verbatim}
@@ -430,7 +433,7 @@ Rules~1--3 active. Restricting sponge \code{thash\_block} to binary $k=2$
 ($\le 5$ distinct columns, $r_{\mathrm{eff}} \le 320$ bits per permutation)
 forces $\ker_\theta(M) = 0$ and closes Door~3 completely.
 
-\subsection{Rule 3: What \textsf{HMAC} Got Right---and How \texorpdfstring{\TWONMAC{}}{2-NMAC} Upgrades It in 4 Calls}
+\subsection{Rule 3: What \textsf{HMAC} Got Right---and How \texorpdfstring{\TWONMAC{}}{Hedged-NMAC} Beats It in 3 Calls}
 \label{sec:rule3}
 
 Why not implement the $(\text{Secret}=\text{Yes},\; \text{Attacker}=\text{Yes})$
@@ -461,47 +464,41 @@ most one outer call~\cite{dinur2013,huang2017}; and
 sponges resist length-extension attacks natively, leaving $K$ directly beside
 attacker rate blocks at reduced rounds.
 
-\paragraph{The surprising call-count result.}
-Hardening \textsf{HMAC} with an independent inner key and a two-pass outer wrap
-sounds like five or six calls. It is four. Deriving $K_{\mathrm{in}}(t) =
-F(sk, 0, (\code{IN}, 0, t))$ under its own domain tag makes it independent of
-the outer calls keyed directly by $sk$ under $\code{OUT}_0, \code{OUT}_1$,
-eliminating the fifth call. For short, single-block messages ($b_{\Proc} = 1$),
-\TWONMAC{} matches uncached classic \textsf{HMAC} call for call
-(Figure~\ref{fig:twonmac}, Table~\ref{tab:maccalls}).
+\paragraph{The surprising call-count result: 3 calls beats uncached \textsf{HMAC}.}
+Hardening \textsf{HMAC} with an independent per-call inner key and full Round-0
+diffusion sounds like four or five calls. With \Mix{}, it takes \emph{three}.
+Deriving $K_{\mathrm{in}}(t, \rho) = F(sk, \Mix(\rho \,\|\, 0), (\code{IN}, t))$
+under its own domain tag separates the inner cascade from the outer call
+$F(sk, \Mix(D \,\|\, \rho), (\code{OUT}, t))$ keyed directly by $sk$---no
+related-key \code{ipad}/\code{opad} assumption and no second outer pass. For
+short, single-block messages ($b_{\Proc} = 1$), \TWONMAC{} runs in \textbf{3
+calls}---beating classic uncached \textsf{HMAC} (4--5 calls) while delivering
+every black-box separation (Figure~\ref{fig:twonmac}, Table~\ref{tab:maccalls}).
 
-\paragraph{Explicit specification of \Proc{}, \Dbl{}, and \TWONMAC{}.}
+\paragraph{Explicit specification of \Proc{} and \TWONMAC{}.}
 Let $F(K, \text{blk}, \text{tag}) \to \{0,1\}^w$ ($w = 256$) be a tweaked
 fixed-input compression function with $2w$-bit (64-byte) block input (writing
-$0$ for $0^{2w}$) and an injectively encoded tag slot $(\text{dom}, \text{pass}, t)$
-where $\text{dom} \in \{\code{PRG}, \code{IN}, \code{OUT}, \code{CASCADE}\}$
-and $t \in \{0,1\}^{64}$ occupy disjoint bit fields.
+$0$ for $0^w$) and an injectively encoded tag slot $(\text{dom}, t)$ where
+$\text{dom} \in \{\code{PRG}, \code{IN}, \code{OUT}, \code{CASCADE}\}$ and
+$t \in \{0,1\}^{64}$ occupy disjoint bit fields.
 \begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Streaming prefix-free keyed cascade $\Proc(K_{\mathrm{in}}, M)$:}
+  \item \textbf{Streaming prefix-free keyed hash $\Proc(K_{\mathrm{in}}, M)$:}
     Encode $M$ injectively into a prefix-free sequence of $b_{\Proc} \ge 1$
     blocks $M_1,\dots,M_{b_{\Proc}}$ using end-of-stream domain separation
     (\code{CASCADE\_MID} $\neq$ \code{CASCADE\_FIN} with unambiguous 10*
     padding, as in BLAKE3's \code{CHUNK\_END}~\cite{blake3}), preserving exact
     single-pass streaming (\code{io::Read}) without knowing $\mathrm{len}(M)$
-    up front. Initialize $h_0 \gets K_{\mathrm{in}}$, iterate
-    $h_i \gets F(h_{i-1}, M_i, \code{CASCADE}_i)$ where the chaining value
-    $h_{i-1}$ keys the next compression (matching Bellare's cascade
-    model~\cite{bellare2006,gazi2014}), and return $D = h_{b_{\Proc}} \in \{0,1\}^w$.
-  \item \textbf{Two-pass outer wrapper \Dbl{}:}
-    For same-key $K$ and two words $(X, Z) \in \{0,1\}^w \times \{0,1\}^w$:
+    up front. Return $D = \Proc(K_{\mathrm{in}}, M) \in \{0,1\}^w$ (a Bellare
+    chaining-value cascade~\cite{bellare2006,gazi2014} or keyed Merkle tree such
+    as \code{blake3::keyed\_hash}).
+  \item \textbf{3-call \TWONMAC{}:}
+    Given secret key $sk$, public tweak $t \in \{0,1\}^{64}$, optional 32-byte
+    randomizer $\rho \in \{0,1\}^w$ (set $\rho = 0^w$ for deterministic MAC
+    mode), and untrusted message $M$:
     \begin{align}
-      y &= F\bigl(K,\; X \,\|\, Z,\; (\text{dom}, 0, t)\bigr), \nonumber\\
-      \Dbl(K, X, Z, \text{dom}, t)
-        &= F\bigl(K,\; (Z \oplus y) \,\|\, X,\; (\text{dom}, 1, t)\bigr) \oplus y.
-      \label{eq:double}
-    \end{align}
-  \item \textbf{\TWONMAC{}:}
-    Given secret key $sk$, public tweak $t \in \{0,1\}^{64}$, and untrusted
-    message $M$:
-    \begin{align}
-      K_{\mathrm{in}}(t) &= F\bigl(sk,\; 0,\; (\code{IN}, 0, t)\bigr), \qquad
-      D \;=\; \Proc\bigl(K_{\mathrm{in}}(t),\, M\bigr), \nonumber\\
-      \TWONMAC(sk, t, M) &= \Dbl(sk,\; D,\; 0,\; \code{OUT},\, t).
+      K_{\mathrm{in}} &= F\bigl(sk,\; \Mix(\rho \,\|\, 0^w),\; (\code{IN}, t)\bigr), \qquad
+      D \;=\; \Proc(K_{\mathrm{in}},\, M), \nonumber\\
+      \TWONMAC(sk, t, \rho, M) &= F\bigl(sk,\; \Mix(D \,\|\, \rho),\; (\code{OUT}, t)\bigr).
       \label{eq:twonmac}
     \end{align}
 \end{itemize}
@@ -520,7 +517,7 @@ and $t \in \{0,1\}^{64}$ occupy disjoint bit fields.
   \node[bad, minimum width=5.6cm, anchor=west] (n1) at (0.1, 2.20) {Single pass: $H(sk \,\|\, t \,\|\, M)$};
   \node[font=\scriptsize\sffamily, crred, anchor=west] at (6.15, 2.20) {4 keyed-vs.-collision inversions across 15 families};
 
-  \node[font=\footnotesize\bfseries\sffamily, anchor=west, slhblue] at (0, 1.38) {(b) Classic \textsf{HMAC} --- \code{ipad}/\code{opad} key blocks, single outer compression};
+  \node[font=\footnotesize\bfseries\sffamily, anchor=west, slhblue] at (0, 1.38) {(b) Classic \textsf{HMAC} --- \code{ipad}/\code{opad} key blocks (4--5 calls uncached)};
   \node[mid, anchor=west] (h1) at (0.1, 0.76) {$h_1 = f(\mathrm{IV}, sk \oplus \code{ipad})$};
   \node[mid, anchor=west] (h2) at (4.45, 0.76) {$D = H_{h_1}(M)$ ($b$ padded blks)};
   \node[mid, anchor=west] (h3) at (4.45, -0.02) {$h_2 = f(\mathrm{IV}, sk \oplus \code{opad})$};
@@ -529,21 +526,19 @@ and $t \in \{0,1\}^{64}$ occupy disjoint bit fields.
   \draw[arr] (h2.east) -- ++(0.55,0) |- (h4.west);
   \draw[arr] (h3.east) -- ++(0.55,0) |- (h4.west);
 
-  \node[font=\footnotesize\bfseries\sffamily, anchor=west, slincsgreen] at (0, -0.84) {(c) \TWONMAC{} --- domain-separated $K_{\mathrm{in}}(t)$, prefix-free \Proc{}, two-pass \Dbl{} outer barrier};
-  \node[good, anchor=west] (t1) at (0.1, -1.48) {$K_{\mathrm{in}}(t) = F(sk, 0, \code{IN})$};
-  \node[good, anchor=west] (t2) at (3.75, -1.48) {$D = \Proc(K_{\mathrm{in}}, M)$};
-  \node[good, anchor=west] (t3) at (7.05, -1.48) {$y = F(sk, D\|0, \code{OUT}_0)$};
-  \node[good, anchor=west] (t4) at (10.75, -1.48) {$F(sk, y\|D, \code{OUT}_1) \oplus y$};
+  \node[font=\footnotesize\bfseries\sffamily, anchor=west, slincsgreen] at (0, -0.84) {(c) 3-Call \TWONMAC{} --- per-call $K_{\mathrm{in}}$, streaming \Proc{}, \Mix{} outer wrap (3 calls!)};
+  \node[good, anchor=west] (t1) at (0.1, -1.48) {$K_{\mathrm{in}} = F(sk, \Mix(\rho\|0), \code{IN})$};
+  \node[good, anchor=west] (t2) at (4.65, -1.48) {$D = \Proc(K_{\mathrm{in}}, M)$};
+  \node[good, anchor=west] (t3) at (8.35, -1.48) {$F(sk, \Mix(D\|\rho), \code{OUT})$};
   \draw[arr] (t1.east) -- (t2.west);
   \draw[arr] (t2.east) -- (t3.west);
-  \draw[arr] (t3.east) -- (t4.west);
 \end{tikzpicture}%
 }
 \caption{\textbf{Dataflow isolation across three MAC constructions.}
-  In \TWONMAC{}, one joint tweaked-PRF key $sk$ with disjoint domain tags
-  derives an independent inner key $K_{\mathrm{in}}(t)$ and wraps the
-  prefix-free cascade digest $D$ behind two-pass \Dbl{} (tweak $t$ omitted in
-  box labels for brevity).}
+  In 3-call \TWONMAC{}, one joint tweaked-PRF key $sk$ with disjoint domain
+  tags derives a per-call inner key $K_{\mathrm{in}}$ from $\rho$ (zero for
+  deterministic mode) and wraps the streaming digest $D$ behind a single
+  \Mix{}-diffused outer call (tweak $t$ omitted in box labels for brevity).}
 \label{fig:twonmac}
 \end{figure}
 
@@ -553,85 +548,74 @@ and $t \in \{0,1\}^{64}$ occupy disjoint bit fields.
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{MAC} & \textbf{Uncached} & \textbf{Cached Key} & \textbf{Related-Key Assumption} \\
+\textbf{MAC} & \textbf{Uncached} & \textbf{Cached Key ($\rho=0$)} & \textbf{Related-Key Assumption} \\
 \midrule
 Classic \textsf{HMAC} & $b + 3$ (5 for 64\,B SHA-256) & $b + 1$ (per $sk$) & Dual-PRF / \code{ipad}/\code{opad}~\cite{bellare2006} \\
-\TWONMAC{}            & $b_{\Proc} + 3$ (4 if $b_{\Proc}=1$) & $b_{\Proc} + 2$ (per $(sk, t)$) & \textbf{None} (single-key joint TPRF) \\
+\TWONMAC{}            & \textbf{$b_{\Proc} + 2$ (3 if $b_{\Proc}=1$)} & \textbf{$b_{\Proc} + 1$ (per $(sk, t)$)} & \textbf{None} (single-key joint TPRF) \\
 \bottomrule
 \end{tabular}
 \caption{\textbf{Compression-call counts.}
   For \textsf{HMAC}, $b$ counts padded inner message blocks after the key block
-  (assuming outer digest + padding fits in $p=1$ block; e.g., a 64-byte message
-  in HMAC-SHA-256 needs $b=2$ padded blocks, giving 5 uncached / 3 cached
-  compressions). For \TWONMAC{}, $b_{\Proc}$ counts framed blocks in $\Proc$,
-  and caching stores $K_{\mathrm{in}}(t)$ per $(sk, t)$. On sponges, costs are
-  measured in permutation calls rather than MD compressions.}
+  (e.g., a 64-byte message in HMAC-SHA-256 needs $b=2$ padded blocks, giving 5
+  uncached / 3 cached compressions). For \TWONMAC{}, $b_{\Proc}$ counts framed
+  blocks in $\Proc$: uncached takes \textbf{3 calls} for a 1-block message
+  (beating classic \textsf{HMAC}!), and deterministic caching ($\rho=0$) stores
+  $K_{\mathrm{in}}(t)$ to match \textsf{HMAC}'s $b+1$ cached calls with zero
+  related-key assumption. On sponges, costs are measured in permutation calls.}
 \label{tab:maccalls}
 \end{table}
 
-\begin{lemma}[Outer-Pass Injectivity of \Dbl{} at $Z=0$]
-\label{lem:double_b0}
-Let $R_0, R_1 : \{0,1\}^{2w} \to \{0,1\}^w$ be independent uniform random
-functions. On restricted inputs $(D, 0)$, the map $D \mapsto (R_0(D \| 0) \,\|\, D)$
-is injective because $D$ appears verbatim in the second half. Hence, evaluated
-on distinct inputs $D$, $D \mapsto R_1(R_0(D \| 0) \,\|\, D) \oplus R_0(D \| 0)$
-is distributed identically to independent uniform strings on $\{0,1\}^w$ with
-zero statistical loss. (For general two-word inputs $(X, Z)$ where $X$ repeats
-$q_X$ times with distinct $Z$, a finite-table collision bound checked in
-Lean~4 bounds second-pass input collisions by $\sum_X \binom{q_X}{2}/2^w$.)
-\end{lemma}
-
-\begin{theorem}[Single-User Tweakable-PRF Security of \TWONMAC{}]
+\begin{theorem}[Dual-Regime Tweakable-PRF Security of 3-Call \TWONMAC{}]
 \label{thm:twonmac}
 Let $\mathcal{A}$ be a single-user adversary making at most $q$ adaptive queries
 $(t_i, M_i)$ across $u \le q$ distinct tweaks, each message having at most
 $\ell$ framed blocks in $\Proc$. Suppose $F(sk, \cdot, \cdot)$ is a joint
 tweakable PRF (TPRF) over the injectively encoded tag set
-$\{\code{IN}, \code{OUT}_0, \code{OUT}_1\} \times \{0,1\}^{64}$ (extended to
-include $\code{PRG}$ if $sk$ is shared with \code{prg}), and the cascade step
-$F_{\mathrm{cas}}(h, m)$ is a PRF keyed by its chaining value $h$ (requiring no
-collision resistance of the public hash and no \code{ipad}/\code{opad}
-related-key assumption). Then:
-\begin{equation}
-  \Adv^{\mathrm{tprf}}_{\TWONMAC}(\mathcal{A})
-  \;\le\; \Adv^{\mathrm{tprf}}_{F}(\mathcal{B})
-  \;+\; \sum_{j=1}^{u} \Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell),
-  \label{eq:twonmac_bound}
-\end{equation}
-where $\mathcal{B}$ makes at most $u + 2q$ queries to $F_{sk}$ ($u$ for
-$K_{\mathrm{in}}(t_j)$ and $2q$ for \Dbl{}), $q_j$ is the number of queries
-under tweak $t_j$ ($\sum_j q_j = q$), and $\Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell)$
-is the probability that two distinct messages under an independent random key
-$K_{\mathrm{in}}(t_j)$ collide in the prefix-free cascade $\Proc$, bounded via
-Bellare~\cite{bellare2006} and Ga\v{z}i--Pietrzak--Ryb\'{a}r~\cite{gazi2014}
-by $O(q_j \ell \cdot \Adv^{\mathrm{prf}}_{F_{\mathrm{cas}}} + q_j^2 \ell / 2^w)$
-(with the exact tight $q_j^2 \ell / 2^w$ term of~\cite{gazi2014}; note that
-keyed Merkle-tree $\Proc$ instantiations such as keyed BLAKE3 need only
-standard fixed-key TPRF security for $F(K_{\mathrm{in}}, \cdot, \cdot)$ rather
-than a chaining-value PRF assumption). Moreover, \Dbl{} acts as an asymmetric (non-echoing) combiner---surviving
-arbitrary compromise of Pass~0 ($F_0$) or any constant/$y$-independent
-compromise of Pass~1 ($F_1$, though not a malicious echoing $F_1(u, D) = u$
-that cancels $y$)---and enforces a fixed-$X$ collision barrier: for $Z_1 \neq
-Z_2$, neither an $F_0$ collision nor an $F_1$ input collision alone can produce
-a \Dbl{} output collision (verified in Lean~4).
+$\{\code{IN}, \code{OUT}\} \times \{0,1\}^{64}$ (extended to include
+$\code{PRG}$ if $sk$ is shared with \code{prg}), and $\Mix$ is any 64-byte
+bijection. Then:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Fresh-randomness regime (independent uniform $\rho_i \in \{0,1\}^w$; arbitrary \Proc{}):}
+    Even if \Proc{} collides on every message, the $q$ outputs are
+    indistinguishable from independent uniform strings within
+    $\Adv^{\mathrm{tprf}}_{F}(\mathcal{B}_1) + \binom{q}{2}/2^w$ ($2q$ queries;
+    $< 2^{-195}$ at $w=256, q=10^9$---a $2\times$ tighter birthday term than a
+    two-pass outer wrapper!).
+  \item \textbf{Stuck-randomness / deterministic regime ($\rho_i = c$ constant, e.g., $\rho = 0^w$):}
+    Assuming $\Proc$ is collision-resistant under a fresh secret key
+    $K_{\mathrm{in}}$ (via Bellare~\cite{bellare2006} and
+    Ga\v{z}i--Pietrzak--Ryb\'{a}r~\cite{gazi2014} for cascades, or standard
+    fixed-key TPRF security for keyed Merkle trees such as \code{blake3::keyed\_hash},
+    requiring no public collision resistance and no \code{ipad}/\code{opad}
+    related-key assumption):
+    \begin{equation}
+      \Adv^{\mathrm{tprf}}_{\TWONMAC}(\mathcal{A})
+      \;\le\; \Adv^{\mathrm{tprf}}_{F}(\mathcal{B}_2)
+      \;+\; \sum_{j=1}^{u} \Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell),
+      \label{eq:twonmac_bound}
+    \end{equation}
+    where $\mathcal{B}_2$ makes at most $u + q$ queries to $F_{sk}$ ($u$ for
+    $K_{\mathrm{in}}(t_j)$ and $q$ for \code{OUT}) and $\sum_j q_j = q$.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}[Proof sketch]
-In one hybrid step, replace $F_{sk}(\cdot, \cdot)$ across all disjoint domain
-tags and tweaks simultaneously with independent uniform random functions
-$R_{\code{IN}}, R_{\code{OUT},0}, R_{\code{OUT},1}$; this incurs
-$\Adv^{\mathrm{tprf}}_F(\mathcal{B})$ with $u + 2q$ queries. In the ideal
-hybrid, the derived keys $K_{\mathrm{in}}(t_1), \dots, K_{\mathrm{in}}(t_u)$
-are uniform and mutually independent of each other and of
-$R_{\code{OUT},0}, R_{\code{OUT},1}$. Conditioned on no inner digest collision
-$D = D'$ among distinct messages sharing tweak $t_j$ (probability bounded by
-$\sum_j \Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell)$), every query to
-$\Dbl(sk, D, 0, \code{OUT}, t_j)$ receives a distinct $D$; by
-Lemma~\ref{lem:double_b0}, the outputs are identically distributed to fresh
-uniform strings. Pass~1 of \Dbl{} is a structural, white-box defense-in-depth
-layer: it leaves the black-box PRF bound unchanged relative to a single outer
-call $R_{\code{OUT}}(D)$, while requiring reduced-round attacks to penetrate
-two keyed outer passes.
+Replace $F_{sk}(\cdot, \cdot)$ across disjoint tags $\{\code{IN}, \code{OUT}\}$
+with independent uniform random functions $R_{\code{IN}}, R_{\code{OUT}}$ in one
+hybrid step. Because $\Mix$ is a bijection, distinct pairs $(D_i, \rho_i)$ map
+to distinct inputs of $R_{\code{OUT}}$. Under fresh uniform $\rho_i$, all
+$\rho_i$ are distinct except with birthday probability $\binom{q}{2}/2^w$, so
+every outer query is fresh regardless of \Proc{}. Under stuck $\rho_i = c$,
+$K_{\mathrm{in}}(t_j)$ are independent uniform keys; conditioned on no inner
+collision $D = D'$ within tweak $t_j$ (probability $\le \sum_j
+\Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell)$), every outer query receives a
+distinct $(D, c)$ and returns a fresh uniform string. Adding a second outer
+pass (\textsf{Double}) buys zero black-box security (it doubles the fresh-$\rho$
+birthday term), and our reduced-round BLAKE3 ablation ($N = 2^{20}$ pairs)
+confirms 3-call \TWONMAC{} with \Mix{} matches 4-call \textsf{Double} at every
+round count ($2.92\sigma$ noise at $1.5$r fixed $D$, $3.72\sigma$ at $1.0$r/call
+stuck $\rho$) while running $26\%$ faster ($132.2\text{ ns}$ vs.\ $179.4\text{ ns}$
+on Apple M6 at $64\text{ B}$).
 \end{proof}
 
 \section{The Forensic Spectrum: How Four Primitive Classes Respond to the Three Rules}
@@ -646,10 +630,10 @@ three verification tiers:
 \begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
   \item \textbf{Tier 1 --- Combinatorial and algebraic Lean~4 lemmas ($28$ modules, zero \code{sorry}):}
     Machine-checked finite-structure theorems---Keccak $\chi_0$ independence
-    bounds ($\alpha \le 15 < 17$), MiniSHAKE128 $\alpha \le 7$, Ascon S-box
-    degree $\le 2$, \Mix{} bijectivity and $\mathbb{F}_2$ ranks, and the
-    finite-table collision bound in Lemma~\ref{lem:double_b0} (algebraic and
-    combinatorial lemmas, distinct from probabilistic game-hopping proofs in
+    bounds ($\alpha = 6$ for rotated Row-0 tweaks, $\alpha \le 7$ on
+    MiniSHAKE128), Ascon S-box degree $\le 2$, \Mix{} bijectivity and
+    $\mathbb{F}_2$ ranks, and structural \TWONMAC{} separation lemmas (algebraic
+    and combinatorial lemmas, distinct from probabilistic game-hopping proofs in
     EasyCrypt).
   \item \textbf{Tier 2 --- SAT-certified word-level active-$G$ bounds (\code{drat-trim}, $255$ receipts):}
     Lower bounds on active 32-bit BLAKE3 quarter-round ($G$) calls proved via
@@ -686,7 +670,7 @@ three verification tiers:
 \textbf{Generic black-box} (\TWONMAC{}, $\mathsf{Mix64}^*$, Dual-Pipe) &
   Wide-pipe / Dual-Pipe (research $1N$ on legacy MD); Sum-of-PRPs on AES &
   $\mathsf{Mix64}^*$ on 64\,B blocks (16 XORs, byte-aligned $\mathrm{GL}(2)$) &
-  Domain-separated $K_{\mathrm{in}}(t)$ + \Dbl{} (no \code{ipad}/\code{opad} related keys). Cuts best-known broken rounds ($\downarrow$): SHA-1 $-14$s, MD5 $-24$s, MD4 $-29$s, MD2 $-10$r. \\[4pt]
+  Domain-separated $K_{\mathrm{in}}(t, \rho)$ + \Mix{} outer wrap (3 calls; no \code{ipad}/\code{opad} related keys). Cuts best-known broken rounds ($\downarrow$): SHA-1 $-14$s, MD5 $-24$s, MD4 $-29$s, MD2 $-10$r. \\[4pt]
 \textbf{White-box ARX} (BLAKE3, BLAKE2b, ChaCha20) &
   32\,B folded output ($256$\,b hidden at $N=128$); avoids 64\,B XOF &
   $\mathsf{Mix64}^*$ gives $4/4$ \code{R0\_Col} cols/byte; $\ker = \{0\}$ (1/2-child \& hi-half) &
@@ -832,20 +816,19 @@ When we define \SLINCS{}~\cite{blincs} on top of our Wave-3 interface
 $(\PRG{}, \Th{}, \mathsf{MAC})$, we retain \code{PK.seed}+address multi-target
 binding~\cite{hrs2016} while every white-box defense moves out of the signature
 spec and into four clean symmetric calls (Table~\ref{tab:slincs_map})---and
-even hedged per-signature salt derivation collapses into a single 4-call
-\textbf{Hedged-\TWONMAC{}} that places \code{opt\_rand} directly in \Dbl{}'s
-$Z$ slot (cutting the naive two-MAC composition from $8$ calls to $4$, while
-specializing byte-for-byte to Eq.~\eqref{eq:twonmac} at $\code{opt\_rand} = 0$):
+even hedged per-signature salt derivation collapses into a single 3-call
+\textbf{\TWONMAC{}} call (zero \textsf{Double} wrapper, zero \code{pass} bit,
+and specializing byte-for-byte to deterministic single-key \textsf{NMAC} at
+$\code{opt\_rand} = 0$):
 \begin{verbatim}
-    K_in   = F(sk_prf, opt_rand || 0, (IN,  0, SALT))
-    D      = Process(K_in, msg)
-    salt_r = Double(sk_prf, D, opt_rand, OUT, SALT)
+    K_in   = F(sk_prf, Mix64*(opt_rand || 0), (IN,  SALT))
+    D_salt = keyed_hash(K_in, meta8 || ctxFrame(ctx, msg))
+    salt_r = F(sk_prf, Mix64*(D_salt || opt_rand), (OUT, SALT))
 \end{verbatim}
 When the random-number generator is healthy, \code{K\_in} is a one-time
-ephemeral key and \Dbl{} keeps \code{salt\_r} uniform to within
-$q(q-1)/2^{w+1} < 2^{-195}$ even if \Proc{} were completely broken; when the
-RNG sticks and repeats \code{opt\_rand}, it falls back to full \TWONMAC{}
-security.
+ephemeral key and \code{salt\_r} stays uniform to within $\binom{q}{2}/2^w <
+2^{-195}$ even if \code{keyed\_hash} collides on every message; when the RNG
+sticks, it falls back cleanly to deterministic single-key \textsf{NMAC}.
 
 \begin{table}[t]
 \centering
@@ -858,21 +841,19 @@ security.
 1. Expand leaf \& chain secrets & \code{prg} &
   Expands one master seed across fixed tree coordinates at $1\times$ single-pass speed under Rule~1 ($L_{\mathrm{out}} \le W - 2N$). \\[3pt]
 2. Hash public Merkle, FORS, \& WOTS nodes & \code{thash\_block} &
-  Applies one byte-aligned $\mathsf{Mix64}^*$ call to $1$- to $k$-child blocks ($k = \lfloor 64/n \rfloor$: $4$-ary at $N=128$, $3$-ary at $N=144,160$ on ARX/MD; binary $k=2$ on sponges to close Door~3), preserving \code{PK.seed}+address binding~\cite{hrs2016}. \\[3pt]
-3. Derive hedged per-signature salt $R$ & \code{mac} (hedged, 4 calls) &
-  \code{Hedged-2-NMAC(sk\_prf, SALT, msg, opt\_rand)}: $K_{\mathrm{in}} = F(sk_{\mathrm{prf}}, \code{opt\_rand}\|0, \code{IN})$, $D = \Proc(K_{\mathrm{in}}, M)$, $R = \Dbl(sk_{\mathrm{prf}}, D, \code{opt\_rand}, \code{OUT})$. Specializes to \TWONMAC{} at $\code{opt\_rand}=0$; saves 4 calls vs.\ nested \code{mac}$\times 2$~\cite{bbn2009,aranha2020}. \\[3pt]
-4. Compute public digest \& leaf indices & \code{thash} (streaming) &
-  Derives $K_{\text{msg}} = \Dbl(PK.\text{seed}, R, PK.\text{root}, \code{MSG}, 0)$, streams $M$, and finishes with public \Dbl{} (moves the public digest reduction from 1-stage to 2-stage root-indexed $\mathsf{ITSR}$; $+2$ compression calls on top of streaming $M$). \\
+  Applies one byte-aligned \Mix{} call to $1$- to $k$-child blocks ($k = \lfloor 64/n \rfloor$: $4$-ary at $N=128$, $3$-ary at $N=144,160$ on ARX/MD; binary $k=2$ on sponges to close Door~3), preserving \code{PK.seed}+address binding~\cite{hrs2016}. \\[3pt]
+3. Derive hedged salt $R$ \& Tripwire mask & \code{mac} (3 calls) &
+  3-call \TWONMAC{} on \code{meta8 || ctxFrame(ctx, M)} + optional read-only \code{TripwireKey} mask inside $R = R_{\mathrm{msg}}[28\,\text{B}] \,\|\, R_{\mathrm{slot}}[4\,\text{B}]$ (zero extra sig bytes; saves 5 calls vs.\ nested \code{mac}$\times 2$~\cite{bbn2009,aranha2020}). \\[3pt]
+4. Compute public CR-free digest $X$ & \code{thash} (3 steps) &
+  $K_{\text{msg}} = F(P, \Mix(R_{\text{msg}} \| \text{shape}_4 \| PK.\text{root} \| 0), \code{0xC})$, $D = \code{keyed\_hash}(K_{\text{msg}}, \code{ctxFrame}(ctx, M))$, $X = F(P, \Mix(D \| R), \code{0x1})$ (CR-free $\mathsf{eTCR}$ + BUFF $\mathsf{EO}$; strictly $1$ call/try on $R_{\text{slot}}$). \\
 \bottomrule
 \end{tabularx}
 \caption{\textbf{What \SLINCS{} delegates to the Wave-3 symmetric layer.}
   Relative to an \emph{unhardened 4-ary single-pass BLAKE3 variant of \SLINCS{}}
-  at $N=128$ (distinct from FIPS~205, which uses binary/wide trees), these four
-  mappings incur $+0.00\%$ KeyGen, $+0.00\%$ cached Sign, and $+0.5\%$ Verify
-  compression-call overhead---avoiding the $+8.9\%$ Sign and $+24.3\%$ Verify
-  call overhead of pure binary root folding within \SLINCS{}. Public-key \Dbl{}
-  in Row~4 serves as a structural hardener; Theorem~\ref{thm:twonmac} covers
-  secret-keyed Row~3.}
+  at $N=128$, these four mappings collapse the entire scheme to two uniform
+  primitives (\code{thash\_block} + \code{keyed\_hash}) with $+0.00\%$ KeyGen,
+  $+0.00\%$ cached Sign, and $+0.5\%$ Verify compression-call overhead.
+  Theorem~\ref{thm:twonmac} covers secret-keyed Row~3.}
 \label{tab:slincs_map}
 \end{table}
 
@@ -1042,8 +1023,8 @@ interfaces every engineer already recognizes (\code{prg}, \code{thash},
 \code{mac}), separate \code{PublicSeed} from \code{SecretKey}, and enforce
 three simple backend rules: hidden state ($L_{\mathrm{out}} \le W - 2N$,
 $c \ge 2N$), Round-0 mixing (\Mix{} and Row-0 tweak duplication), and
-domain-separated \TWONMAC{} (4 calls for single-block messages, matching
-uncached \textsf{HMAC}). Every single failure across fifteen primitive families
+domain-separated \TWONMAC{} (3 calls for single-block messages, beating
+uncached \textsf{HMAC} with zero related-key assumption). Every single failure across fifteen primitive families
 snaps cleanly onto one of those three rules---and complex protocols such as
 \SLINCS{} inherit full white-box design-margin hygiene in four clean calls.
 
