@@ -620,7 +620,7 @@ three verification tiers:
     finite-table collision bound in Lemma~\ref{lem:double_b0} (algebraic and
     combinatorial lemmas, distinct from probabilistic game-hopping proofs in
     EasyCrypt).
-  \item \textbf{Tier 2 --- SAT-certified word-level active-$G$ bounds (\code{drat-trim}, $237$ receipts):}
+  \item \textbf{Tier 2 --- SAT-certified word-level active-$G$ bounds (\code{drat-trim}, $246$ receipts):}
     Lower bounds on active 32-bit BLAKE3 quarter-round ($G$) calls proved via
     Kissat and independently verified by \code{drat-trim}, using word-activity
     clauses exhaustively verified against concrete 32-bit $G$ ($128$ forbidden
@@ -713,7 +713,7 @@ multi-byte difference (Table~\ref{tab:mix64}).
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Input Shape} & \textbf{Bytes} & \textbf{\code{R0\_Col} Ker ($\downarrow$)} & \textbf{7r Min $G$/56 ($\uparrow$)} & \textbf{1.5r Bias ($\le 4.5\sigma$: within noise)} \\
+\textbf{Input Shape} & \textbf{Bytes} & \textbf{\code{R0\_Col} Ker ($\downarrow$)} & \textbf{7r Min $G$/56 ($\uparrow$)} & \textbf{1.5r Bias ($\le 4.5\sigma$, noise)} \\
 \midrule
 1-child ($N=128 / 144 / 160$) & $16 / 18 / 20$ & $0 / 0 / 0$ bits     & \textbf{41 / 41 / 37} & $3.37 / 3.76 / 3.34\sigma$ \\
 2-child ($N=128 / 144 / 160$) & $32 / 36 / 40$ & $0 / 32 / 64$ bits   & \textbf{33 / 28 / 20} & $3.58 / 4.01 / 3.82\sigma$ \\
@@ -942,7 +942,7 @@ Stateless hash-based signatures trace through \textsf{SPHINCS}~\cite{sphincs2015
 the stateful schemes \textsf{XMSS} and \textsf{LMS} (NIST SP~800-208~\cite{sp800208}).
 Multi-target mitigation via per-instance seed and address follows
 H\"{u}lsing, Rijneveld, and Song~\cite{hrs2016}, refined by
-H\"{u}lsing and K\"{o}lbl~\cite{hk2019} and by H\"{u}lsing and Kudinov~\cite{hk2022}.
+H\"{u}lsing--K\"{o}lbl~\cite{hk2019} and H\"{u}lsing--Kudinov~\cite{hk2022}.
 Perlner, Kelsey, and Cooper~\cite{pkc2022} analyzed Category-5 SHA-256
 chaining-width loss (addressed in FIPS~205 Appendix~A), and
 \textsf{Haraka}~v2~\cite{haraka2016} explored short-input AES-based hashing.
