@@ -138,7 +138,8 @@ We introduce \textbf{Wave~3}: separate public seeds from secret keys across
 $(\PRG{}, \Th{}, \mathsf{MAC})$ and enforce three primitive-agnostic backend
 rules---\textbf{(1) a hidden-state output ceiling} ($L_{\mathrm{out}} \le W -
 2N$, sponge capacity $c \ge 2N$); \textbf{(2) full first-round mixing} via
-\Mix{} (a 10-XOR, byte-aligned Feistel bijection) and Row-0 tweak duplication;
+$\mathsf{Mix64}^*$ (a 16-XOR, byte-aligned $\mathrm{GL}(2)$ Feistel bijection)
+and rotated Row-0 tweak duplication;
 and \textbf{(3) \TWONMAC{}}, a 4-call domain-separated \textsf{NMAC} wrapper
 matching uncached \textsf{HMAC} for single-block messages while removing its
 \code{ipad}/\code{opad} related-key assumption and adding a structural two-pass
@@ -361,52 +362,73 @@ verification tax, we asked for a cheaper way to light up all Round-0 columns
 while keeping fast $k$-ary ($4$-ary at $N=128$, $3$-ary at $N=144, 160$) root
 folding intact.
 
-The answer is \Mix{}~\cite{blincs}: split a 64-byte block (zero-padded for
-shorter inputs) into four 128-bit little-endian lanes $(c_0, c_1, c_2, c_3)$
-and apply a two-step reversed Feistel bijection using strictly byte-aligned
-rotations ($8, 32, 40, 64$ bits $= 1, 4, 5, 8$ bytes; $10$ XORs total, zero
-non-byte bit-shifts, mapping directly to single \code{pshufb}/\code{tbl} SIMD
-shuffles):
+The answer is $\mathsf{Mix64}^*$ (a 16-XOR, unit-determinant upgrade of
+\Mix{}~\cite{blincs}): split a 64-byte block (zero-padded for shorter inputs)
+into four 128-bit little-endian lanes $(c_0, c_1, c_2, c_3)$ and apply a
+two-step reversed Feistel bijection using strictly byte-aligned rotations
+(multiples of 8 bits, zero non-byte bit-shifts, mapping directly to
+\code{pshufb}/\code{tbl} SIMD shuffles):
 \begin{align}
   a_2 &= c_2 \oplus c_0 \oplus \mathrm{rotl}_{128}(c_1, 32) \oplus \mathrm{rotl}_{128}(c_1, 8), \nonumber\\
   a_3 &= c_3 \oplus \mathrm{rotl}_{128}(c_0, 64) \oplus c_1, \nonumber\\
-  a_0 &= c_0 \oplus \mathrm{rotl}_{128}(a_2, 32) \oplus \mathrm{rotl}_{128}(a_3, 8), \nonumber\\
-  a_1 &= c_1 \oplus \mathrm{rotl}_{128}(a_2, 8) \oplus \mathrm{rotl}_{128}(a_2, 40) \oplus \mathrm{rotl}_{128}(a_3, 32).
+  a_0 &= c_0 \oplus \mathrm{rotl}_{128}(a_2, 48) \oplus \mathrm{rotl}_{128}(a_2, 104) \oplus \mathrm{rotl}_{128}(a_2, 120) \nonumber\\
+      &\qquad \oplus \mathrm{rotl}_{128}(a_3, 56) \oplus \mathrm{rotl}_{128}(a_3, 88) \oplus \mathrm{rotl}_{128}(a_3, 120), \nonumber\\
+  a_1 &= c_1 \oplus \mathrm{rotl}_{128}(a_2, 32) \oplus \mathrm{rotl}_{128}(a_2, 96) \nonumber\\
+      &\qquad \oplus \mathrm{rotl}_{128}(a_3, 8) \oplus \mathrm{rotl}_{128}(a_3, 40) \oplus \mathrm{rotl}_{128}(a_3, 80).
   \label{eq:mix64}
 \end{align}
 Output $(a_0, a_1, a_2, a_3)$ enters BLAKE3 $m_0..m_{15}$ or SHA-512/256
 $W_1..W_8$. Because every rotation is a multiple of 8 bits, the linear map
-factors over $\mathbb{F}_2[y]/(y^{16}+1)$ ($y = x^8$) across eight independent
-bit-planes:
+factors over the local ring $R = \mathbb{F}_2[y]/(y^{16}+1)$ ($y = x^8$) across
+eight independent bit-planes. Choosing Step~2 blocks in $\mathrm{GL}(2, R)$
+avoids the $(1 + y^8)$ periodic-subspace trap (where naive 64-bit half-lane
+swaps leave an exact fixed point on $(0, 0, 0, v \parallel v)$):
 \begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Zero-kernel full diffusion on 1- and 2-child blocks:}
-    For 1-child inputs ($16, 18, 20\text{ B}$), each lane $a_0..a_3$ has odd
-    polynomial weight (full rank $128/128$ at $N=128$), lighting up all four
-    BLAKE3 Round-0 columns on every 1-bit flip. For 2-child inputs at $N=128$
-    ($32\text{ B}$), both \code{R0\_Col} and \code{R0\_Diag} have exact rank
-    $256/256$ ($\ker = \{0\}$).
+  \item \textbf{Zero-kernel full diffusion across all 1- and 2-child blocks:}
+    Every single-byte flip across all 64 input bytes lights up all $4/4$ BLAKE3
+    Round-0 columns; each 1-child lane $a_0..a_3$ has full rank $128/128$ at
+    $N=128$; and for 2-child blocks, \code{R0\_Col}, \code{R0\_Diag},
+    \code{R1\_Col}, \code{R1\_Diag}, and the high-half map
+    $(0, 0, c_2, c_3) \mapsto \code{R0\_Col}$ all have exact rank $256/256$
+    ($\ker = \{0\}$, zero fixed points).
   \item \textbf{A genuine Pareto win:}
-    On BLAKE3, \Mix{} recovers all KeyGen and Sign speed ($+0.00\%$ calls,
-    $+0.5\%$ Verify = $563$ calls vs.\ $560$) while pushing SAT-certified
-    7-round active quarter-round lower bounds from $31 \to \mathbf{41/56}$ on
-    1-child nodes and $19 \to \mathbf{33/56}$ on 2-child nodes. Wider 3- and
-    4-child blocks face an information-theoretic ceiling (any 512-bit bijection
-    is surjective, so an adversary controlling all four children simultaneously
-    can invert \Mix{} to skip $0.5$ rounds); even that worst-case vector shows
-    no statistical signal by $2.5/7$ rounds (\S\ref{sec:instantiations},
+    On BLAKE3, $\mathsf{Mix64}^*$ recovers all KeyGen and Sign speed ($+0.00\%$
+    calls, $+0.5\%$ Verify = $563$ calls vs.\ $560$) while pushing SAT-certified
+    7-round active quarter-round lower bounds from $31 \to \mathbf{43/56}$ on
+    all 1-child nodes ($N=128,144,160$) and $19 \to \mathbf{33/56}$ on 2-child
+    nodes (up to $44/56$ and $36/56$ under exact 402/512 half-step models). Wider
+    3- and 4-child blocks face an information-theoretic ceiling (any 512-bit
+    bijection is surjective, so an adversary controlling all four children can
+    invert it to skip $0.5$ rounds); even that worst-case vector shows no
+    statistical signal by $2.5/7$ rounds and satisfies signed-modular
+    $\mathrm{adp}^{\oplus}$ lower bounds of $14/18/21/23$ bits at
+    $2.5/3.0/3.5/4.0$ rounds (\S\ref{sec:instantiations},
     \S\ref{sec:limitations}).
 \end{itemize}
 
-\paragraph{Closing Door~2 on sponges: Row-0 multi-column tweak duplication.}
-On Keccak-$f[1600]$ ($64$-bit lanes) and MiniSHAKE128 (the reduced-width
-Keccak-$f[400]$ sponge with $16$-bit lanes, $r=144$, $c=256$), duplicating a
-compact tweak across multiple columns of Row~0 packs every Round-0 $\chi$ row
-with active tweak bits. Modeling non-interacting tweak-bit positions after
-$\theta$ as vertices of a $\chi_0$ interaction graph, Lean~4 proves the maximum
-independent set satisfies $\alpha \le 15 < 17$ on Keccak-$f[1600]$ and
-$\alpha \le 7$ (exact $4$) on MiniSHAKE128, eliminating 17-bit unconditional
-Round-0 cubes (conditional cube attacks~\cite{huang2017}, which fix state
-relations to cancel quadratic terms, fall outside this check).
+\paragraph{Closing Door~2 on sponges: rotated Row-0 tweak duplication (and Door~3).}
+On Keccak-$f[1600]$ ($64$-bit lanes), placing an unrotated duplicate tweak $t$
+in $(0,0)$ and $(1,0)$ suffers an algebraic self-cancellation after $\theta$
+($A'[1,0] = t \oplus D[1] = t \oplus t = \text{const}$, leaving $19/25$ active
+lanes and exact $\alpha(\chi_0) = 8$). Rotating lane $(1,0)$ by $24$ bits
+($3$ bytes, one instruction, zero extra lanes)---i.e., placing $t$ at $(0,0)$
+and $\mathrm{rotl}_{64}(t, 24)$ at $(1,0)$---eliminates that cancellation:
+$20/25$ lanes stay active, the $\chi_0$ quadratic graph grows to $1{,}024$ edges
+with exact maximum independent set $\alpha(\chi_0) = \mathbf{6}$ ($-25\%$), and
+every tweak bit $z$ lands at active columns $\{1, 4\}$ in row
+$(Y=1, Z=(21+z)\bmod 64)$, proving across all $2^5 = 32$ row states that
+\emph{no single-bit Round-0 Guo--Liu--Song linear structure exists for any key
+or padding} (same upgrade on Keccak-$f[800]$ at $\mathrm{rot}=8$ and
+MiniSHAKE128/$f[400]$ at $\mathrm{rot}=4$). However, Keccak's 5-column
+geometry still leaves a third opening---\textbf{Door~3}---on 4-child ($64\text{ B}
+= 8$-lane) single-block \code{thash\_block} calls: absorbing 8 attacker lanes
+fills two rows in three columns ($192$ bits of $\ker(\theta)$), and columns $1$
+and $3$ map under $\pi$ to four disjoint rows $Y \in \{0, 3, 4, 2\}$, giving
+$\alpha(\chi_0) = 128$ inside $\ker(\theta)$ and live 5-round 17-dimensional
+zero-sum cubes ($1600/1600$ zero bits; 7-round zero-sums in $2^{65}$) even with
+Rules~1--3 active. Restricting sponge \code{thash\_block} to binary $k=2$
+($\le 5$ distinct columns, $r_{\mathrm{eff}} \le 320$ bits per permutation)
+forces $\ker_\theta(M) = 0$ and closes Door~3 completely.
 
 \subsection{Rule 3: What \textsf{HMAC} Got Right---and How \texorpdfstring{\TWONMAC{}}{2-NMAC} Upgrades It in 4 Calls}
 \label{sec:rule3}
@@ -455,14 +477,15 @@ $0$ for $0^{2w}$) and an injectively encoded tag slot $(\text{dom}, \text{pass},
 where $\text{dom} \in \{\code{PRG}, \code{IN}, \code{OUT}, \code{CASCADE}\}$
 and $t \in \{0,1\}^{64}$ occupy disjoint bit fields.
 \begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Prefix-free keyed cascade $\Proc(K_{\mathrm{in}}, M)$:}
+  \item \textbf{Streaming prefix-free keyed cascade $\Proc(K_{\mathrm{in}}, M)$:}
     Encode $M$ injectively into a prefix-free sequence of $b_{\Proc} \ge 1$
-    blocks $M_1,\dots,M_{b_{\Proc}}$ by prepending the 64-bit byte length
-    $\mathrm{len}(M)$ (or using explicit domain-separated intermediate vs.\
-    final flags, as in BLAKE3's \code{CHUNK\_END} / NIST SP~800-185
-    prefix-free framing~\cite{kmac,blake3}). Initialize $h_0 \gets K_{\mathrm{in}}$,
-    iterate $h_i \gets F(h_{i-1}, M_i, \code{CASCADE}_i)$ where the chaining
-    value $h_{i-1}$ keys the next compression (matching Bellare's cascade
+    blocks $M_1,\dots,M_{b_{\Proc}}$ using end-of-stream domain separation
+    (\code{CASCADE\_MID} $\neq$ \code{CASCADE\_FIN} with unambiguous 10*
+    padding, as in BLAKE3's \code{CHUNK\_END}~\cite{blake3}), preserving exact
+    single-pass streaming (\code{io::Read}) without knowing $\mathrm{len}(M)$
+    up front. Initialize $h_0 \gets K_{\mathrm{in}}$, iterate
+    $h_i \gets F(h_{i-1}, M_i, \code{CASCADE}_i)$ where the chaining value
+    $h_{i-1}$ keys the next compression (matching Bellare's cascade
     model~\cite{bellare2006,gazi2014}), and return $D = h_{b_{\Proc}} \in \{0,1\}^w$.
   \item \textbf{Two-pass outer wrapper \Dbl{}:}
     For same-key $K$ and two words $(X, Z) \in \{0,1\}^w \times \{0,1\}^w$:
@@ -582,7 +605,14 @@ is the probability that two distinct messages under an independent random key
 $K_{\mathrm{in}}(t_j)$ collide in the prefix-free cascade $\Proc$, bounded via
 Bellare~\cite{bellare2006} and Ga\v{z}i--Pietrzak--Ryb\'{a}r~\cite{gazi2014}
 by $O(q_j \ell \cdot \Adv^{\mathrm{prf}}_{F_{\mathrm{cas}}} + q_j^2 \ell / 2^w)$
-(with the exact tight $q_j^2 \ell / 2^w$ term of~\cite{gazi2014}).
+(with the exact tight $q_j^2 \ell / 2^w$ term of~\cite{gazi2014}; note that
+keyed Merkle-tree $\Proc$ instantiations such as keyed BLAKE3 need only
+standard fixed-key TPRF security for $F(K_{\mathrm{in}}, \cdot, \cdot)$ rather
+than a chaining-value PRF assumption). Moreover, \Dbl{} is a robust combiner
+(surviving complete compromise of Pass~0 or Pass~1 individually) and enforces a
+fixed-$X$ collision barrier: for $Z_1 \neq Z_2$, neither an $F_0$ collision nor
+an $F_1$ input collision alone can produce a \Dbl{} output collision (verified
+in Lean~4).
 \end{theorem}
 
 \begin{proof}[Proof sketch]
@@ -620,7 +650,7 @@ three verification tiers:
     finite-table collision bound in Lemma~\ref{lem:double_b0} (algebraic and
     combinatorial lemmas, distinct from probabilistic game-hopping proofs in
     EasyCrypt).
-  \item \textbf{Tier 2 --- SAT-certified word-level active-$G$ bounds (\code{drat-trim}, $246$ receipts):}
+  \item \textbf{Tier 2 --- SAT-certified word-level active-$G$ bounds (\code{drat-trim}, $255$ receipts):}
     Lower bounds on active 32-bit BLAKE3 quarter-round ($G$) calls proved via
     Kissat and independently verified by \code{drat-trim}, using word-activity
     clauses exhaustively verified against concrete 32-bit $G$ ($128$ forbidden
@@ -652,18 +682,18 @@ three verification tiers:
   Unchecked (64\,B BLAKE3 XOF, SHA-256, AES-MMO) &
   Late words ($m_{8..15}$, $W_{15}$), sparse $\chi_0$ tweaks &
   Aliases MAC onto single-pass hash. Causes 4 keyed-vs.-collision inversions (SHA-3, TurboSHAKE, MiniSHAKE, Ascon) and full MD4/MD2 breaks. \\[4pt]
-\textbf{Generic black-box} (\TWONMAC{}, \Mix{}, Dual-Pipe) &
+\textbf{Generic black-box} (\TWONMAC{}, $\mathsf{Mix64}^*$, Dual-Pipe) &
   Wide-pipe / Dual-Pipe (research $1N$ on legacy MD); Sum-of-PRPs on AES &
-  \Mix{} on 64\,B blocks (10 XORs, byte-aligned rotations) &
+  $\mathsf{Mix64}^*$ on 64\,B blocks (16 XORs, byte-aligned $\mathrm{GL}(2)$) &
   Domain-separated $K_{\mathrm{in}}(t)$ + \Dbl{} (no \code{ipad}/\code{opad} related keys). Cuts best-known broken rounds ($\downarrow$): SHA-1 $-14$s, MD5 $-24$s, MD4 $-29$s, MD2 $-10$r. \\[4pt]
 \textbf{White-box ARX} (BLAKE3, BLAKE2b, ChaCha20) &
   32\,B folded output ($256$\,b hidden at $N=128$); avoids 64\,B XOF &
-  \Mix{} gives $\ker(\code{R0\_Col}) = \ker(\code{R0\_Diag}) = \{0\}$ (1/2-child $N=128$) &
-  BLAKE3 7r min active $G$ ($\uparrow$): $41/56$ (1-child), $33/56$ (2-child); 1.5r single-byte DL no signal ($\le 4.50\sigma$). ChaCha20 broken ($\downarrow$): $6/20 \to 3/20$. \\[4pt]
+  $\mathsf{Mix64}^*$ gives $4/4$ \code{R0\_Col} cols/byte; $\ker = \{0\}$ (1/2-child \& hi-half) &
+  BLAKE3 7r min active $G$ ($\uparrow$): $43/56$ (1-child), $33/56$ (2-child); 1.5r single-byte \& periodic DL no signal ($\le 4.19\sigma$). ChaCha20 broken ($\downarrow$): $6/20 \to 3/20$. \\[4pt]
 \textbf{White-box Sponge} (SHA-3, TurboSHAKE, MiniSHAKE, Ascon) &
   Capacity $c \ge 2N$ (covers public \Th{} and keyed modes uniformly) &
-  Row-0 multi-column tweak duplication (Lean~4 $\alpha \le 15 < 17$) &
-  \TWONMAC{} separates $sk$ from 1088\,b rate blocks. Cuts best-known broken rounds ($\downarrow$): SHA-3 $7/24 \to 4/24$, Ascon $5/12 \to 2/12$. \\
+  Rotated Row-0 dup $(0,0)+(1,0,\mathrm{rot}{=}24)$ ($\alpha = 6$, 0 R0 lin.\ struct.) &
+  \TWONMAC{} separates $sk$ from 1088\,b rate blocks; binary $k \le 2$ closes Door~3 ($\ker_\theta = 0$). Cuts broken rounds ($\downarrow$): SHA-3 $7/24 \to 4/24$, Ascon $5/12 \to 2/12$. \\
 \bottomrule
 \end{tabularx}
 \caption{\textbf{Four-layer instantiation spectrum from naive single-pass hashing to white-box-tuned backends.}
@@ -715,13 +745,14 @@ multi-byte difference (Table~\ref{tab:mix64}).
 \toprule
 \textbf{Input Shape} & \textbf{Bytes} & \textbf{\code{R0\_Col} Ker ($\downarrow$)} & \textbf{7r Min $G$/56 ($\uparrow$)} & \textbf{1.5r Bias ($\le 4.5\sigma$, noise)} \\
 \midrule
-1-child ($N=128 / 144 / 160$) & $16 / 18 / 20$ & $0 / 0 / 0$ bits     & \textbf{41 / 41 / 37} & $3.37 / 3.76 / 3.34\sigma$ \\
-2-child ($N=128 / 144 / 160$) & $32 / 36 / 40$ & $0 / 32 / 64$ bits   & \textbf{33 / 28 / 20} & $3.58 / 4.01 / 3.82\sigma$ \\
-3-child ($N=144 / 160$)       & $54 / 60$      & $176 / 224$ bits     & \textbf{15 / 15}      & $4.20 / 3.63\sigma$ \\
-4-child ($N=128$)             & $64$           & $256$ bits           & \textbf{15}           & $4.50\sigma$ \\
+1-child ($N=128 / 144 / 160$) & $16 / 18 / 20$ & $0 / 0 / 0$ bits     & \textbf{43 / 43 / 43} & $3.34$--$3.85\sigma$ \\
+2-child ($N=128 / 144 / 160$) & $32 / 36 / 40$ & $0 / 32 / 64$ bits   & \textbf{33 / 28 / 20} & $3.58$--$3.85\sigma$ \\
+3-child ($N=144 / 160$)       & $54 / 60$      & $176 / 224$ bits     & \textbf{15 / 15}      & $3.63$--$3.85\sigma$ \\
+4-child ($N=128$)             & $64$           & $256$ bits           & \textbf{15}           & $3.85\sigma$ ($4.19\sigma$ per.) \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{Exact $\mathbb{F}_2$ Round-0 kernels, SAT-certified 7-round BLAKE3 active-$G$ lower bounds, and 1.5-round empirical DL sweeps for \Mix{}.}}
+\caption{\textbf{Exact $\mathbb{F}_2$ Round-0 kernels, SAT-certified 7-round BLAKE3 active-$G$ lower bounds, and 1.5-round empirical DL sweeps for $\mathsf{Mix64}^*$.}
+  All 64 single-byte flips ($\le 3.85\sigma$) and all 32 periodic $(i,i+8)$ pairs ($\le 4.19\sigma$) show no signal on BLAKE3 $1.5$r and BLAKE2b $1.5$r ($\le 4.35\sigma$ at $m_{0..7}$, $\le 4.59\sigma$ at $m_{4..11}$).}
 \label{tab:mix64}
 \end{table}
 
@@ -800,16 +831,20 @@ When we define \SLINCS{}~\cite{blincs} on top of our Wave-3 interface
 $(\PRG{}, \Th{}, \mathsf{MAC})$, we retain \code{PK.seed}+address multi-target
 binding~\cite{hrs2016} while every white-box defense moves out of the signature
 spec and into four clean symmetric calls (Table~\ref{tab:slincs_map})---and
-even hedged per-signature salt derivation collapses to two lines of standard
-\code{mac}:
+even hedged per-signature salt derivation collapses into a single 4-call
+\textbf{Hedged-\TWONMAC{}} that places \code{opt\_rand} directly in \Dbl{}'s
+$Z$ slot (cutting the naive two-MAC composition from $8$ calls to $4$, while
+specializing byte-for-byte to Eq.~\eqref{eq:twonmac} at $\code{opt\_rand} = 0$):
 \begin{verbatim}
-    let k_salt = SecretKey(mac(&sk_prf, SALT_KEY, &opt_rand));
-    let salt_r = mac(&k_salt, SALT, msg);
+    K_in   = F(sk_prf, opt_rand || 0, (IN,  0, SALT))
+    D      = Process(K_in, msg)
+    salt_r = Double(sk_prf, D, opt_rand, OUT, SALT)
 \end{verbatim}
-When the random-number generator is healthy, \code{k\_salt} is a one-time
-ephemeral key used once and discarded (zero reused secret state ever sees
-attacker bytes); even if the RNG breaks and repeats \code{opt\_rand},
-\code{salt\_r} falls back to full \TWONMAC{} security.
+When the random-number generator is healthy, \code{K\_in} is a one-time
+ephemeral key and \Dbl{} keeps \code{salt\_r} uniform to within
+$q(q-1)/2^{w+1} < 2^{-195}$ even if \Proc{} were completely broken; when the
+RNG sticks and repeats \code{opt\_rand}, it falls back to full \TWONMAC{}
+security.
 
 \begin{table}[t]
 \centering
@@ -822,13 +857,11 @@ attacker bytes); even if the RNG breaks and repeats \code{opt\_rand},
 1. Expand leaf \& chain secrets & \code{prg} &
   Expands one master seed across fixed tree coordinates at $1\times$ single-pass speed under Rule~1 ($L_{\mathrm{out}} \le W - 2N$). \\[3pt]
 2. Hash public Merkle, FORS, \& WOTS nodes & \code{thash\_block} &
-  Applies one byte-aligned \Mix{} call to $1$- to $k$-child blocks ($k = \lfloor 64/n \rfloor$: $4$-ary at $N=128$, $3$-ary at $N=144,160$), preserving \code{PK.seed}+address multi-target binding~\cite{hrs2016}. \\[3pt]
-3. Derive hedged per-signature salt $R$ & \code{mac} ($\times 2$) &
-  \code{k\_salt = SecretKey(mac(\&sk\_prf, SALT\_KEY, \&opt\_rand));}\newline
-  \code{salt\_r = mac(\&k\_salt, SALT, msg);}\newline
-  Healthy RNG: one-time \code{k\_salt} (nested PRF composition; hedged per~\cite{bbn2009,aranha2020}). Stuck RNG: full \TWONMAC{} security. \\[3pt]
+  Applies one byte-aligned $\mathsf{Mix64}^*$ call to $1$- to $k$-child blocks ($k = \lfloor 64/n \rfloor$: $4$-ary at $N=128$, $3$-ary at $N=144,160$ on ARX/MD; binary $k=2$ on sponges to close Door~3), preserving \code{PK.seed}+address binding~\cite{hrs2016}. \\[3pt]
+3. Derive hedged per-signature salt $R$ & \code{mac} (hedged, 4 calls) &
+  \code{Hedged-2-NMAC(sk\_prf, SALT, msg, opt\_rand)}: $K_{\mathrm{in}} = F(sk_{\mathrm{prf}}, \code{opt\_rand}\|0, \code{IN})$, $D = \Proc(K_{\mathrm{in}}, M)$, $R = \Dbl(sk_{\mathrm{prf}}, D, \code{opt\_rand}, \code{OUT})$. Specializes to \TWONMAC{} at $\code{opt\_rand}=0$; saves 4 calls vs.\ nested \code{mac}$\times 2$~\cite{bbn2009,aranha2020}. \\[3pt]
 4. Compute public digest \& leaf indices & \code{thash} (streaming) &
-  Derives $K_{\text{msg}} = \Dbl(PK.\text{seed}, R, PK.\text{root}, \code{MSG}, 0)$, streams $M$, and finishes with public \Dbl{} (a structural hardener for the public $\mathsf{eTCR}$/$\mathsf{ITSR}$ step; $+2$ compression calls per signature on top of streaming $M$). \\
+  Derives $K_{\text{msg}} = \Dbl(PK.\text{seed}, R, PK.\text{root}, \code{MSG}, 0)$, streams $M$, and finishes with public \Dbl{} (moves the public digest reduction from 1-stage to 2-stage root-indexed $\mathsf{ITSR}$; $+2$ compression calls on top of streaming $M$). \\
 \bottomrule
 \end{tabularx}
 \caption{\textbf{What \SLINCS{} delegates to the Wave-3 symmetric layer.}
@@ -888,11 +921,11 @@ mitigation~\cite{hrs2016}.
 \toprule
 \textbf{Primitive (Full)} & \textbf{CR ($\downarrow$)} & \textbf{1-Pass ($\downarrow$)} & \textbf{3-Rule ($\downarrow$)} & \textbf{Which Rule Closed It \& Best-Known Attack Basis ($\downarrow$)} \\
 \midrule
-SHA-3 (24r)$^\dagger$  & 6/24  & \textcolor{crred}{\textbf{7/24}}   & \textcolor{slincsgreen}{\textbf{4/24}}  & \textbf{Rules 3+2:} \TWONMAC{} bolts Door~1 (7r $\ker(\theta)$ $2^{68}$)~\cite{dinur2013,huang2017}; Row-0 dup bolts Door~2 (Lean~4 $\alpha\le 15<17$). \\
+SHA-3 (24r)$^\dagger$  & 6/24  & \textcolor{crred}{\textbf{7/24}}   & \textcolor{slincsgreen}{\textbf{4/24}}  & \textbf{Rules 3+2:} \TWONMAC{} bolts Door~1 (7r $\ker(\theta)$ $2^{68}$)~\cite{dinur2013,huang2017}; $(0,0)+(1,0,\mathrm{rot}{=}24)$ bolts Door~2 ($\alpha=6$, 0 R0 lin.\ struct.); binary $k\le 2$ closes Door~3. \\
 TurboSHAKE128 (12r)    & 5/12  & \textcolor{crred}{\textbf{7/12}}   & \textcolor{slincsgreen}{\textbf{4/12}}  & \textbf{Rules 3+2:} Same Keccak permutation, 12-round variant (RFC~9861~\cite{turboshake}); closes 7r inversion. \\
 MiniSHAKE128 (12r)     & 5/12  & \textcolor{crred}{\textbf{6/12}}   & \textcolor{slincsgreen}{\textbf{4/12}}  & \textbf{Rules 3+2:} Keccak-$f[400]$ Lean~4 $\alpha\le 7$ (exact 4); 9-D 4r cube $512/512\to 0/512$ output bits. \\
 Ascon (12r)            & 4/12  & \textcolor{crred}{\textbf{5/12}}   & \textcolor{slincsgreen}{\textbf{2/12}}  & \textbf{Rules 3+2:} Lean~4 deg-2 S-box; 5r cube ($2^{109}$)~\cite{ascon2021,rohit2021} vs.\ 4r CR. \\
-BLAKE3 (7r)            & 3/7   & 2/7                                & \textcolor{slincsgreen}{\textbf{1/7}}   & \textbf{Rules 1+2:} Single-pass 32\,B baseline 2/7 (64\,B XOF 2.5r; live 2.0r in 3.53\,s); \Mix{} 41/56 \& 33/56 $G$; CR~\cite{goldzweig2026}. \\
+BLAKE3 (7r)            & 3/7   & 2/7                                & \textcolor{slincsgreen}{\textbf{1/7}}   & \textbf{Rules 1+2:} Single-pass 32\,B baseline 2/7 (64\,B XOF 2.5r; live 2.0r in 3.53\,s); $\mathsf{Mix64}^*$ 43/56 \& 33/56 $G$; CR~\cite{goldzweig2026}. \\
 BLAKE2b (12r)          & 4/12  & 3/12                               & \textcolor{slincsgreen}{\textbf{2/12}}  & \textbf{Rule 2:} Single-pass 3r MAC $38.95\sigma$~\cite{blake2}; \Mix{} 2.0r no signal ($3.76$--$4.26\sigma$). \\
 ChaCha20 (20r)         & 6/20  & 6/20                               & \textcolor{slincsgreen}{\textbf{3/20}}  & \textbf{Rule 1:} Unfolded feedforward PNB 6r ($2^{77.4}$)~\cite{aumasson2008,coutinho2021}; 32\,B fold 3/20. \\
 AES-256 (14r)          & 6/14  & 6/14                               & \textcolor{slincsgreen}{\textbf{3/14}}  & \textbf{Rule 1:} Single-perm MMO 6r ($2^{120}$); 2-call Sum-of-PRPs 3/14~\cite{lucks2000,dai2017}. \\
@@ -963,18 +996,26 @@ search~\cite{vow1999,wiener2004,bernstein2009}.
 \label{sec:limitations}
 
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Full 64-byte blocks ($k=4, N=128$):}
+  \item \textbf{Full 64-byte blocks ($k=4, N=128$) on ARX and sponges (Door~3):}
     Every bijection on $\{0,1\}^{512}$ is surjective, so an adversary who
-    simultaneously controls all four children of a 4-ary \code{thash\_block}
-    call can invert \Mix{} to zero \code{R0\_Col}, skipping $0.5$ rounds; even
-    that worst-case vector shows no signal at $2.5/7$ rounds in our sweeps.
-    Applications requiring $\ker(\code{R0\_Col}) = \{0\}$ unconditionally
-    restrict \code{thash\_block} to $k \le 2$ children (paying $+8.9\%$ Sign
-    and $+24.3\%$ Verify calls in \SLINCS{}).
-  \item \textbf{Single-pipe SHA-256 and legacy baselines:}
+    simultaneously controls all four children of a 4-ary ARX \code{thash\_block}
+    call can invert $\mathsf{Mix64}^*$ to zero \code{R0\_Col} (skipping $0.5$
+    rounds; signed-modular SAT bounds still prove $14/18/21/23$ bits at
+    $2.5/3.0/3.5/4.0$ rounds and empirical sweeps show no signal by $2.5/7$
+    rounds). On Keccak-$f[1600]$ sponges, 4-child ($64\text{ B} = 8$-lane)
+    absorption additionally opens Door~3 ($\alpha(\chi_0) = 128$ inside
+    $\ker(\theta)$, live 5r 17-D zero-sum cubes, 7r in $2^{65}$). Applications
+    requiring $\ker(\code{R0\_Col}) = \{0\}$ (ARX) or $\ker_\theta(M) = 0$
+    (sponges) unconditionally restrict \code{thash\_block} to binary $k \le 2$
+    (paying $+8.9\%$ Sign and $+24.3\%$ Verify calls in \SLINCS{}).
+  \item \textbf{Single-pipe SHA-256, multi-user key width, and legacy baselines:}
     Rule~1 steers SHA-2 deployments at $N=128$ to SHA-512/256 or Dual-Pipe
-    SHA-256, as single-pipe SHA-256 leaves $0$ hidden state bits; legacy hashes
-    (MD4, MD5, MD2, SHA-1) appear only as research stress tests.
+    SHA-256, as single-pipe SHA-256 leaves $0$ hidden state bits. At
+    internet-scale multi-user populations ($U = 10^{15}$), \TWONMAC{} requires
+    $|sk| \ge N + \log_2 U \ge 178$ bits, so 128-bit-key backends (AES-128,
+    Ascon-128) drop to $78.2$-bit multi-user key security unless bound with a
+    per-user public seed or upgraded to 256-bit keys. Legacy hashes (MD4, MD5,
+    MD2, SHA-1) appear only as research stress tests.
   \item \textbf{Reduced-round focus, formalization scope, and native primitives:}
     Full-round deployed standards (SHA-3, BLAKE3, SHA-2, Ascon, AES) remain
     unbroken; our margins record best-known reduced-round attacks and empirical
@@ -1026,7 +1067,9 @@ $c_{\mathrm{sort}} = 4$.
     $\AT = (\rho M_{\mathrm{mem}}) \cdot (W_{\mathrm{vOW}} / N_{\mathrm{cores}})$
     until communication saturates at the bisection limit
     $M_{\mathrm{mem}} = \sqrt{2S/\rho} = 2^{(b+18)/4}$, yielding
-    $\log_2(\AT) = \frac{5}{8}b + 1.5 = 0.625b + 1.5$.
+    $\log_2(\AT) = \log_2(2.5) + \frac{5}{8}b - 2.25 \approx 0.625b - 0.93$
+    (or $0.625b + 0.07$ when total silicon area counts both cores and SRAM,
+    $A = 2N_{\mathrm{cores}}$).
   \item \textbf{2D mesh-sorted MITM (balanced $T \approx M_{\mathrm{mem}}$):}
     Generating and sorting $M_{\mathrm{mem}}$ entries on a 2D mesh of area
     $A = \rho M_{\mathrm{mem}}$ requires

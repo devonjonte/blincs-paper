@@ -129,7 +129,7 @@ chaining flaw~\cite{pkc22}. Yet for NIST FIPS~205's standardized
 \SLHDSA{}-SHAKE and \SLHDSA{}-SHA2 wrappers, security justification rested on
 \emph{black-box security reductions}~\cite{hk22,bdhms24} and generic
 indifferentiability rather than iterative reduced-round white-box audits of
-concrete byte layouts. \SLINCS{} generalizes that concrete tradition through six wrapper choices: a single 64-byte parity-folded \code{Pack(L,R)} tree-node layout, a uniform hidden-state floor $L_{\mathrm{out}} \le W - 2N$ (leaving at least $2N$ hidden internal bits from a $W$-bit state), duplicated 58-bit Row-0 tweaks on degree-2 sponges, a fixed-key two-pass randomizer combiner (\code{Double}) with length-tagged message hashing (\code{Process}), 256-bit seeds with 21-bit parameter-set and \code{PK.root} binding, and a shallow $d=3$ binary hypertree. Across \textbf{fifteen} symmetric families, backed by 28 Lean~4.34.1 proof modules (zero \code{sorry}, zero \code{native\_decide}) and 246 independently verified \code{drat-trim} SAT certificates, \SLINCS{} avoids every collision-resistance inversion and achieves a strictly wider reduced-round margin than \SLHDSA{} on \textbf{fourteen of fifteen} families (tying only on baseline zero-hidden-state single-pipe SHA-256).
+concrete byte layouts. \SLINCS{} generalizes that concrete tradition through six wrapper choices: a single 64-byte parity-folded \code{Pack(L,R)} tree-node layout, a uniform hidden-state floor $L_{\mathrm{out}} \le W - 2N$ (leaving at least $2N$ hidden internal bits from a $W$-bit state), duplicated 58-bit Row-0 tweaks on degree-2 sponges, a fixed-key two-pass randomizer combiner (\code{Double}) with length-tagged message hashing (\code{Process}), 256-bit seeds with 21-bit parameter-set and \code{PK.root} binding, and a shallow $d=3$ binary hypertree. Across \textbf{fifteen} symmetric families, backed by 28 Lean~4.34.1 proof modules (zero \code{sorry}, zero \code{native\_decide}) and 255 independently verified \code{drat-trim} SAT certificates, \SLINCS{} avoids every collision-resistance inversion and achieves a strictly wider reduced-round margin than \SLHDSA{} on \textbf{fourteen of fifteen} families (tying only on baseline zero-hidden-state single-pipe SHA-256).
 \end{abstract}
 
 \vspace{-0.4em}
@@ -852,7 +852,7 @@ Every reduced-round margin difference across all fifteen families traces back to
 
 Every structural claim above rests on kernel-checked Lean~4.34.1 theorems in
 the \code{hash-collision-frontier} repository
-(28 Lean~4.34.1 modules with zero \code{sorry} and zero \code{native\_decide}, paired with 246 independently checked \code{drat-trim} SAT certificates). Table~\ref{tab:ledger} lists the highest
+(28 Lean~4.34.1 modules with zero \code{sorry} and zero \code{native\_decide}, paired with 255 independently checked \code{drat-trim} SAT certificates). Table~\ref{tab:ledger} lists the highest
 \emph{broken} round count ($<2^{128}$ single-user $\AT$) across all
 \textbf{fifteen} symmetric families.
 
