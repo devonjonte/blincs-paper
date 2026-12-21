@@ -842,8 +842,8 @@ sticks, it falls back cleanly to deterministic single-key \textsf{NMAC}.
   Expands one master seed across fixed tree coordinates at $1\times$ single-pass speed under Rule~1 ($L_{\mathrm{out}} \le W - 2N$). \\[3pt]
 2. Hash public Merkle, FORS, \& WOTS nodes & \code{thash\_block} &
   Applies one byte-aligned \Mix{} call to $1$- to $k$-child blocks ($k = \lfloor 64/n \rfloor$: $4$-ary at $N=128$, $3$-ary at $N=144,160$ on ARX/MD; binary $k=2$ on sponges to close Door~3), preserving \code{PK.seed}+address binding~\cite{hrs2016}. \\[3pt]
-3. Derive hedged salt $R$ \& Tripwire mask & \code{mac} (3 calls) &
-  3-call \TWONMAC{} on \code{meta8 || ctxFrame(ctx, M)} + optional read-only \code{TripwireKey} mask inside $R = R_{\mathrm{msg}}[28\,\text{B}] \,\|\, R_{\mathrm{slot}}[4\,\text{B}]$ (zero extra sig bytes; saves 5 calls vs.\ nested \code{mac}$\times 2$~\cite{bbn2009,aranha2020}). \\[3pt]
+3. Derive hedged salt $R$ \& Audit mask & \code{mac} (3 calls) &
+  3-call \TWONMAC{} on \code{meta8 || ctxFrame(ctx, M)} + optional read-only \code{AuditKey} mask inside $R = R_{\mathrm{msg}}[28\,\text{B}] \,\|\, R_{\mathrm{slot}}[4\,\text{B}]$ (zero extra sig bytes; saves 5 calls vs.\ nested \code{mac}$\times 2$~\cite{bbn2009,aranha2020}). \\[3pt]
 4. Compute public CR-free digest $X$ & \code{thash} (3 steps) &
   $K_{\text{msg}} = F(P, \Mix(R_{\text{msg}} \| \text{shape}_4 \| PK.\text{root} \| 0), \code{0xC})$, $D = \code{keyed\_hash}(K_{\text{msg}}, \code{ctxFrame}(ctx, M))$, $X = F(P, \Mix(D \| R), \code{0x1})$ (CR-free $\mathsf{eTCR}$ + BUFF $\mathsf{EO}$; strictly $1$ call/try on $R_{\text{slot}}$). \\
 \bottomrule
