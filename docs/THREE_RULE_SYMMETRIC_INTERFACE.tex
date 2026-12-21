@@ -1,0 +1,1015 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\emergencystretch=1.8em
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{tcolorbox}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\tcbuselibrary{skins,breakable}
+
+\definecolor{slincsgreen}{HTML}{047857}
+\definecolor{slhblue}{HTML}{1D4ED8}
+\definecolor{crred}{HTML}{B91C1C}
+\definecolor{slateink}{HTML}{1E293B}
+\definecolor{softbg}{HTML}{F8FAFC}
+\definecolor{softgreen}{HTML}{ECFDF5}
+\definecolor{softred}{HTML}{FEF2F2}
+\definecolor{softblue}{HTML}{EFF6FF}
+\definecolor{bordergray}{HTML}{CBD5E1}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=slhblue,
+  citecolor=slincsgreen,
+  urlcolor=slhblue,
+  pdftitle={A Three-Rule Interface for Symmetric Cryptography: Role Separation, Byte-Aligned First-Round Mixing, and 2-NMAC},
+  pdfauthor={Devon Jonte}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slateink}A Three-Rule Interface for Symmetric Cryptography}
+\fancyhead[R]{\small\color{slateink}Role Separation, Mix64, and 2-NMAC}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\captionsetup{font=small,labelfont=bf,margin=6pt}
+
+\newtcolorbox{takeawaybox}[1]{
+  colback=softgreen,
+  colframe=slincsgreen,
+  coltitle=white,
+  fonttitle=\bfseries\sffamily,
+  title={#1},
+  arc=3pt,
+  boxrule=0.8pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  breakable
+}
+
+\newtcolorbox{storybox}[1]{
+  colback=softblue,
+  colframe=slhblue,
+  coltitle=white,
+  fonttitle=\bfseries\sffamily,
+  title={#1},
+  arc=3pt,
+  boxrule=0.8pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  breakable
+}
+
+\newtcolorbox{scopebox}[1]{
+  colback=softbg,
+  colframe=slateink,
+  coltitle=white,
+  fonttitle=\bfseries\sffamily,
+  title={#1},
+  arc=3pt,
+  boxrule=0.8pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  breakable
+}
+
+\newcommand{\SLHDSA}{\ensuremath{\mathsf{SLH\mathchar`-DSA}}}
+\newcommand{\SLINCS}{\ensuremath{\mathsf{SLINCS}}}
+\newcommand{\TWONMAC}{\ensuremath{\mathsf{2\mathchar`-NMAC}}}
+\newcommand{\Mix}{\ensuremath{\mathsf{Mix64}}}
+\newcommand{\Dbl}{\ensuremath{\mathsf{Double}}}
+\newcommand{\Proc}{\ensuremath{\mathsf{Process}}}
+\newcommand{\Th}{\ensuremath{\mathsf{Th}}}
+\newcommand{\PRG}{\ensuremath{\mathsf{PRG}}}
+\newcommand{\AT}{A\!\times\!T}
+\newcommand{\Adv}{\ensuremath{\mathrm{Adv}}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+
+\title{\vspace{-1.2em}\bfseries\Large A Three-Rule Interface for Symmetric Cryptography:\\[0.25em]
+\large Role Separation, Byte-Aligned First-Round Mixing, and \TWONMAC{}}
+
+\author{Devon Jonte\\[0.2em]
+{\small\color{slateink}Working Paper --- December 21, 2026}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.4em}
+
+\begin{abstract}
+\noindent
+Cryptographic protocols rely on three familiar symmetric operations:
+expanding a secret seed at fixed protocol coordinates (random-access
+pseudorandom generation, \PRG{}), hashing public data under a public instance
+seed and tweak (tweakable hashing, \Th{}), and authenticating untrusted bytes
+under a secret key ($\mathsf{MAC}$). Although black-box proofs treat each role
+as weaker than collision resistance, collapsing them onto the same single-pass
+hash call $H(\text{key} \,\|\, \text{tweak} \,\|\, \text{data})$ exposes
+concrete round-reduced primitives to structure-aware attacks that reach more
+rounds than unkeyed collision search on SHA-3 (7 of 24 rounds vs.\ 6),
+TurboSHAKE128 (7 of 12 vs.\ 5), MiniSHAKE128 (6 of 12 vs.\ 5), and Ascon (5 of
+12 vs.\ 4).
+
+We organize symmetric hardening around the standard $(\PRG{}, \Th{},
+\mathsf{MAC})$ boundary and introduce no new protocol abstractions. A
+typed interface separates public seeds from secret keys at compile time, and
+conformant backends follow three concrete design rules: \textbf{(1) a
+hidden-state output ceiling} ($L_{\mathrm{out}} \le W - 2N$ for compression
+functions and capacity $c \ge 2N$ for sponges); \textbf{(2) first-round input
+mixing} via \Mix{}, a 10-XOR, byte-aligned reversed-Feistel bijection for
+64-byte add--rotate--XOR (ARX) and SHA-2 blocks (with SAT-certified 7-round
+BLAKE3 active quarter-round bounds) and Row-0 tweak duplication for degree-2
+sponges; and \textbf{(3) \TWONMAC{}}, a domain-separated, prefix-free
+\textsf{NMAC} variant finished by a two-pass outer wrap (\Dbl{}) with an
+explicit tweakable-PRF reduction and no \code{ipad}/\code{opad} related-key
+assumption. As a case study, we express the \SLINCS{} stateless hash-based
+signature scheme over this interface and evaluate fifteen reduced-round
+symmetric families under a two-dimensional area$\times$time model. The three
+rules eliminate every observed keyed-vs.-collision inversion, and we state
+precisely which claims rest on formal proofs, SAT bounds, and empirical
+measurement.
+\end{abstract}
+
+\begin{takeawaybox}{Contributions and Scope at a Glance}
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt,topsep=1pt]
+  \item \textbf{Typed role-separated interface (\S\ref{sec:interface}):}
+    Exposes $(\PRG{}, \Th{}, \mathsf{MAC})$ with distinct \code{PublicSeed} and
+    \code{SecretKey} types, explicitly separating nominal type checks from
+    caller and backend obligations.
+  \item \textbf{Concrete constructions with explicit bounds (\S\ref{sec:interface}--\S\ref{sec:instantiations}):}
+    Specifies \TWONMAC{} with a single-user tweakable-PRF reduction
+    (Theorem~\ref{thm:twonmac}). Analyzes byte-aligned \Mix{} with exact
+    $\mathbb{F}_2$ kernels and sound 7-round BLAKE3 active-$G$ lower bounds,
+    and quantifies BLAKE3's 32-byte folded vs.\ 64-byte XOF margin.
+  \item \textbf{Modular \SLINCS{} delegation \& 15-family margin study (\S\ref{sec:slincs}):}
+    Maps \SLINCS{}'s four symmetric roles onto $(\PRG{}, \Th{},
+    \mathsf{MAC})$ and compares single-pass templates against three-rule
+    backends across fifteen families, including standardized NIST FIPS~205
+    SHAKE256 and SHA-2 baselines.
+\end{enumerate}
+\end{takeawaybox}
+
+\section{Introduction: Separating Input Contracts in Symmetric Backends}
+\label{sec:intro}
+
+Consider a developer building a new protocol library---a key-exchange
+handshake, an encrypted wallet, or a Merkle-authenticated log. The library
+routinely performs three distinct symmetric jobs:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Derive a subkey} from a master secret at a fixed,
+    protocol-defined coordinate (\PRG{}): secret seed plus non-adversarial
+    index.
+  \item \textbf{Hash a public record} under a public instance seed and context
+    tweak (\Th{}): public seed, public tweak, and untrusted data.
+  \item \textbf{Authenticate a peer-controlled transcript} ($\mathsf{MAC}$):
+    secret key, public tweak, and attacker-chosen bytes.
+\end{enumerate}
+All three jobs can share one backend primitive, yet they carry
+different input contracts. This paper proposes an interface pattern for new
+protocol designs (leaving deployed protocols such as TLS and Noise untouched)
+that surfaces those three input contracts at the API boundary and specifies
+three concrete backend rules that increase reduced-round design margins across
+modern symmetric families.
+
+\paragraph{Why single-pass collapse creates reduced-round inversions.}
+In the black-box oracle model, an $N$-bit hash resists collisions up to
+$2^{N/2}$ queries, whereas distinguishing a \PRG{}, forging a $\mathsf{MAC}$,
+or finding a target collision in \Th{} requires $2^N$ queries. When designers
+implement all three roles through the same single-pass hash call
+$H(\text{key} \,\|\, \text{tweak} \,\|\, \text{data})$---for instance, placing
+a secret key directly beside attacker-chosen message lanes in a sponge
+permutation, or reading an unfolded 64-byte extendable-output function (XOF)
+state in a secret generator---concrete structure-aware attacks can break
+\emph{more} rounds of the keyed or tweaked mode than unkeyed collision search
+reaches on the same primitive. Throughout, \emph{white-box} means
+structure-aware analysis with full knowledge of the round function, as opposed
+to black-box oracle models; it does not refer to white-box software
+obfuscation.
+
+Consider Keccak-$f[1600]$ (the permutation behind SHA-3) reduced to 7 of its
+24 rounds: the best known collision attacks reach 6
+rounds~\cite{dinur2012,qiao2017}, yet placing a 256-bit secret key alongside
+attacker-chosen lanes in one permutation leaves $512$ message bits in the
+kernel of Keccak's linear diffusion layer $\theta$, enabling cube and
+conditional-cube key-recovery attacks at 7 rounds in $2^{68}$
+work~\cite{dinur2013,guo2016,huang2017}. We call this a
+\emph{keyed-vs.-collision inversion}: cube attacks exploit chosen-input
+degrees of freedom that collision search lacks, so a naive single-pass keyed
+wrapper can lose rounds that collision resistance still protects. Full-round
+deployed standards (24-round SHA-3, BLAKE3 with its standard 7 rounds, and
+64-step SHA-256) remain unbroken; our goal is \emph{design-margin hygiene}
+that keeps keyed and tweaked modes ahead of raw collision resistance even
+under aggressive round reductions.
+
+\paragraph{Contributions and relationship to prior work.}
+Role separation, domain-separated key derivation, wide-pipe truncation, and
+nested MACs are well-established tools~\cite{bck1996,lucks2005,bellare2006,krawczyk2010,sphincs,bdg2020}.
+Our contribution is an integrated engineering and cryptanalytic package:
+(i)~a typed $(\PRG{}, \Th{}, \mathsf{MAC})$ API contract clearly separating
+compile-time checks from semantic backend obligations (\S\ref{sec:interface});
+(ii)~the \TWONMAC{} construction with a self-contained single-user
+tweakable-PRF reduction over an explicitly framed cascade $\Proc$
+(Theorem~\ref{thm:twonmac});
+(iii)~the 10-XOR byte-aligned \Mix{} bijection (developed jointly with
+\SLINCS{}~\cite{blincs}) with verified $\mathbb{F}_2$ kernels and sound
+all-planes 7-round BLAKE3 active-$G$ SAT lower bounds (\S\ref{sec:instantiations});
+and (iv)~a fifteen-family reduced-round margin study and modular \SLINCS{}
+delegation case study (\S\ref{sec:slincs}). Sections~\ref{sec:related}--\ref{sec:conclusion}
+review related work, state limitations, and conclude.
+
+\section{Separating Roles at the API Boundary: Three Interfaces, Three Rules}
+\label{sec:interface}
+
+Every symmetric call in a protocol falls into one of three active input
+combinations: secret seed with fixed protocol coordinate (\PRG{}), public seed
+with untrusted data (\Th{}), or secret key with untrusted data ($\mathsf{MAC}$).
+We surface these three roles as distinct operations on one typed trait:
+
+\begin{scopebox}{Three Operations, Three Input Contracts (Nominal Rust API Sketch)}
+{\small
+\begin{verbatim}
+pub struct PublicSeed(pub [u8; 32]);  // public instance seed (e.g., PK.seed)
+pub struct SecretKey([u8; 32]);       // confidential key (distinct nominal type)
+pub struct Tweak(pub u64);            // compact public coordinate / domain tag
+
+pub trait ThreeRuleSymmetric<const L_OUT_BYTES: usize> {
+    // 1. (Secret, Fixed Coordinate) -> Random-access PRG (non-adversarial coord)
+    fn prg(sk: &SecretKey, coord: Tweak) -> [u8; L_OUT_BYTES];
+
+    // 2a. (Public Seed, Fixed 64-byte Block) -> Single-pass tweakable hash
+    fn thash_block(seed: &PublicSeed, t: Tweak, blk: &[u8; 64]) -> [u8; L_OUT_BYTES];
+
+    // 2b. (Public Seed, Untrusted Stream) -> Variable-length tweakable hash
+    fn thash(seed: &PublicSeed, t: Tweak, data: &[u8]) -> [u8; L_OUT_BYTES];
+
+    // 3. (Secret Key, Untrusted Stream) -> Hardened tweakable MAC (2-NMAC)
+    fn mac(sk: &SecretKey, t: Tweak, data: &[u8]) -> [u8; L_OUT_BYTES];
+}
+\end{verbatim}
+}
+\end{scopebox}
+
+\paragraph{Nominal type checks vs.\ semantic obligations.}
+Rust's type checker enforces nominal distinctions: \code{PublicSeed} and
+\code{SecretKey} cannot be silently swapped, \code{prg} accepts no message
+slice, and \code{thash\_block} accepts exactly 64 bytes. A trait declaration
+does not by itself establish semantic provenance, constant-time execution, or
+key hygiene; those remain caller and backend obligations. Callers pass only
+distinct, protocol-defined coordinates to \code{prg} (making \code{prg} a
+random-access PRG, i.e., a PRF restricted to fixed non-adversarial inputs) and
+avoid raw byte conversion between \code{SecretKey} and \code{PublicSeed}. A
+backend is conformant to our interface specification if it satisfies the three
+semantic design rules below.
+
+\subsection{Rule 1: Hidden-State Output Ceiling and Sponge Capacity}
+\label{sec:rule1}
+
+\begin{definition}[Hidden-State Heuristic]
+At target security level $N$ bits (e.g., $N \in \{128, 144, 160\}$):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=1pt]
+  \item For a compression function or wide-pipe hash~\cite{lucks2005,coron2005}
+    with internal state width $W$ bits, each call reveals at most
+    $L_{\mathrm{out}} \le W - 2N$ bits (leaving at least $2N$ state bits
+    unrevealed).
+  \item For a sponge permutation with $W = r + c$, capacity satisfies
+    $c \ge 2N$ (matching the indifferentiability floor~\cite{bertoni2008}).
+\end{itemize}
+\end{definition}
+
+Rule~1 is a concrete design-margin heuristic unifying wide-pipe truncation and
+sponge capacity (where rate $r$ is the block absorbed per permutation and
+capacity $c = W - r$ is the hidden state). On keyed sponges alone, provable PRF
+bounds require only $c \ge N + \log q$~\cite{andreeva2015,daemen2017};
+enforcing $c \ge 2N$ protects public \Th{} and keyed modes under one parameter
+set. On 512-bit ARX compression functions (BLAKE3), $L_{\mathrm{out}} \le W -
+2N$ permits 32-byte folded output ($256$ bits) at $N=128$ and rules out reading
+all 64 bytes of BLAKE3's XOF state in \PRG{}. At $N \in \{144, 160\}$, $W - 2N
+\in \{224, 192\}$ bits, so a 512-bit compression can emit the $18$- or
+$20$-byte outputs those security parameters need, whereas a full 32-byte digest
+requires a wider state ($W \ge 2N + 256$, such as SHAKE256 with $c = 512$). On
+SHA-2 at $N = 128$, Rule~1 selects truncated SHA-512/256 ($W=512,
+L_{\mathrm{out}}=256$) over single-pipe SHA-256 ($W = L_{\mathrm{out}} = 256$).
+In Section~\ref{sec:instantiations}, we also evaluate two boundary cases:
+obsolete 128- and 160-bit hashes (MD4, MD5, MD2, SHA-1), included only as
+research stress tests under a relaxed $1N$-hidden-state Dual-Pipe wrapper
+(running two domain-separated hash pipes and XOR-folding their
+outputs~\cite{lucks2005}), and AES via the two-call Sum-of-PRPs
+$E_{K_1}(x) \oplus E_{K_2}(x)$~\cite{lucks2000,patarin2008,dai2017}, which
+eliminates single-permutation invertibility at $2\times$ cipher calls.
+
+\subsection{Rule 2: First-Round Full-Input Mixing (for Scoped Input Widths)}
+\label{sec:rule2}
+
+Late message words and sparse tweaks surrender early rounds: BLAKE3's first
+round applies its quarter-round $G$ first to the four state columns
+(\code{R0\_Col}, reading only message words $m_0..m_7$) and then to the four
+diagonals (\code{R0\_Diag}, reading $m_8..m_{15}$); SHA-2 delays mixing
+message-schedule word $W_{15}$ by 15 steps; and sparse tweaks on degree-2
+sponges leave uncoupled bits in Round~0's quadratic row layer $\chi$. Two
+primitive-matched preprocessing mechanisms close these channels:
+
+\paragraph{Mechanism 2A: Byte-aligned \Mix{} for 64-byte ARX and SHA-2 blocks.}
+Split a 64-byte block---zero-padded for shorter inputs---into four 128-bit
+little-endian lanes $(c_0, c_1, c_2, c_3)$ and apply a two-step reversed
+Feistel bijection~\cite{blincs}. Every rotation is byte-aligned ($8, 32, 40, 64$
+bits, i.e., $1, 4, 5, 8$ bytes), requiring $10$ XORs total, zero non-byte
+bit-shifts, and single \code{pshufb}/\code{tbl} SIMD shuffles:
+\begin{align}
+  a_2 &= c_2 \oplus c_0 \oplus \mathrm{rotl}_{128}(c_1, 32) \oplus \mathrm{rotl}_{128}(c_1, 8), \nonumber\\
+  a_3 &= c_3 \oplus \mathrm{rotl}_{128}(c_0, 64) \oplus c_1, \nonumber\\
+  a_0 &= c_0 \oplus \mathrm{rotl}_{128}(a_2, 32) \oplus \mathrm{rotl}_{128}(a_3, 8), \nonumber\\
+  a_1 &= c_1 \oplus \mathrm{rotl}_{128}(a_2, 8) \oplus \mathrm{rotl}_{128}(a_2, 40) \oplus \mathrm{rotl}_{128}(a_3, 32).
+  \label{eq:mix64}
+\end{align}
+Output $(a_0, a_1, a_2, a_3)$ feeds directly into BLAKE3 message words
+$m_0..m_{15}$ or SHA-512/256 message-schedule words $W_1..W_8$. Because every
+shift is a multiple of 8 bits, the linear map factors over
+$\mathbb{F}_2[y]/(y^{16}+1)$ ($y = x^8$) across eight independent bit-planes.
+For 1-child inputs ($16, 18, 20\text{ B}$), each lane $a_0..a_3$ has odd
+polynomial weight (full rank $128/128$ at $N=128$), so every 1-bit flip
+activates all four BLAKE3 Round-0 columns. For 2-child inputs at $N=128$
+($32\text{ B}$), both \code{R0\_Col} and \code{R0\_Diag} attain exact rank
+$256/256$ ($\ker = \{0\}$). Rule~2 therefore guarantees a trivial kernel for
+$1$- and $2$-child blocks at $N=128$ (and $1$-child blocks at
+$N \in \{144, 160\}$). Wider $3$- and $4$-child blocks trade a worst-case skip
+of at most $0.5$ rounds (since any bijection on $\{0,1\}^{512}$ is surjective)
+for faster $k$-ary trees (\S\ref{sec:limitations}).
+
+\paragraph{Mechanism 2B: Row-0 multi-column tweak duplication (degree-2 sponges).}
+On Keccak-$f[1600]$ ($64$-bit lanes) and MiniSHAKE128 (the reduced-width
+Keccak-$f[400]$ sponge with $16$-bit lanes, $r=144$, $c=256$), duplicating a
+compact tweak across multiple columns of Row~0 couples every Round-0 $\chi$
+row to the tweak. Defining the $\chi_0$ interaction graph on active tweak-bit
+positions (with an edge whenever two positions share a 5-bit $\chi$ row after
+$\theta$), Lean~4 checks that the maximum independent set satisfies
+$\alpha \le 15 < 17$ on Keccak-$f[1600]$ and $\alpha \le 7$ (exact $4$) on
+MiniSHAKE128, ruling out 17-bit unconditional Round-0 independent cubes.
+Conditional cube attacks~\cite{huang2017}, which fix state relations to cancel
+quadratic terms, fall outside this check.
+
+\subsection{Rule 3: \texorpdfstring{\TWONMAC{}}{2-NMAC} --- A Domain-Separated, Two-Pass Outer NMAC}
+\label{sec:rule3}
+
+Classic $\mathrm{HMAC}(K, M) = H((K \oplus \code{opad}) \,\|\, H((K \oplus
+\code{ipad}) \,\|\, M))$~\cite{bck1996,bellare2006,gazi2014} showed that
+keying the inner hash cascade preserves PRF security \emph{without assuming
+collision resistance of the public hash $H$}. The reduction from \textsf{NMAC}
+to \textsf{HMAC}, however, assumes a dual-PRF / related-key relation between
+$K \oplus \code{ipad}$ and $K \oplus \code{opad}$~\cite{bellare2006,koblitz2013}.
+Moreover, full-round \textsf{HMAC-MD4} and \textsf{HMAC-MD5} suffered
+collision/near-collision and related-key inner differential
+attacks~\cite{contini2006,fouque2007,wang2009}, and reduced-round
+\textsf{HMAC-SHA-256} and keyed Keccak expose a fixed inner state behind at
+most one outer call~\cite{dinur2013,huang2017}. For SHA-3, NIST introduced
+single-pass \textsf{KMAC}~\cite{kmac} because sponges resist length-extension
+attacks natively, leaving $K$ directly beside attacker rate blocks at reduced
+rounds. Figure~\ref{fig:twonmac} contrasts naive single-pass hashing, classic
+\textsf{HMAC}, and our hardened MAC construction \TWONMAC{}, and
+Table~\ref{tab:maccalls} compares their compression-call counts.
+
+\paragraph{Explicit specification of \Proc{}, \Dbl{}, and \TWONMAC{}.}
+Let $F(K, \text{blk}, \text{tag}) \to \{0,1\}^w$ ($w = 256$) be a tweaked
+fixed-input compression function with $2w$-bit (64-byte) block input and an
+injectively encoded tag slot $(\text{dom}, \text{pass}, t)$ where
+$\text{dom} \in \{\code{PRG}, \code{IN}, \code{OUT}\}$ and $t \in \{0,1\}^{64}$
+occupy disjoint bit fields.
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Prefix-free keyed cascade $\Proc(K_{\mathrm{in}}, M)$:}
+    Encode $M$ injectively into a prefix-free sequence of $b_{\Proc} \ge 1$
+    blocks $M_1,\dots,M_{b_{\Proc}}$ by prepending the 64-bit byte length
+    $\mathrm{len}(M)$ (or using explicit domain-separated intermediate vs.\
+    final flags, as in BLAKE3's \code{CHUNK\_END} / NIST SP~800-185
+    prefix-free framing~\cite{kmac,blake3}). Initialize $h_0 \gets K_{\mathrm{in}}$,
+    iterate $h_i \gets F(h_{i-1}, M_i, \code{CASCADE}_i)$ where the chaining
+    value $h_{i-1}$ keys the next compression (matching Bellare's cascade
+    model~\cite{bellare2006,gazi2014}), and return $D = h_{b_{\Proc}} \in \{0,1\}^w$.
+  \item \textbf{Two-pass outer wrapper \Dbl{}:}
+    For same-key $K$ and two words $(X, Z) \in \{0,1\}^w \times \{0,1\}^w$:
+    \begin{align}
+      y &= F\bigl(K,\; X \,\|\, Z,\; (\text{dom}, 0, t)\bigr), \nonumber\\
+      \Dbl(K, X, Z, \text{dom}, t)
+        &= F\bigl(K,\; (Z \oplus y) \,\|\, X,\; (\text{dom}, 1, t)\bigr) \oplus y.
+      \label{eq:double}
+    \end{align}
+  \item \textbf{\TWONMAC{}:}
+    Given secret key $sk$, public tweak $t \in \{0,1\}^{64}$, and untrusted
+    message $M$:
+    \begin{align}
+      K_{\mathrm{in}}(t) &= F\bigl(sk,\; 0,\; (\code{IN}, 0, t)\bigr), \qquad
+      D \;=\; \Proc\bigl(K_{\mathrm{in}}(t),\, M\bigr), \nonumber\\
+      \TWONMAC(sk, t, M) &= \Dbl(sk,\; D,\; 0,\; \code{OUT},\, t).
+      \label{eq:twonmac}
+    \end{align}
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw=slateink, rounded corners=2.5pt, minimum height=0.66cm, font=\scriptsize\sffamily, align=center, inner sep=5pt},
+  bad/.style={box, fill=softred, draw=crred},
+  mid/.style={box, fill=softblue, draw=slhblue},
+  good/.style={box, fill=softgreen, draw=slincsgreen},
+  arr/.style={-{Stealth[length=4.5pt]}, thick, slateink}
+]
+  \node[font=\footnotesize\bfseries\sffamily, anchor=west, crred] at (0, 2.82) {(a) Naive Single-Pass $H(sk \,\|\, t \,\|\, M)$ --- secret key sits beside raw attacker bytes};
+  \node[bad, minimum width=5.6cm, anchor=west] (n1) at (0.1, 2.20) {Single pass: $H(sk \,\|\, t \,\|\, M)$};
+  \node[font=\scriptsize\sffamily, crred, anchor=west] at (6.15, 2.20) {4 keyed-vs.-collision inversions across 15 families};
+
+  \node[font=\footnotesize\bfseries\sffamily, anchor=west, slhblue] at (0, 1.38) {(b) Classic \textsf{HMAC} --- \code{ipad}/\code{opad} key blocks, single outer compression};
+  \node[mid, anchor=west] (h1) at (0.1, 0.76) {$h_1 = f(\mathrm{IV}, sk \oplus \code{ipad})$};
+  \node[mid, anchor=west] (h2) at (4.45, 0.76) {$D = H_{h_1}(M)$ ($b$ padded blks)};
+  \node[mid, anchor=west] (h3) at (4.45, -0.02) {$h_2 = f(\mathrm{IV}, sk \oplus \code{opad})$};
+  \node[mid, anchor=west] (h4) at (9.55, 0.37) {$\text{out} = f(h_2, D)$ (1 pass)};
+  \draw[arr] (h1.east) -- (h2.west);
+  \draw[arr] (h2.east) -- ++(0.55,0) |- (h4.west);
+  \draw[arr] (h3.east) -- ++(0.55,0) |- (h4.west);
+
+  \node[font=\footnotesize\bfseries\sffamily, anchor=west, slincsgreen] at (0, -0.84) {(c) \TWONMAC{} --- domain-separated $K_{\mathrm{in}}(t)$, prefix-free \Proc{}, two-pass \Dbl{} outer barrier};
+  \node[good, anchor=west] (t1) at (0.1, -1.48) {$K_{\mathrm{in}}(t) = F(sk, 0, \code{IN})$};
+  \node[good, anchor=west] (t2) at (3.75, -1.48) {$D = \Proc(K_{\mathrm{in}}, M)$};
+  \node[good, anchor=west] (t3) at (7.05, -1.48) {$y = F(sk, D\|0, \code{OUT}_0)$};
+  \node[good, anchor=west] (t4) at (10.75, -1.48) {$F(sk, y\|D, \code{OUT}_1) \oplus y$};
+  \draw[arr] (t1.east) -- (t2.west);
+  \draw[arr] (t2.east) -- (t3.west);
+  \draw[arr] (t3.east) -- (t4.west);
+\end{tikzpicture}%
+}
+\caption{\textbf{Dataflow isolation across three MAC constructions.}
+  In \TWONMAC{}, one joint tweaked-PRF key $sk$ with disjoint domain tags
+  derives an independent inner key $K_{\mathrm{in}}(t)$ and runs two-pass \Dbl{}
+  over the prefix-free cascade digest $D$.}
+\label{fig:twonmac}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{MAC} & \textbf{Uncached} & \textbf{Cached Key} & \textbf{Related-Key Assumption} \\
+\midrule
+Classic \textsf{HMAC} & $b + 3$ (5 for 64\,B SHA-256) & $b + 1$ (per $sk$) & Dual-PRF / \code{ipad}/\code{opad}~\cite{bellare2006} \\
+\TWONMAC{}            & $b_{\Proc} + 3$ (4 if $b_{\Proc}=1$) & $b_{\Proc} + 2$ (per $(sk, t)$) & \textbf{None} (single-key joint TPRF) \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Compression-call counts.}
+  For \textsf{HMAC}, $b$ counts padded inner message blocks after the key block
+  (assuming outer digest + padding fits in $p=1$ block; e.g., a 64-byte message
+  in HMAC-SHA-256 requires $b=2$ padded blocks, giving 5 uncached / 3 cached
+  compressions). For \TWONMAC{}, $b_{\Proc}$ counts framed blocks in $\Proc$,
+  and caching stores $K_{\text{in}}(t)$ per $(sk, t)$. On sponges, costs are
+  measured in permutation calls rather than MD compressions.}
+\label{tab:maccalls}
+\end{table}
+
+\begin{lemma}[Outer-Pass Injectivity of \Dbl{} at $Z=0$]
+\label{lem:double_b0}
+Let $R_0, R_1 : \{0,1\}^{2w} \to \{0,1\}^w$ be independent uniform random
+functions. On restricted inputs $(D, 0)$, the map $D \mapsto (R_0(D \| 0) \,\|\, D)$
+is injective because $D$ appears verbatim in the second half. Hence, evaluated
+on distinct inputs $D$, $D \mapsto R_1(R_0(D \| 0) \,\|\, D) \oplus R_0(D \| 0)$
+is distributed identically to independent uniform strings on $\{0,1\}^w$ with
+zero statistical loss. (For general two-word inputs $(X, Z)$ where $X$ repeats
+$q_X$ times with distinct $Z$, a finite-table collision bound checked in
+Lean~4 bounds second-pass input collisions by $\sum_X \binom{q_X}{2}/2^w$.)
+\end{lemma}
+
+\begin{theorem}[Single-User Tweakable-PRF Security of \TWONMAC{}]
+\label{thm:twonmac}
+Let $\mathcal{A}$ be a single-user adversary making at most $q$ adaptive queries
+$(t_i, M_i)$ across $u \le q$ distinct tweaks, each message having at most
+$\ell$ framed blocks in $\Proc$. Suppose $F(sk, \cdot, \cdot)$ is a joint
+tweakable PRF (TPRF) over the injectively encoded tag set
+$\{\code{IN}, \code{OUT}_0, \code{OUT}_1\} \times \{0,1\}^{64}$ (extended to
+include $\code{PRG}$ if $sk$ is shared with \code{prg}), and the cascade step
+$F_{\mathrm{cas}}(h, m)$ is a PRF keyed by its chaining value $h$ (requiring no
+collision resistance of the public hash and no \code{ipad}/\code{opad}
+related-key assumption). Then:
+\begin{equation}
+  \Adv^{\mathrm{tprf}}_{\TWONMAC}(\mathcal{A})
+  \;\le\; \Adv^{\mathrm{tprf}}_{F}(\mathcal{B})
+  \;+\; \sum_{j=1}^{u} \Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell),
+  \label{eq:twonmac_bound}
+\end{equation}
+where $\mathcal{B}$ makes at most $u + 2q$ queries to $F_{sk}$ ($u$ for
+$K_{\mathrm{in}}(t_j)$ and $2q$ for \Dbl{}), $q_j$ is the number of queries
+under tweak $t_j$ ($\sum_j q_j = q$), and $\Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell)$
+is the probability that two distinct messages under an independent random key
+$K_{\mathrm{in}}(t_j)$ collide in the prefix-free cascade $\Proc$, bounded via
+Bellare~\cite{bellare2006} and Ga\v{z}i--Pietrzak--Ryb\'{a}r~\cite{gazi2014}
+by $O(q_j \ell \cdot \Adv^{\mathrm{prf}}_{F_{\mathrm{cas}}} + q_j^2 \ell / 2^w)$
+(with the exact tight $q_j^2 \ell / 2^w$ term of~\cite{gazi2014}).
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+In one hybrid step, replace $F_{sk}(\cdot, \cdot)$ across all disjoint domain
+tags and tweaks simultaneously with independent uniform random functions
+$R_{\code{IN}}, R_{\code{OUT},0}, R_{\code{OUT},1}$; this incurs
+$\Adv^{\mathrm{tprf}}_F(\mathcal{B})$ with $u + 2q$ queries. In the ideal
+hybrid, the derived keys $K_{\mathrm{in}}(t_1), \dots, K_{\mathrm{in}}(t_u)$
+are uniform and mutually independent of each other and of
+$R_{\code{OUT},0}, R_{\code{OUT},1}$. Conditioned on no inner digest collision
+$D = D'$ among distinct messages sharing tweak $t_j$ (probability bounded by
+$\sum_j \Adv^{\mathrm{coll}}_{\Proc}(q_j, \ell)$), every query to
+$\Dbl(sk, D, 0, \code{OUT}, t_j)$ receives a distinct $D$; by
+Lemma~\ref{lem:double_b0}, the outputs are identically distributed to fresh
+uniform strings. Pass~1 of \Dbl{} is a structural, white-box defense-in-depth
+layer: it leaves the black-box PRF bound unchanged relative to a single outer
+call $R_{\code{OUT}}(D)$, while requiring reduced-round attacks to penetrate
+two keyed outer passes.
+\end{proof}
+
+\section{The Instantiation Spectrum: Evidence Across Four Primitive Classes}
+\label{sec:instantiations}
+
+Having specified the three-rule interface and proved \TWONMAC{}'s black-box
+reduction, we now evaluate how concrete symmetric primitives instantiate these
+rules. Table~\ref{tab:spectrum} contrasts naive single-pass hashing, generic
+black-box wrappers, and white-box-tuned backends across all four primitive
+classes. We separate three verification tiers:
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Tier 1 --- Combinatorial and algebraic Lean~4 lemmas ($28$ modules, zero \code{sorry}):}
+    Machine-checked finite-structure theorems---Keccak $\chi_0$ independence
+    bounds ($\alpha \le 15 < 17$), MiniSHAKE128 $\alpha \le 7$, Ascon S-box
+    degree $\le 2$, \Mix{} bijectivity/ranks, and the finite-table collision
+    bound in Lemma~\ref{lem:double_b0} (algebraic and combinatorial lemmas,
+    distinct from probabilistic game-hopping proofs in EasyCrypt).
+  \item \textbf{Tier 2 --- SAT-certified word-level active-$G$ bounds (\code{drat-trim}, $237$ receipts):}
+    Lower bounds on active 32-bit BLAKE3 quarter-round ($G$) calls proved via
+    Kissat and verified by \code{drat-trim}, using word-activity clauses
+    exhaustively verified against concrete 32-bit $G$ ($128$ forbidden
+    half-step input/output patterns proved unsatisfiable over all $2^{192}$
+    concrete tuples, extended across all $1024$ full-step 10-bit patterns).
+    Active-$G$ counts measure trail structure; bit-level differential
+    probabilities additionally depend on modular-addition carries and trail
+    clustering.
+  \item \textbf{Tier 3 --- Empirical distinguisher sweeps ($64$-core C++, $2^{17}$--$2^{18}$ pairs):}
+    Differential-linear (DL) output-bit bias sweeps and 16-dimensional
+    algebraic cube sums. We report maximum $z$-scores ($\sigma$, standard
+    deviations from uniform expectation) over $256$ output bits; across up to
+    $64$ flipped input bytes ($16{,}384$ tests), Gaussian extreme values
+    routinely reach $4.0$--$4.5\sigma$, so values $\le 4.5\sigma$ indicate
+    \emph{no statistical signal detected} at sample size $2^{17}$--$2^{18}$.
+    This excludes per-bit biases above roughly $2^{-8.5}$ and serves as
+    empirical evidence rather than a security proof.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Backend Layer} & \textbf{Rule 1 (Hidden State)} & \textbf{Rule 2 (Round-0 Mix)} & \textbf{Rule 3 (\TWONMAC{}) \& Measured Margin} \\
+\midrule
+\textbf{Naive single-pass} $H(k\|t\|m)$ &
+  Unchecked (64\,B BLAKE3 XOF, SHA-256, AES-MMO) &
+  Late words ($m_{8..15}$, $W_{15}$), sparse $\chi_0$ tweaks &
+  Aliases MAC onto single-pass hash. Causes 4 keyed-vs.-collision inversions (SHA-3, TurboSHAKE, MiniSHAKE, Ascon) and full MD4/MD2 breaks. \\[4pt]
+\textbf{Generic black-box} (\TWONMAC{}, \Mix{}, Dual-Pipe) &
+  Wide-pipe / Dual-Pipe (research $1N$ on legacy MD); Sum-of-PRPs on AES &
+  \Mix{} on 64\,B blocks (10 XORs, byte-aligned rotations) &
+  Domain-separated $K_{\text{in}}(t)$ + \Dbl{} (no \code{ipad}/\code{opad} related keys). Cuts best-known broken rounds ($\downarrow$): SHA-1 $-14$s, MD5 $-24$s, MD4 $-29$s, MD2 $-10$r. \\[4pt]
+\textbf{White-box ARX} (BLAKE3, BLAKE2b, ChaCha20) &
+  32\,B folded output ($256$\,b hidden at $N=128$); avoids 64\,B XOF &
+  \Mix{} gives $\ker(\code{R0\_Col}) = \ker(\code{R0\_Diag}) = \{0\}$ (1/2-child $N=128$) &
+  BLAKE3 7r min active $G$ ($\uparrow$): $41/56$ (1-child), $33/56$ (2-child); 1.5r single-byte DL no signal ($\le 4.50\sigma$). ChaCha20 broken ($\downarrow$): $6/20 \to 3/20$. \\[4pt]
+\textbf{White-box Sponge} (SHA-3, TurboSHAKE, MiniSHAKE, Ascon) &
+  Capacity $c \ge 2N$ (covers public \Th{} and keyed modes uniformly) &
+  Row-0 multi-column tweak duplication (Lean~4 $\alpha \le 15 < 17$) &
+  \TWONMAC{} separates $sk$ from 1088\,b rate blocks. Cuts best-known broken rounds ($\downarrow$): SHA-3 $7/24 \to 4/24$, Ascon $5/12 \to 2/12$. \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{Instantiation spectrum from naive single-pass hashing to white-box-tuned backends.}
+  Arrows indicate preferred direction: lower broken rounds ($\downarrow$),
+  higher minimum active quarter-rounds ($\uparrow$).}
+\label{tab:spectrum}
+\end{table}
+
+\subsection{ARX Primitives: BLAKE3, BLAKE2b, and ChaCha20}
+
+\paragraph{32-byte folded BLAKE3 vs.\ 64-byte XOF in \PRG{}.}
+In a counter-mode \PRG{} ($m = 0$, secret chaining value $h = sk$), standard
+32-byte BLAKE3 outputs $s_i \oplus s_{i+8}$ ($i < 8$), keeping $256$ internal
+bits hidden. Reading all 64 bytes of BLAKE3's XOF finalization instead exposes
+the un-folded feedforward $(s_i \oplus s_{i+8},\; s_{i+8} \oplus h_i)$~\cite{blake3}:
+once an attacker guesses the significant non-neutral key bits of $h$, they
+recover $s_{i+8}$ and invert the final half-rounds backward via Probabilistic
+Neutral Bits (PNBs)~\cite{aumasson2008,coutinho2021}. In our experiments:
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{32-byte folded (Rule~1 compliant):} no signal detected at $1.5$ rounds ($3.37\sigma$).
+  \item \textbf{64-byte XOF (Rule~1 violated):} $158.47\sigma$ zero-guess
+    difference peel at $1.5$ rounds; \textbf{live key recovery at $2.0$ rounds
+    in $3.53\text{ s}$} ($236/256$ PNBs; all $19/19$ identifiable significant
+    key bits recovered with $0$ errors); and a $10.62\sigma$ distinguisher at
+    $2.5$ rounds ($173/256$ PNBs), yielding key recovery in
+    $2^{89.1}$--$2^{97.2}$ work.
+\end{itemize}
+On a 7-round cipher, reading 64 XOF bytes surrenders $1.0$--$1.5$ rounds
+($14\%$--$21\%$ of the total round budget); keeping BLAKE3 at its 32-byte
+folded output retains that full margin.
+
+\paragraph{Sound all-planes 7-round BLAKE3 active-$G$ bounds for \Mix{}.}
+Because every rotation in \Mix{} ($1, 4, 5, 8$ bytes) permutes whole bytes,
+the eight bit-planes $b \in \{0,\dots,7\}$ never interact inside \Mix{}. Any
+nonzero input difference $\Delta x \neq 0$ therefore has at least one nonzero
+1-bit slice $\Delta x^{(b)}$ whose exact $\mathbb{F}_2$ image
+$y^{(b)} = M \cdot \Delta x^{(b)}$ forces 32-bit word $w = \lfloor j/4 \rfloor$
+active whenever $y_j^{(b)} = 1$, while leaving every other word unconstrained
+($0$ or $1$) to over-approximate arbitrary activity in the remaining seven
+bit-planes. Combining these exact linear clauses with our exhaustively checked
+32-bit $G$ activity clauses yields sound word-level active-$G$ lower bounds
+across all $2^{8\cdot\text{len}}-1$ nonzero inputs (Table~\ref{tab:mix64}).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Input Shape} & \textbf{Bytes} & \textbf{\code{R0\_Col} Ker ($\downarrow$)} & \textbf{7r Min $G$/56 ($\uparrow$)} & \textbf{1.5r Bias ($\le 4.5\sigma$: no signal)} \\
+\midrule
+1-child ($N=128 / 144 / 160$) & $16 / 18 / 20$ & $0 / 0 / 0$ bits     & \textbf{41 / 41 / 37} & $3.37 / 3.76 / 3.34\sigma$ \\
+2-child ($N=128 / 144 / 160$) & $32 / 36 / 40$ & $0 / 32 / 64$ bits   & \textbf{33 / 28 / 20} & $3.58 / 4.01 / 3.82\sigma$ \\
+3-child ($N=144 / 160$)       & $54 / 60$      & $176 / 224$ bits     & \textbf{15 / 15}      & $4.20 / 3.63\sigma$ \\
+4-child ($N=128$)             & $64$           & $256$ bits           & \textbf{15}           & $4.50\sigma$ \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Exact $\mathbb{F}_2$ Round-0 kernels, SAT-certified 7-round BLAKE3 active-$G$ lower bounds, and 1.5-round empirical DL sweeps for \Mix{}.}}
+\label{tab:mix64}
+\end{table}
+
+Additional sweeps confirm these bounds beyond single-byte flips: 16-dimensional
+algebraic cubes at $1.5$ rounds show no signal ($512/1024$ zero bits on
+$16\text{ B}$, $523/1024$ on $64\text{ B}$), and on the worst-case 4-child
+vector inverting \Mix{} to activate only $m_{15}$ MSB (skipping \code{R0\_Col}),
+measured bias drops to $7.64\sigma$ at $2.0$ rounds and $3.15\sigma$ (no
+signal) at $2.5$ rounds. Cross-family sweeps confirm \Mix{} in SHA-512/256
+message-schedule words $W_1..W_8$ shows no signal at $12/80$ steps
+($3.82$--$4.44\sigma$ on $16/32/64\text{ B}$) and in BLAKE2b~\cite{blake2}
+shows no signal at $1.5$ rounds ($3.60$--$3.95\sigma$ on $16/32\text{ B}$) and
+$2.0$ rounds ($3.76$--$4.26\sigma$ on $16$--$64\text{ B}$).
+
+\subsection{Sponges, Merkle--Damg\aa{}rd Hashes, and Block Ciphers}
+
+\paragraph{Sponges (SHA-3, TurboSHAKE128, MiniSHAKE128, Ascon).}
+Single-pass sponge modes expose two distinct reduced-round surfaces: placing a
+secret key beside attacker rate blocks enables 512-bit $\ker(\theta)$
+conditional cubes on Keccak-$f[1600]$ (7 rounds in $2^{68}$~\cite{dinur2013,guo2016,huang2017})
+and degree-2 S-box cubes on Ascon (5 rounds in $2^{109}$, ahead of 4-round
+Ascon-Hash256 collisions~\cite{ascon2021,rohit2021}); and sparse tweaks leave
+26-bit $\chi_0$ cubes on tweakable hashing (6 rounds on SHAKE). Rule~3
+(\TWONMAC{}) closes the first surface; Rule~2 (Row-0 tweak duplication) closes
+the second, dropping live 9-dimensional 4-round cube zero-sums on MiniSHAKE128
+from $512/512$ to $0/512$ output bits and reducing best-known broken rounds
+from $7/24 \to 4/24$ on SHA-3 and $5/12 \to 2/12$ on Ascon.
+
+\paragraph{Merkle--Damg\aa{}rd hashes and block ciphers.}
+On SHA-512/256 ($W=512, L_{\mathrm{out}}=256$), Rule~1 holds natively and
+placing \Mix{} in $W_1..W_8$ removes late-$W_{15}$ differential-linear leaks,
+cutting the broken frontier by $7$ steps ($22/80 \to 15/80$). On the
+legacy-hash research baselines (MD4, MD5, MD2, SHA-1), a $1N$-hidden-state
+Dual-Pipe XOR wrapper~\cite{lucks2005} blocks known single-pipe
+meet-in-the-middle (MITM) and one-wayness attacks
+(Aoki--Sasaki~\cite{aoki2009}, Sasaki--Aoki~\cite{sasaki2009},
+Leurent~\cite{leurent2008}, Muller~\cite{muller2004}), cutting best-known
+keyed/tweaked broken rounds on SHA-1 by $14$ steps ($31/80 \to 17/80$) and
+blocking full-round single-pipe breaks on MD4 ($48/48 \to 19/48$) and MD2
+($18/18 \to 8/18$). On AES-256 and AES-128, replacing single-permutation
+Matyas--Meyer--Oseas (MMO) with the two-call Sum-of-PRPs $E_{K_1}(x) \oplus
+E_{K_2}(x)$ (which doubles cipher evaluations to block single-permutation
+inversion, alongside beyond-birthday ideal-PRP bounds~\cite{lucks2000,patarin2008,dai2017})
+halves the best-known broken frontier from $6$ rounds to $3$ rounds.
+
+\section{Case Study: Delegating Signature Hardening in \texorpdfstring{\SLINCS{}}{SLINCS}}
+\label{sec:slincs}
+
+Stateless hash-based signatures (originating in \textsf{SPHINCS}~\cite{sphincs2015}
+and \textsf{SPHINCS+}~\cite{sphincs} and standardized as NIST FIPS~205
+\SLHDSA{}~\cite{fips205}) exercise all three symmetric roles simultaneously.
+FIPS~205 already separates six abstract functions ($F, H, T_\ell,
+\mathsf{PRF}, \mathsf{PRF}_{\mathsf{msg}}, H_{\mathsf{msg}}$) and binds every
+call to a per-instance \code{PK.seed} and tree address \code{ADRS} to mitigate
+multi-target attacks, following H\"{u}lsing, Rijneveld, and Song~\cite{hrs2016}.
+Specifically, FIPS~205 standardizes two families. \SLHDSA{}-SHAKE uses
+\textbf{SHAKE256} with capacity $c=512$ even for 128-bit parameter sets,
+instantiating $\mathsf{PRF}_{\mathsf{msg}}$ as single-pass
+$\mathrm{SHAKE256}(\mathsf{SK.prf} \,\|\, \mathsf{opt\_rand} \,\|\, M)$.
+\SLHDSA{}-SHA2 uses SHA-256 for NIST security Category~1 and SHA-512 for
+Categories~3 and~5, pairing cached \code{PK.seed} blocks and compressed
+22-byte \code{ADRS} with \textsf{HMAC-SHA-256} and \textsf{MGF1} for
+$\mathsf{PRF}_{\mathsf{msg}}$ and $H_{\mathsf{msg}}$. The three-rule interface
+adds typed key/seed separation and backend hardening rules beneath that
+structure.
+
+In standard \textsf{SPHINCS+}/\SLHDSA{} reductions~\cite{hrs2016,hk2019,hk2022},
+tree hashing requires single-function multi-target target-collision resistance
+($\mathsf{SM\mathchar`-TCR}$) and decisional multi-target second-preimage
+resistance ($\mathsf{DM\mathchar`-SPR}$), while message digesting requires
+extended target-collision resistance ($\mathsf{eTCR}$) and interleaved target
+subset resilience ($\mathsf{ITSR}$), across up to $2^{64}$ signatures and
+millions of tree nodes per user. Expressing \SLINCS{}~\cite{blincs} directly
+over $(\PRG{}, \Th{}, \mathsf{MAC})$ retains \code{PK.seed} + address
+multi-target binding~\cite{hrs2016} while moving every reduced-round backend
+hardening mechanism into our three-rule layer (Table~\ref{tab:slincs_map}).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{\SLINCS{} Responsibility} & \textbf{Interface Call} & \textbf{Delegation (Pseudocode) \& Overhead} \\
+\midrule
+1. Expand leaf \& chain secrets & \code{prg} &
+  Expands one master seed across fixed tree coordinates at $1\times$ single-pass speed under Rule~1 ($L_{\mathrm{out}} \le W - 2N$). \\[3pt]
+2. Hash public Merkle, FORS, \& WOTS nodes & \code{thash\_block} &
+  Applies one byte-aligned \Mix{} call to $1$- to $k$-child blocks ($k = \lfloor 64/n \rfloor$: $4$-ary at $N=128$, $3$-ary at $N=144,160$), preserving \code{PK.seed}+address multi-target binding~\cite{hrs2016}. \\[3pt]
+3. Derive hedged per-signature salt $R$ & \code{mac} ($\times 2$) &
+  \code{k\_salt = SecretKey(mac(sk\_prf, SALT\_KEY, opt\_rand));}\newline
+  \code{salt\_r = mac(\&k\_salt, SALT, msg);}\newline
+  Healthy RNG: one-time \code{k\_salt} (nested PRF composition; hedged per~\cite{bbn2009,aranha2020}). Stuck RNG: full \TWONMAC{} security. \\[3pt]
+4. Compute public digest \& leaf indices & \code{thash} (streaming) &
+  Derives $K_{\text{msg}} = \Dbl(PK.\text{seed}, R, PK.\text{root})$, streams $M$, and finishes with public \Dbl{} (a white-box defense-in-depth wrapper for the public $\mathsf{eTCR}$/$\mathsf{ITSR}$ step; $+2$ compression calls per signature on top of streaming $M$). \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{What \SLINCS{} delegates to the symmetric layer.}
+  Relative to an \emph{unhardened 4-ary single-pass BLAKE3 variant of \SLINCS{}}
+  at $N=128$ (distinct from FIPS~205, which uses binary/wide trees), these four
+  mappings incur $+0.00\%$ KeyGen, $+0.00\%$ cached Sign, and $+0.5\%$ Verify
+  compression-call overhead---avoiding the $+8.9\%$ Sign and $+24.3\%$ Verify
+  call overhead of pure binary root folding within \SLINCS{}. Public-key \Dbl{}
+  in Row~4 serves as a structural hardener; Theorem~\ref{thm:twonmac} covers
+  the secret-keyed Row~3.}
+\label{tab:slincs_map}
+\end{table}
+
+\subsection{Fifteen-Family Reduced-Round Margin Study Under 2D Hardware Cost}
+\label{sec:results}
+
+We evaluate single-user reduced-round design margins across fifteen symmetric
+families under a planar two-dimensional area$\times$time ($\AT$) silicon cost
+model~\cite{thompson1979,wiener2004,bernstein2009} (derived explicitly in
+Appendix~\ref{app:at}). Figure~\ref{fig:overview} summarizes the resulting
+round margins across all fifteen families, and Table~\ref{tab:attribution}
+attributes each gain to its primary rule. Because NIST FIPS~205 standardizes
+only SHA-3 (via SHAKE256) and SHA-2, Table~\ref{tab:attribution} marks SHA-3
+and SHA-256 with $^\dagger$ and applies the natural single-pass FIPS~205-style
+wrapper template to the remaining experimental families as a uniform baseline.
+\textbf{Reading the table:} the \textsf{CR} column reports unkeyed collision
+resistance, whereas the \textsf{1-Pass} and \textsf{3-Rule} columns report
+protocol-required keyed or tweaked security (PRF, MAC, tweakable-hash, and
+one-wayness/preimage attacks under $< 2^{128}$ single-user 2D $\AT$). A
+keyed-vs.-collision inversion occurs when \textsf{1-Pass} exceeds \textsf{CR}.
+All counts reflect best-known reduced-round attacks rather than lower-bound
+security proofs. Multi-user and multi-target scaling (up to $2^{64}$
+signatures) follows the standard \code{PK.seed}+address
+mitigation~\cite{hrs2016} shared by both baselines.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_paper/fig_overview.png}
+\caption{\textbf{Fifteen-family reduced-round frontier ($< 2^{128}$ single-user 2D $\AT$; shorter bars = larger remaining round margin).}
+  Red bars show unkeyed collision resistance (CR); blue bars show single-pass
+  keyed/tweaked wrappers (standardized FIPS~205 on SHA-3/SHA-2, experimental
+  template elsewhere); green bars show three-rule backends (\SLINCS{}). Every
+  keyed-vs.-collision inversion (SHA-3, TurboSHAKE128, MiniSHAKE128, Ascon)
+  disappears under the three-rule interface.}
+\label{fig:overview}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Primitive (Full)} & \textbf{CR ($\downarrow$)} & \textbf{1-Pass ($\downarrow$)} & \textbf{3-Rule ($\downarrow$)} & \textbf{Primary Rule \& Best-Known Attack Basis (Broken $\downarrow$)} \\
+\midrule
+SHA-3 (24r)$^\dagger$  & 6/24  & \textcolor{crred}{\textbf{7/24}}   & \textcolor{slincsgreen}{\textbf{4/24}}  & \textbf{Rules 3+2:} \TWONMAC{} closes 7r $\ker(\theta)$ cube ($2^{68}$)~\cite{dinur2013,huang2017}; Row-0 dup closes 6r $\chi_0$ cube (Lean~4 $\alpha\le 15<17$). \\
+TurboSHAKE128 (12r)    & 5/12  & \textcolor{crred}{\textbf{7/12}}   & \textcolor{slincsgreen}{\textbf{4/12}}  & \textbf{Rules 3+2:} Same Keccak-$f[1600]$ analysis (RFC~9861~\cite{turboshake}); closes 7r inversion. \\
+MiniSHAKE128 (12r)     & 5/12  & \textcolor{crred}{\textbf{6/12}}   & \textcolor{slincsgreen}{\textbf{4/12}}  & \textbf{Rules 3+2:} Keccak-$f[400]$ Lean~4 $\alpha\le 7$ (exact 4); 9-D 4r cube $512/512\to 0/512$. \\
+Ascon (12r)            & 4/12  & \textcolor{crred}{\textbf{5/12}}   & \textcolor{slincsgreen}{\textbf{2/12}}  & \textbf{Rules 3+2:} Lean~4 deg-2 S-box; 5r cube ($2^{109}$)~\cite{ascon2021,rohit2021} vs.\ 4r CR. \\
+BLAKE3 (7r)            & 3/7   & 2/7                                & \textcolor{slincsgreen}{\textbf{1/7}}   & \textbf{Rules 1+2:} 32\,B fold beats 64\,B XOF (2.0r live break); \Mix{} 41/56 \& 33/56 active $G$; CR 3r~\cite{goldzweig2026}. \\
+BLAKE2b (12r)          & 4/12  & 3/12                               & \textcolor{slincsgreen}{\textbf{2/12}}  & \textbf{Rule 2:} Single-pass 3r MAC $38.95\sigma$~\cite{blake2}; \Mix{} 2.0r no signal ($3.76$--$4.26\sigma$). \\
+ChaCha20 (20r)         & 6/20  & 6/20                               & \textcolor{slincsgreen}{\textbf{3/20}}  & \textbf{Rule 1:} Unfolded feedforward PNB 6r ($2^{77.4}$)~\cite{aumasson2008,coutinho2021}; 32\,B fold 3/20. \\
+AES-256 (14r)          & 6/14  & 6/14                               & \textcolor{slincsgreen}{\textbf{3/14}}  & \textbf{Rule 1:} Single-perm MMO 6r ($2^{120}$); 2-call Sum-of-PRPs 3/14~\cite{lucks2000,dai2017}. \\
+AES-128 (10r)          & 6/10  & 6/10                               & \textcolor{slincsgreen}{\textbf{3/10}}  & \textbf{Rule 1:} Same 2-call Sum-of-PRPs construction (6r $2^{120} \to 3/10$). \\
+SHA-512/256 (80s)      & 39/80 & 22/80                              & \textcolor{slincsgreen}{\textbf{15/80}} & \textbf{Rules 1+2:} Hidden-state SHA-2 + \Mix{} in $W_1..W_8$ ($12\text{s}$ no signal; $-7$ steps). \\
+SHA-256 (64s)$^\dagger$& 39/64 & 22/64                              & 22/64                                   & \textbf{Rule 1 boundary:} Untruncated single-pipe SHA-256 leaves $0$ hidden bits (tie; CR~\cite{mendel2013}). \\
+SHA-1 (80s)$^\ddagger$ & 80/80 & 31/80                              & \textcolor{slincsgreen}{\textbf{17/80}} & \textbf{Rule 1 ($1N$):} Single-pipe 2D MITM 31/80~\cite{aoki2009} vs.\ Dual-Pipe 17/80 (CR~\cite{stevens2017}). \\
+MD5 (64s)$^\ddagger$   & 64/64 & 46/64                              & \textcolor{slincsgreen}{\textbf{22/64}} & \textbf{Rule 1 ($1N$):} Single-pipe 2D MITM 46/64~\cite{sasaki2009} vs.\ Dual-Pipe 22/64 (CR~\cite{wang2005}). \\
+MD4 (48s)$^\ddagger$   & 48/48 & \textcolor{crred}{\textbf{48/48}}  & \textcolor{slincsgreen}{\textbf{19/48}} & \textbf{Rule 1 ($1N$):} Single-pipe one-wayness 48/48~\cite{leurent2008} vs.\ Dual-Pipe 19/48. \\
+MD2 (18r)$^\ddagger$   & 18/18 & \textcolor{crred}{\textbf{18/18}}  & \textcolor{slincsgreen}{\textbf{8/18}}  & \textbf{Rules 1+2 ($1N$):} Single-pipe preimage 18/18~\cite{muller2004} vs.\ Dual-Pipe 8/18. \\
+\bottomrule
+\end{tabularx}
+\caption{\textbf{Rule-by-rule attribution across fifteen symmetric families (highest broken round/step count at $< 2^{128}$ single-user 2D $\AT$; lower is better).}
+  \textsf{CR} reports unkeyed collision resistance; \textsf{1-Pass} and
+  \textsf{3-Rule} report protocol-required keyed/tweaked attacks (red marks the
+  four keyed-vs.-collision inversions where $\textsf{1-Pass} > \textsf{CR}$ and
+  the two full-round legacy breaks). $^\dagger$Standardized FIPS~205 families
+  (SHA-3 via Keccak-$f[1600]$/SHAKE256, and SHA-256); $^\ddagger$legacy hashes
+  included as $1N$-hidden-state research stress tests.}
+\label{tab:attribution}
+\end{table}
+
+\clearpage
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{MACs, PRFs, KDFs, and domain separation.}
+Our \TWONMAC{} analysis builds on \textsf{HMAC} and \textsf{NMAC}~\cite{bck1996,bellare2006},
+Ga\v{z}i, Pietrzak, and Ryb\'{a}r's exact \textsf{NMAC}/\textsf{HMAC} PRF
+bounds~\cite{gazi2014}, Koblitz and Menezes's critique of related-key
+assumptions~\cite{koblitz2013}, Bellare, Bernstein, and Tessaro's
+\textsf{AMAC} and multi-user PRF bounds~\cite{bbt2016}, and prefix-free
+cascade constructions~\cite{an1999}. Our typed role separation complements
+\textsf{HKDF}~\cite{krawczyk2010}, NIST SP~800-108r1~\cite{sp800108}, domain
+separation in indifferentiable hashing~\cite{coron2005,rss2011,bdg2020},
+wide-pipe / Double-Pipe design~\cite{lucks2005}, tweakable block
+ciphers~\cite{lrw2002}, and multi-user symmetric security~\cite{bt2016}.
+Sponge/duplex MACs and deck functions include Bertoni et al.~\cite{bertoni2008},
+Andreeva et al.~\cite{andreeva2015}, Daemen et al.~\cite{daemen2017},
+\textsf{Farfalle}~\cite{farfalle2017}, \textsf{Xoofff}~\cite{xoofff2018},
+NIST SP~800-185 \textsf{KMAC}~\cite{kmac}, and RFC~9861
+\textsf{TurboSHAKE}~\cite{turboshake}.
+
+\paragraph{Hash-based signatures and hedging.}
+Stateless hash-based signatures trace through \textsf{SPHINCS}~\cite{sphincs2015},
+\textsf{SPHINCS+}~\cite{sphincs}, NIST FIPS~205~\cite{fips205}, and stateful
+standards \textsf{XMSS} and \textsf{LMS} (NIST SP~800-208~\cite{sp800208}).
+Multi-target mitigation via per-instance seed and address follows
+H\"{u}lsing, Rijneveld, and Song~\cite{hrs2016}, refined by
+H\"{u}lsing and K\"{o}lbl~\cite{hk2019} and H\"{u}lsing and Kudinov~\cite{hk2022}.
+Perlner, Kelsey, and Cooper~\cite{pkc2022} analyzed Category-5 SHA-256
+chaining-width security loss (addressed in FIPS~205 Appendix~A), and
+\textsf{Haraka}~v2~\cite{haraka2016} explored short-input AES-based hashing.
+Hedged randomness misuse resistance follows Bellare et al.~\cite{bbn2009} and
+Aranha et al.~\cite{aranha2020}.
+
+\paragraph{Reduced-round symmetric cryptanalysis.}
+Our concrete frontiers build on cube and conditional-cube attacks on
+Keccak~\cite{dinur2009,dinur2012,dinur2013,guo2016,huang2017,qiao2017},
+Ascon~\cite{ascon2021,rohit2021}, \textsf{HMAC-MD4}/\textsf{MD5}~\cite{contini2006,fouque2007,wang2009},
+ChaCha PNBs~\cite{aumasson2008,coutinho2021}, BLAKE2/BLAKE3~\cite{blake2,blake3,goldzweig2026},
+SHA-256~\cite{mendel2013}, MD5/SHA-1 collisions and MITM
+preimages~\cite{wang2005,stevens2017,aoki2009,sasaki2009},
+MD4/MD2 one-wayness~\cite{leurent2008,muller2004}, and parallel collision
+search~\cite{vow1999,wiener2004,bernstein2009}.
+
+\section{Limitations and Open Questions}
+\label{sec:limitations}
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Full 64-byte blocks ($k=4, N=128$):}
+    Every bijection on $\{0,1\}^{512}$ is surjective, so an adversary who
+    simultaneously controls all four children of a 4-ary \code{thash\_block}
+    call can invert \Mix{} to zero \code{R0\_Col}, skipping $0.5$ rounds; this
+    worst-case vector still shows no signal at $2.5/7$ rounds in our sweeps.
+    Applications requiring $\ker(\code{R0\_Col}) = \{0\}$ unconditionally
+    restrict \code{thash\_block} to $k \le 2$ children (paying $+8.9\%$ Sign
+    and $+24.3\%$ Verify calls in \SLINCS{}).
+  \item \textbf{Single-pipe SHA-256 and legacy baselines:}
+    Rule~1 steers SHA-2 deployments at $N=128$ to SHA-512/256 or Dual-Pipe
+    SHA-256, as single-pipe SHA-256 leaves $0$ hidden state bits; legacy hashes
+    (MD4, MD5, MD2, SHA-1) appear only as research stress tests.
+  \item \textbf{Reduced-round focus, formalization scope, and native primitives:}
+    Full-round deployed standards (SHA-3, BLAKE3, SHA-2, Ascon, AES) remain
+    unbroken; our margins record best-known reduced-round attacks and empirical
+    non-detection rather than full-round lower bounds. Developing a full
+    multi-user probabilistic formalization of Theorem~\ref{thm:twonmac} and
+    designing a \emph{native} symmetric primitive embedding Rules~1--3 without
+    external wrappers remain open problems.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Keeping the three familiar symmetric interfaces (\PRG{}, \Th{}, $\mathsf{MAC}$)
+while separating public seeds from secret keys at the API boundary and
+applying three backend rules---a hidden-state ceiling ($L_{\mathrm{out}} \le W
+- 2N$, sponge capacity $c \ge 2N$), first-round input mixing (\Mix{} and Row-0
+tweak duplication), and domain-separated \TWONMAC{} (4 calls for single-block
+messages)---removes every observed keyed-vs.-collision inversion across fifteen
+reduced-round families and gives protocols such as \SLINCS{} a modular
+symmetric foundation.
+
+\appendix
+\section{Derivation of Planar 2D \texorpdfstring{$\AT$}{A x T} Cost Formulas}
+\label{app:at}
+
+Following Thompson~\cite{thompson1979}, Wiener~\cite{wiener2004}, and
+Bernstein~\cite{bernstein2009}, let $A = 1$ be one pipelined evaluation core
+computing one compression per cycle ($T = 1$), let one 128-bit SRAM entry
+occupy area $\rho = 2^{-8}$ cores, let wire bisection bandwidth be $\beta = 1$
+entry per core-width per cycle, and let 2D mesh sorting incur factor
+$c_{\mathrm{sort}} = 4$.
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{2D parallel van Oorschot--Wiener (vOW) golden-collision search~\cite{vow1999}:}
+    Matching a $b$-bit target requires $S = 2^{b/2}$ distinguished states.
+    With $M_{\mathrm{mem}}$ memory cells on a
+    $\sqrt{\rho M_{\mathrm{mem}}} \times \sqrt{\rho M_{\mathrm{mem}}}$ 2D chip
+    (allocating $N_{\mathrm{cores}} \propto \rho M_{\mathrm{mem}}$ parallel
+    cores), vOW performs $W_{\mathrm{vOW}} \approx 2.5\,S^{3/2}/\sqrt{M_{\mathrm{mem}}}$
+    evaluations. Increasing $M_{\mathrm{mem}}$ minimizes
+    $\AT = (\rho M_{\mathrm{mem}}) \cdot (W_{\mathrm{vOW}} / N_{\mathrm{cores}})$
+    until communication saturates at the bisection limit
+    $M_{\mathrm{mem}} = \sqrt{2S/\rho} = 2^{(b+18)/4}$, yielding
+    $\log_2(\AT) = \frac{5}{8}b + 1.5 = 0.625b + 1.5$.
+  \item \textbf{2D mesh-sorted MITM (balanced $T \approx M_{\mathrm{mem}}$):}
+    Generating and sorting $M_{\mathrm{mem}}$ entries on a 2D mesh of area
+    $A = \rho M_{\mathrm{mem}}$ requires
+    $c_{\mathrm{sort}}\sqrt{A} = 4\sqrt{\rho M_{\mathrm{mem}}} = 2^{-2}\sqrt{M_{\mathrm{mem}}}$
+    mesh steps per batch, giving
+    $\AT \approx \max(T,\; 2^{-3} T\sqrt{M_{\mathrm{mem}}})$ in the balanced
+    regime $T \approx M_{\mathrm{mem}}$ (with standard pipelining when
+    $T \gg M_{\mathrm{mem}}$).
+\end{itemize}
+
+\begin{thebibliography}{99}
+\small
+\bibitem{fips205} NIST, \emph{Stateless Hash-Based Digital Signature Standard (\SLHDSA{})}, FIPS PUB 205, 2024.
+\bibitem{bck1996} M.~Bellare, R.~Canetti, and H.~Krawczyk, ``Keying Hash Functions for Message Authentication,'' CRYPTO~1996.
+\bibitem{bellare2006} M.~Bellare, ``New Proofs for NMAC and HMAC: Security without Collision-Resistance,'' CRYPTO~2006 / J.~Cryptology~2015.
+\bibitem{gazi2014} P.~Ga\v{z}i, K.~Pietrzak, and M.~Ryb\'{a}r, ``The Exact PRF-Security of NMAC and HMAC,'' CRYPTO~2014.
+\bibitem{koblitz2013} N.~Koblitz and A.~Menezes, ``Another Look at HMAC,'' J.~Math.~Cryptology~2013.
+\bibitem{bbt2016} M.~Bellare, D.~J.~Bernstein, and S.~Tessaro, ``Hash-Function Based PRFs: AMAC and Its Multi-User Security,'' EUROCRYPT~2016.
+\bibitem{an1999} J.~H.~An and M.~Bellare, ``Constructing VIL-MACs from FIL-MACs: Message Authentication under Weakly Random Keys,'' CRYPTO~1999.
+\bibitem{krawczyk2010} H.~Krawczyk, ``Cryptographic Extraction and Key Derivation: The HKDF Scheme,'' CRYPTO~2010.
+\bibitem{sp800108} NIST, \emph{Recommendation for Key Derivation Using Pseudorandom Functions}, SP~800-108 Rev.~1, 2022.
+\bibitem{coron2005} J.-S.~Coron, Y.~Dodis, C.~Malinaud, and P.~Puniya, ``Merkle--Damg\aa{}rd Revisited: How to Construct a Hash Function,'' CRYPTO~2005.
+\bibitem{lucks2005} S.~Lucks, ``A Failure-Friendly Design Principle for Hash Functions,'' ASIACRYPT~2005.
+\bibitem{rss2011} T.~Ristenpart, H.~Shacham, and T.~Shrimpton, ``Careful with Composition: Limitations of the Indifferentiability Framework,'' EUROCRYPT~2011.
+\bibitem{bdg2020} M.~Bellare, H.~Davis, and F.~G\"{u}nther, ``Separate Your Domains: NIST PQC KEMs, Oracle Cloning and Read-Only Indifferentiability,'' EUROCRYPT~2020.
+\bibitem{lrw2002} M.~Liskov, R.~L.~Rivest, and D.~Wagner, ``Tweakable Block Ciphers,'' CRYPTO~2002.
+\bibitem{bt2016} M.~Bellare and B.~Tackmann, ``The Multi-User Security of Authenticated Encryption,'' CRYPTO~2016.
+\bibitem{bertoni2008} G.~Bertoni, J.~Daemen, M.~Peeters, and G.~Van Assche, ``On the Indifferentiability of the Sponge Construction,'' EUROCRYPT~2008.
+\bibitem{andreeva2015} E.~Andreeva, J.~Daemen, B.~Mennink, and G.~Van Assche, ``Security of Keyed Sponge Constructions Using a Modular Proof Approach,'' FSE~2015.
+\bibitem{daemen2017} J.~Daemen, B.~Mennink, and G.~Van Assche, ``Full-State Keyed Duplex with Built-In Multi-User Support,'' ASIACRYPT~2017.
+\bibitem{farfalle2017} G.~Bertoni, J.~Daemen, S.~Hoffert, M.~Peeters, G.~Van Assche, and R.~Van Keer, ``Farfalle: Parallel Permutation-Based Cryptography,'' IACR ToSC~2017.
+\bibitem{xoofff2018} J.~Daemen, S.~Hoffert, G.~Van Assche, and R.~Van Keer, ``The Design of Xoodoo and Xoofff,'' IACR ToSC~2018.
+\bibitem{kmac} J.~Kelsey, S.~Chang, and R.~Perlner, \emph{SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and ParallelHash}, NIST SP~800-185, 2016.
+\bibitem{turboshake} G.~Bertoni, J.~Daemen, M.~Peeters, G.~Van Assche, R.~Van Keer, and B.~Viguier, \emph{KangarooTwelve and TurboSHAKE}, IETF RFC~9861, 2025.
+\bibitem{lucks2000} S.~Lucks, ``The Sum of PRPs Is a Secure PRF,'' EUROCRYPT~2000.
+\bibitem{patarin2008} J.~Patarin, ``A Proof of Security in $O(2^n)$ for the Xor of Two Random Permutations,'' ICITS~2008.
+\bibitem{dai2017} W.~Dai, V.~T.~Hoang, and S.~Tessaro, ``Information-Theoretic Indistinguishability via the Chi-Squared Method,'' CRYPTO~2017.
+\bibitem{sphincs2015} D.~J.~Bernstein et al., ``SPHINCS: Practical Stateless Hash-Based Signatures,'' EUROCRYPT~2015.
+\bibitem{sphincs} D.~J.~Bernstein, A.~H\"{u}lsing, S.~K\"{o}lbl, R.~Niederhagen, J.~Rijneveld, and P.~Schwabe, ``The SPHINCS+ Signature Framework,'' CCS~2019.
+\bibitem{sp800208} D.~Cooper et al., \emph{Recommendation for Stateful Hash-Based Signature Schemes}, NIST SP~800-208, 2020.
+\bibitem{hrs2016} A.~H\"{u}lsing, J.~Rijneveld, and F.~Song, ``Mitigating Multi-Target Attacks in Hash-Based Signatures,'' PKC~2016.
+\bibitem{hk2019} A.~H\"{u}lsing and S.~K\"{o}lbl, ``Merkle Trees Revisited,'' ASIACRYPT~2019.
+\bibitem{hk2022} A.~H\"{u}lsing and M.~Kudinov, ``Recovering the Tight Security Proof of SPHINCS+,'' ASIACRYPT~2022.
+\bibitem{haraka2016} S.~K\"{o}lbl, M.~M.~Lauridsen, F.~Mendel, and C.~Rechberger, ``Haraka v2,'' IACR ToSC~2016.
+\bibitem{pkc2022} R.~Perlner, J.~Kelsey, and D.~Cooper, ``Breaking Category Five SPHINCS+ with SHA-256,'' NIST PQC Seminar, 2022.
+\bibitem{bbn2009} M.~Bellare et al., ``Hedged Public-Key Encryption: How to Protect against Bad Randomness,'' ASIACRYPT~2009.
+\bibitem{aranha2020} D.~F.~Aranha, C.~Orlandi, A.~Takahashi, and G.~Zaverucha, ``Security of Hedged Fiat--Shamir Signatures under Fault Attacks,'' EUROCRYPT~2020.
+\bibitem{contini2006} S.~Contini and Y.~L.~Yin, ``Forgery and Partial Key-Recovery Attacks on HMAC and NMAC Using Hash Collisions,'' ASIACRYPT~2006.
+\bibitem{fouque2007} P.-A.~Fouque, G.~Leurent, and P.~Q.~Nguyen, ``Full Key-Recovery Attacks on HMAC/NMAC-MD4 and NMAC-MD5,'' CRYPTO~2007.
+\bibitem{wang2009} X.~Wang et al., ``Cryptanalysis on HMAC/NMAC-MD5 and MD5-MAC,'' EUROCRYPT~2009.
+\bibitem{dinur2009} I.~Dinur and A.~Shamir, ``Cube Attacks on Tweakable Black Box Polynomials,'' EUROCRYPT~2009.
+\bibitem{dinur2012} I.~Dinur, O.~Dunkelman, and A.~Shamir, ``New Attacks on Keccak-224 and Keccak-256,'' FSE~2012.
+\bibitem{dinur2013} I.~Dinur, O.~Dunkelman, and A.~Shamir, ``Improved Practical Attacks on Round-Reduced Keccak,'' FSE~2013 / EUROCRYPT~2015.
+\bibitem{guo2016} J.~Guo, M.~Liu, and L.~Song, ``Linear Structures: Applications to Cryptanalysis of Round-Reduced Keccak,'' ASIACRYPT~2016.
+\bibitem{huang2017} S.~Huang, X.~Wang, G.~Xu, and M.~Yang, ``Conditional Cube Attack on Reduced-Round Keccak Sponge Function,'' EUROCRYPT~2017.
+\bibitem{qiao2017} K.~Qiao, L.~Song, M.~Liu, and J.~Guo, ``New Collision Attacks on Round-Reduced Keccak,'' EUROCRYPT~2017.
+\bibitem{dong2017} X.~Dong, Z.~Li, X.~Wang, and L.~Qin, ``Cube-like Attack on Round-Reduced Initialization of Ketje Sr,'' IACR ToSC~2017.
+\bibitem{ascon2021} C.~Dobraunig, M.~Eichlseder, F.~Mendel, and M.~Schl\"{a}ffer, ``Ascon v1.2: Lightweight Authenticated Encryption and Hashing,'' J.~Cryptology~2021 (standardized in NIST SP~800-232, 2025).
+\bibitem{rohit2021} R.~Rohit, R.~AlTawy, and G.~Gong, ``MILP-Based Cube Attack on the Reduced-Round Ascon,'' IACR ToSC~2021.
+\bibitem{aumasson2008} J.-P.~Aumasson et al., ``New Features of Latin Dances: Analysis of Salsa, ChaCha, and Rumba,'' FSE~2008.
+\bibitem{coutinho2021} M.~Coutinho and T.~C.~Souza Neto, ``Improved Linear Approximations to ARX Ciphers and Attacks Against ChaCha,'' EUROCRYPT~2021.
+\bibitem{blake2} J.-P.~Aumasson, S.~Neves, Z.~Wilcox-O'Hearn, and C.~Winnerlein, ``BLAKE2: Simpler, Smaller, Fast as MD5,'' ACNS~2013 (RFC~7693).
+\bibitem{blake3} J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere}, 2020.
+\bibitem{goldzweig2026} O.~Goldzweig, ``Practical Collision Attack on 3-Round BLAKE3,'' 2026.
+\bibitem{mendel2013} F.~Mendel, T.~Nad, and M.~Schl\"{a}ffer, ``Improving Local Collisions: New Attacks on Reduced SHA-256,'' EUROCRYPT~2013.
+\bibitem{wang2005} X.~Wang and H.~Yu, ``How to Break MD5 and Other Hash Functions,'' EUROCRYPT~2005.
+\bibitem{stevens2017} M.~Stevens et al., ``The First Collision for Full SHA-1,'' CRYPTO~2017.
+\bibitem{aoki2009} K.~Aoki and Y.~Sasaki, ``Meet-in-the-Middle Preimage Attacks Against Reduced SHA-0 and SHA-1,'' CRYPTO~2009.
+\bibitem{sasaki2009} Y.~Sasaki and K.~Aoki, ``Finding Preimages in Full MD5 Faster Than Exhaustive Search,'' EUROCRYPT~2009.
+\bibitem{leurent2008} G.~Leurent, ``MD4 is Not One-Way,'' FSE~2008.
+\bibitem{muller2004} F.~Muller, ``The MD2 Hash Function Is Not One-Way,'' ASIACRYPT~2004.
+\bibitem{vow1999} P.~C.~van Oorschot and M.~J.~Wiener, ``Parallel Collision Search with Cryptanalytic Applications,'' J.~Cryptology~1999.
+\bibitem{thompson1979} C.~D.~Thompson, ``Area--Time Complexity for VLSI,'' STOC~1979.
+\bibitem{wiener2004} M.~J.~Wiener, ``The Full Cost of Cryptanalytic Attacks,'' J.~Cryptology~2004.
+\bibitem{bernstein2009} D.~J.~Bernstein, ``Cost Analysis of Hash Collisions: Will Quantum Computers Make SHARCS Obsolete?'' SHARCS~2009.
+\bibitem{blincs} J.~Hadler, D.~Jonte, and Z.~Wilcox, ``SLINCS / BLINCS Specification and Lean 4 Structural Proofs,'' 2026.
+\end{thebibliography}
+
+\end{document}
