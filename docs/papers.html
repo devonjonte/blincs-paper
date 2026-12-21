@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLINCS / BLINCS — Latest Science Paper Drafts</title>
+<style>
+  :root { --ink:#111827; --muted:#4b5563; --teal:#0f766e; --bg:#f8fafc; --card:#ffffff; --border:#e2e8f0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); max-width: 56rem; margin: 2.5rem auto; padding: 0 1.25rem 4rem; line-height: 1.55; }
+  h1 { font-size: 1.75rem; margin-bottom: .35rem; }
+  .sub { color: var(--muted); margin-top: 0; margin-bottom: 1.75rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 2px solid var(--border); padding-bottom: .35rem; color: var(--teal); }
+  .grid { display: grid; gap: .85rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: .95rem 1.1rem; }
+  .card a.title { font-weight: 650; color: var(--ink); text-decoration: none; font-size: 1.02rem; }
+  .card a.title:hover { color: var(--teal); text-decoration: underline; }
+  .meta { font-size: .86rem; color: var(--muted); margin: .25rem 0 .35rem; }
+  .desc { font-size: .93rem; margin: 0; color: #374151; }
+  .pill { display: inline-block; font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; background: #ccfbf1; color: #115e59; margin-right: .4rem; vertical-align: middle; }
+</style>
+</head>
+<body>
+  <h1>SLINCS / BLINCS — Latest Science Paper Drafts</h1>
+  <p class="sub">Single bookmarkable shelf for all current PDFs, interactive cryptanalysis references, and pre-freeze review hubs (updated Dec 21, 2026).</p>
+
+  <h2>1. Latest Science &amp; Cryptanalysis Papers (Devon Jonte)</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="pill">Dec 21 · 18 pp.</span><a class="title" href="THREE_RULE_SYMMETRIC_INTERFACE.pdf">A Three-Rule Interface for Symmetric Cryptography: Role Separation, Byte-Aligned First-Round Mixing, and 2-NMAC</a>
+      <p class="meta"><code>THREE_RULE_SYMMETRIC_INTERFACE.pdf</code> · Wave 3 <code>(PRG, Th, MAC)</code>, Mix64*, rotated Keccak <code>(0,0)+(1,0,rot=24)</code> &amp; Door 3, 4-call Hedged-2-NMAC, 15-family 2D A×T board, 255 <code>drat-trim</code> receipts.</p>
+    </div>
+    <div class="card">
+      <span class="pill">Dec 21 · 15 pp.</span><a class="title" href="WHEN_WEAKER_BREAKS_FIRST.pdf">When the Weaker Assumption Breaks First: Black-Box Reductions, Iterative White-Box Cryptanalysis, and SLINCS vs. SLH-DSA</a>
+      <p class="meta"><code>WHEN_WEAKER_BREAKS_FIRST.pdf</code> · 2D planar A×T figures (3× DPI), 15 symmetric families, 28 Lean 4 modules, 255 <code>drat-trim</code> receipts.</p>
+    </div>
+    <div class="card">
+      <span class="pill">Dec 20 · 8 pp.</span><a class="title" href="THE_BIG_THREE_SAFETY_AND_SPEED.pdf">Choosing Among the Big Three: Machine-Checked Safety, Speed, and Energy Evidence for BLAKE3, SHA-256, and SHA-3</a>
+      <p class="meta"><code>THE_BIG_THREE_SAFETY_AND_SPEED.pdf</code> · Direct comparison of BLAKE3, SHA-256, and SHA-3 on safety margins, speed, and measured RAPL energy.</p>
+    </div>
+    <div class="card">
+      <span class="pill">Dec 20 · 8 pp.</span><a class="title" href="UNIFIED_CRYPTANALYSIS_THEORY.pdf">A Unified Theory of Symmetric Hash Cryptanalysis: Three Mechanisms Explaining BLAKE3, SHA-256/SHA-512, and Keccak</a>
+      <p class="meta"><code>UNIFIED_CRYPTANALYSIS_THEORY.pdf</code> · Monograph + 10 Lean 4 master theorems &amp; pre-freeze SLINCS vNext red-team synthesis.</p>
+    </div>
+    <div class="card">
+      <span class="pill">Interactive</span><a class="title" href="slincs-sufficiency.html">What Any Primitive Needs to Instantiate SLINCS (15-Family 2D Planar A×T Reference)</a>
+      <p class="meta"><code>slincs-sufficiency.html</code> · Interactive tables, 2D planar A×T cost derivations, and primitive-by-primitive margin breakdowns.</p>
+    </div>
+    <div class="card">
+      <span class="pill">Archive</span><a class="title" href="BLINCS_WHITEBOX.pdf">BLINCS White-Box Cryptanalysis (v3.0)</a> · <a class="title" href="SYMMETRIC_FRONTIER_CRYPTO.pdf">Exact Algebraic Structure at the Symmetric Frontier</a> · <a class="title" href="WHEN_TRAILS_ALIGN.pdf">When Trails Align</a>
+      <p class="meta">Earlier standalone cryptanalysis monographs preserved for reference.</p>
+    </div>
+  </div>
+
+  <h2>2. Pre-Freeze Review Hub &amp; Drafts (Jason Hadler)</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="pill">Dec 21 · Hub</span><a class="title" href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/">SLINCS vNext Pre-Freeze Review Hub (Dec 20–21, 2026)</a>
+      <p class="meta">Includes the <a href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/deep-review-20261221.html">Dec 21 Deep Review Packet (20 Lean 4 modules, Mix64*, Keccak rot=24, Door 3)</a>, <a href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/papers/BLINCS_COMPARISON-matched-nq.pdf">Matched-(N,q) Comparison Paper (PDF)</a>, and <a href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/papers/BLINCS_SECURITY_REDUCTION-decluttered-v1.pdf">Decluttered Security Reduction (PDF)</a>.</p>
+    </div>
+  </div>
+
+  <h2>3. Canonical BLINCS / SLINCS Portal (servil-software-factory)</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="pill">Canonical</span><a class="title" href="https://servil-software-factory.github.io/blincs-paper/">Canonical BLINCS Web Portal</a>
+      <p class="meta"><a href="https://servil-software-factory.github.io/blincs-paper/BLINCS_SPEC.pdf">BLINCS_SPEC.pdf</a> · <a href="https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf">SLINCS_DESIGN_AND_MOTIVATION.pdf</a> · <a href="https://servil-software-factory.github.io/blincs-paper/BLINCS_SECURITY_REDUCTION.pdf">BLINCS_SECURITY_REDUCTION.pdf</a> · <a href="https://servil-software-factory.github.io/blincs-paper/BLINCS_COMPARISON.pdf">BLINCS_COMPARISON.pdf</a></p>
+    </div>
+  </div>
+</body>
+</html>
