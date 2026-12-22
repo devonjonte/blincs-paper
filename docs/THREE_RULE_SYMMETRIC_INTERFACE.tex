@@ -318,8 +318,10 @@ At target security level $N$ bits (e.g., $N \in \{128, 144, 160\}$):
     internal state width $W$ bits reveals at most $L_{\mathrm{out}} \le W - 2N$
     bits per call (leaving at least $2N$ state bits hidden).
   \item Every sponge permutation with state $W = r + c$ (rate $r$, capacity
-    $c$) maintains $c \ge 2N$ (matching the indifferentiability
-    floor~\cite{bertoni2008}).
+    $c$) maintains $c \ge 2N$ (matching both classical
+    indifferentiability~\cite{bertoni2008} and the tight QROM sponge
+    indifferentiability bound $15\sqrt{q^3/2^c}$~\cite{anthropic_sponge26}:
+    $2^{82.06}$ calls at $c{=}256$ and $2^{167.40}$ at $c{=}512$).
 \end{itemize}
 \end{definition}
 
@@ -1060,6 +1062,12 @@ $c_{\mathrm{sort}} = 4$.
     $\AT \approx \max(T,\; 2^{-3} T\sqrt{M_{\mathrm{mem}}})$ in the balanced
     regime $T \approx M_{\mathrm{mem}}$ (with standard pipelining when
     $T \gg M_{\mathrm{mem}}$).
+  \item \textbf{Quantum collision memory floor:} In the black-box query model,
+    every quantum collision finder using $T$ queries and $S$ total qubits plus
+    classical memory bits obeys $T^2 S \ge N^{1-o(1)}$~\cite{anthropic_qcoll26},
+    confirming that the $N^{1/3}$ BHT query exponent requires $S \approx N^{1/3}$
+    memory and reinforcing the physical memory-cost dominance analyzed
+    in~\cite{bernstein2009}.
 \end{itemize}
 
 \begin{thebibliography}{99}
@@ -1127,6 +1135,8 @@ $c_{\mathrm{sort}} = 4$.
 \bibitem{wiener2004} M.~J.~Wiener, ``The Full Cost of Cryptanalytic Attacks,'' J.~Cryptology~2004.
 \bibitem{bernstein2009} D.~J.~Bernstein, ``Cost Analysis of Hash Collisions: Will Quantum Computers Make SHARCS Obsolete?'' SHARCS~2009.
 \bibitem{blincs} J.~Hadler, D.~Jonte, and Z.~Wilcox, ``SLINCS / BLINCS Specification and Lean 4 Structural Proofs,'' 2026.
+\bibitem{anthropic_sponge26} Anthropic Cryptography Notes, ``Note 000094: Tight Quantum Indifferentiability of the Sponge Construction'' ($15\sqrt{q^3/2^c}$, Lean~4.34.1), \texttt{anthropics/crypto-notes} commit \texttt{a9d52cd5}, Dec.~2026.
+\bibitem{anthropic_qcoll26} Anthropic Cryptography Notes, ``Note 000095: Quantum Collision Finding Needs Memory'' ($T^2 S \ge N^{1-o(1)}$, Lean~4.34.1), \texttt{anthropics/crypto-notes} commit \texttt{a9d52cd5}, Dec.~2026.
 \end{thebibliography}
 
 \end{document}
