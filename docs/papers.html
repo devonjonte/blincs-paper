@@ -27,11 +27,11 @@
   <div class="grid">
     <div class="card">
       <span class="pill">Dec 21 · 18 pp.</span><a class="title" href="THREE_RULE_SYMMETRIC_INTERFACE.pdf">A Three-Rule Interface for Symmetric Cryptography: Role Separation, Byte-Aligned First-Round Mixing, and 3-Call Hedged-NMAC</a>
-      <p class="meta"><code>THREE_RULE_SYMMETRIC_INTERFACE.pdf</code> · Wave 3 <code>(PRG, Th, MAC)</code>, Mix64*, rotated Keccak <code>(0,0)+(1,0,rot=24)</code> &amp; Door 3, 3-call Hedged-NMAC (zero Double), 15-family 2D A×T board, 255 <code>drat-trim</code> receipts.</p>
+      <p class="meta"><code>THREE_RULE_SYMMETRIC_INTERFACE.pdf</code> · Wave 3 <code>(PRG, Th, MAC)</code>, Mix64*, rotated Keccak <code>(0,0)+(1,0,rot=24)</code> &amp; Universal Door 3 (<code>&le; 5</code> lanes), 3-call Hedged-NMAC (zero Double), 15-family 2D A×T board, 278 <code>drat-trim</code> receipts.</p>
     </div>
     <div class="card">
       <span class="pill">Dec 21 · 15 pp.</span><a class="title" href="WHEN_WEAKER_BREAKS_FIRST.pdf">When the Weaker Assumption Breaks First: Black-Box Reductions, Iterative White-Box Cryptanalysis, and SLINCS vs. SLH-DSA</a>
-      <p class="meta"><code>WHEN_WEAKER_BREAKS_FIRST.pdf</code> · 2D planar A×T figures (3× DPI), 15 symmetric families, 28 Lean 4 modules, 255 <code>drat-trim</code> receipts.</p>
+      <p class="meta"><code>WHEN_WEAKER_BREAKS_FIRST.pdf</code> · 2D planar A×T figures (3× DPI), 15 symmetric families, 31 Lean 4 modules, 278 <code>drat-trim</code> receipts.</p>
     </div>
     <div class="card">
       <span class="pill">Dec 20 · 8 pp.</span><a class="title" href="THE_BIG_THREE_SAFETY_AND_SPEED.pdf">Choosing Among the Big Three: Machine-Checked Safety, Speed, and Energy Evidence for BLAKE3, SHA-256, and SHA-3</a>
@@ -39,7 +39,7 @@
     </div>
     <div class="card">
       <span class="pill">Dec 21 · 8 pp.</span><a class="title" href="UNIFIED_CRYPTANALYSIS_THEORY.pdf">A Unified Theory of Symmetric Hash Cryptanalysis: Three Mechanisms Explaining BLAKE3, SHA-256/SHA-512, and Keccak</a>
-      <p class="meta"><code>UNIFIED_CRYPTANALYSIS_THEORY.pdf</code> · Monograph + 29 Lean 4 modules (incl. <code>Wave3SymmetricBarriers.lean</code>), 255 <code>drat-trim</code> receipts, finalized zero-Double Mix64* / 3-call Hedged-NMAC / Door 2–3 / AuditKey red-team.</p>
+      <p class="meta"><code>UNIFIED_CRYPTANALYSIS_THEORY.pdf</code> · Monograph + 31 Lean 4 modules (incl. <code>Wave3SymmetricBarriers.lean</code> &amp; <code>KeccakDoor3Universal.lean</code>), 278 <code>drat-trim</code> receipts, finalized zero-Double Mix64* / 3-call Hedged-NMAC / Door 2–3 / AuditKey red-team.</p>
     </div>
     <div class="card">
       <span class="pill">Interactive</span><a class="title" href="slincs-sufficiency.html">What Any Primitive Needs to Instantiate SLINCS (15-Family 2D Planar A×T Reference)</a>
@@ -55,7 +55,7 @@
   <div class="grid">
     <div class="card">
       <span class="pill">Dec 21 · 4 pp.</span><a class="title" href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/papers/BLINCS_VNEXT_SPEC.pdf">BLINCS-128 vNext Locked Pre-Freeze Specification (PDF)</a>
-      <p class="meta"><a href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/vnext-lock.html">Lock Hub &amp; 6 Cross-Checked KATs (Rust / C++17 / Python 3 bit-exact!)</a> · Zero-<code>Double</code>, <code>Mix64*</code>, 3-call <code>Hedged-NMAC</code>, <code>Stateless-Safe</code> <code>SubtreeCache + SlotFilter</code> (<code>[19,11] a=8</code> = 4,864&nbsp;B), <code>AuditKey</code>, <code>H &le; 40</code>.</p>
+      <p class="meta"><a href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/vnext-lock.html">Lock Hub &amp; 7 Cross-Checked KATs (Rust / C++17 / Python 3 bit-exact!)</a> · Default-First Core (<code>[8,8,14](16,11)</code>) + Annexes A–C, Zero-<code>Double</code>, <code>Mix64*</code>, 3-call <code>Hedged-1-NMAC</code>, <code>Epoch-Pinned</code> <code>SubtreeCache + SlotFilter</code> (<code>[19,11](16,8)</code> = 4,864&nbsp;B / 402 Ver), <code>AuditKey</code>, <code>H &le; 40</code>.</p>
     </div>
     <div class="card">
       <span class="pill">Dec 21 · 7 pp.</span><a class="title" href="https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/papers/HEDGED_2_NMAC_ANALYSIS.pdf">Hedged NMAC in Three Calls or Four: Separations, Ablation, and Comparison (PDF)</a>
