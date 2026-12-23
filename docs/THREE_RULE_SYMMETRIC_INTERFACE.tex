@@ -237,7 +237,7 @@ inverts the security hierarchy. Two vivid stories illustrate why:
     ($3.37\sigma$). The 64-byte XOF output also releases $s_{i+8} \oplus h_i$,
     letting an attacker guess a few key bits and run the last half-rounds
     backward via Probabilistic Neutral Bits: $158.47\sigma$ at $1.5$ rounds,
-    \textbf{live key recovery at $2.0$ rounds in $3.53$ seconds} (all $19/19$
+    \textbf{live 19-bit partial key recovery at $2.0$ rounds in $3.53$ seconds} (all $19/19$
     identifiable significant key bits recovered with zero errors), and $2.5$
     rounds in $2^{89.1}$--$2^{97.2}$ work. On a 7-round cipher, those ``free''
     extra 32 bytes cost $1.0$--$1.5$ rounds---$14\%$--$21\%$ of the cipher's
@@ -703,7 +703,7 @@ experiment:
 \begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
   \item \textbf{32-byte folded (Rule~1 compliant):} within noise at $1.5$ rounds ($3.37\sigma$).
   \item \textbf{64-byte XOF (Rule~1 violated):} $158.47\sigma$ zero-guess
-    difference peel at $1.5$ rounds; $2.0$-round live key recovery in
+    difference peel at $1.5$ rounds; $2.0$-round live 19-bit partial key recovery in
     $3.53\text{ s}$ ($236/256$ PNBs, $19/19$ identifiable bits, $0$ errors);
     and a $10.62\sigma$ distinguisher at $2.5$ rounds ($173/256$ PNBs,
     $2^{89.1}$--$2^{97.2}$ work).
@@ -847,7 +847,7 @@ sticks, it falls back cleanly to deterministic single-key \textsf{NMAC}.
 3. Derive hedged salt $R$ \& Audit mask & \code{mac} (3 calls) &
   3-call \TWONMAC{} on \code{meta8 || ctxFrame(ctx, M)} + optional read-only \code{AuditKey} mask inside $R = R_{\mathrm{msg}}[28\,\text{B}] \,\|\, R_{\mathrm{slot}}[4\,\text{B}]$ (zero extra sig bytes; saves 5 calls vs.\ nested \code{mac}$\times 2$~\cite{bbn2009,aranha2020}). \\[3pt]
 4. Compute public CR-free digest $X$ & \code{thash} (3 steps) &
-  $K_{\text{msg}} = F(P, \Mix(R_{\text{msg}} \| \text{shape}_4 \| PK.\text{root} \| 0), \code{0xC})$, $D = \code{keyed\_hash}(K_{\text{msg}}, \code{ctxFrame}(ctx, M))$, $X = F(P, \Mix(D \| R), \code{0x1})$ (CR-free $\mathsf{eTCR}$ + BUFF $\mathsf{EO}$; strictly $1$ call/try on $R_{\text{slot}}$). \\
+  $K_{\text{msg}} = F(P, \Mix(R_{\text{msg}} \| \text{shape}_4 \| PK.\text{root} \| 0), \code{0xC})$, $D = \code{keyed\_hash}(K_{\text{msg}}, \code{ctxFrame}(ctx, M))$, $X = F(P, \Mix(D \| R), \code{0x1})$ (CR-free $\mathsf{eTCR}$ + root/shape binding; strictly $1$ call/try on $R_{\text{slot}}$; in locked BLINCS \code{rev 2026-12-23}, $\Mix$ is omitted because 4-child \code{QuadFold64} already sets the 64\,B wire ceiling). \\
 \bottomrule
 \end{tabularx}
 \caption{\textbf{What \SLINCS{} delegates to the Wave-3 symmetric layer.}
@@ -986,7 +986,7 @@ search~\cite{vow1999,wiener2004,bernstein2009}.
     call can invert $\mathsf{Mix64}^*$ to zero \code{R0\_Col} (skipping $0.5$
     rounds; signed-modular SAT bounds still prove $14/18/21/23$ bits at
     $2.5/3.0/3.5/4.0$ rounds and empirical sweeps show no signal by $2.5/7$
-    rounds). On Keccak-$f[1600]$ sponges, 4-child ($64\text{ B} = 8$-lane)
+    rounds). For that reason, locked BLINCS (\code{rev 2026-12-23}, using 4-ary \code{QuadFold64}) omits $\mathsf{Mix64}^*$ and invokes unmodified stock keyed BLAKE3 directly, whereas $\mathsf{Mix64}^*$ remains effective for constructions capping attacker-controlled block inputs at $\le 32$\,B. On Keccak-$f[1600]$ sponges, 4-child ($64\text{ B} = 8$-lane)
     absorption additionally opens Door~3 ($\alpha(\chi_0) = 128$ inside
     $\ker(\theta)$, live 5r 17-D zero-sum cubes, 7r in $2^{65}$). Applications
     requiring $\ker(\code{R0\_Col}) = \{0\}$ (ARX) or $\ker_\theta(M) = 0$
