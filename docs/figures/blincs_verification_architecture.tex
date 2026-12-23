@@ -1,0 +1,263 @@
+\documentclass[10pt]{article}
+\usepackage[paperwidth=27.6cm,paperheight=17.9cm,margin=0.45cm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\setmainfont{Atkinson Hyperlegible Next}
+\setsansfont{Atkinson Hyperlegible Next}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\setmathfont{texgyrepagella-math.otf}
+
+% Nature / Science restrained scientific palette
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{475569}
+\definecolor{hairline}{HTML}{CBD5E1}
+\definecolor{panelbg}{HTML}{F8FAFC}
+
+% Wire / attacker-controllable bytes (warm terracotta / coral)
+\definecolor{wirestroke}{HTML}{C2410C}
+\definecolor{wirefill}{HTML}{FFF7ED}
+\definecolor{wiretext}{HTML}{9A3412}
+
+% Mix64*-sealed 1- & 2-child calls (deep scientific teal)
+\definecolor{sealstroke}{HTML}{0F766E}
+\definecolor{sealfill}{HTML}{F0FDFA}
+\definecolor{sealtext}{HTML}{115E59}
+
+% 4-ary 64 B full-block calls (scientific cobalt / indigo)
+\definecolor{quadstroke}{HTML}{1D4ED8}
+\definecolor{quadfill}{HTML}{EFF6FF}
+\definecolor{quadtext}{HTML}{1E40AF}
+
+% Streaming keyed_hash (neutral slate-violet)
+\definecolor{msgstroke}{HTML}{6D28D9}
+\definecolor{msgfill}{HTML}{F5F3FF}
+\definecolor{msgtext}{HTML}{5B21B6}
+
+% Accept / verified root (forest green)
+\definecolor{okstroke}{HTML}{15803D}
+\definecolor{okfill}{HTML}{F0FDF4}
+\definecolor{oktext}{HTML}{166534}
+
+\begin{document}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  >=Stealth,
+  font=\sffamily,
+  wire/.style={draw=wirestroke, line width=0.85pt, fill=wirefill, rounded corners=2.5pt, inner sep=4pt, align=center, text=wiretext},
+  seal/.style={draw=sealstroke, line width=0.85pt, fill=sealfill, rounded corners=2.5pt, inner sep=4pt, align=center, text=sealtext},
+  quad/.style={draw=quadstroke, line width=0.95pt, fill=quadfill, rounded corners=2.5pt, inner sep=4pt, align=center, text=quadtext},
+  msg/.style={draw=msgstroke, line width=0.85pt, fill=msgfill, rounded corners=2.5pt, inner sep=4pt, align=center, text=msgtext},
+  okbox/.style={draw=okstroke, line width=1.1pt, fill=okfill, rounded corners=3pt, inner sep=5pt, align=center, text=oktext},
+  data/.style={draw=ink!55, line width=0.7pt, fill=white, rounded corners=2pt, inner sep=3.5pt, align=center, text=ink},
+  arr/.style={->, line width=0.95pt, draw=ink!80},
+  warr/.style={->, line width=0.95pt, draw=wirestroke},
+  darr/.style={->, line width=0.85pt, draw=quadstroke, dashed},
+  pill/.style={rounded corners=6pt, inner xsep=4.5pt, inner ysep=1.8pt, font=\sffamily\bfseries\fontsize{6.3}{7.2}\selectfont},
+  secpanel/.style={draw=hairline, line width=0.75pt, fill=panelbg, rounded corners=4pt}
+]
+
+% ====================================================================
+% HEADER BANNER (y = 15.4 .. 16.6)
+% ====================================================================
+\node[anchor=west, font=\sffamily\bfseries\fontsize{13.5}{15}\selectfont, text=ink]
+  at (0.0, 16.28) {BLINCS Verification Dataflow and White-Box Input-Control Anatomy};
+\node[anchor=west, font=\sffamily\fontsize{8.3}{10}\selectfont, text=muted]
+  at (0.0, 15.72) {Complete single-pass verifier path from wire signature to \texttt{VK.root}: where raw attacker-controlled wire bytes enter, where \texttt{Mix64*} seals Round~0, and where 64\,B 4-ary blocks rest on full 7-round \texttt{BLAKE3}.};
+\draw[ink!30, line width=0.6pt] (0.0, 15.38) -- (26.4, 15.38);
+
+% ====================================================================
+% TIER 1: MESSAGE & SALT PREAMBLE (y = 12.40 .. 15.16)
+% ====================================================================
+\filldraw[secpanel] (0.0, 12.40) rectangle (26.4, 15.16);
+\node[anchor=north west, font=\sffamily\bfseries\fontsize{8.0}{9}\selectfont, text=ink]
+  at (0.25, 15.04) {\textbf{a} \enspace Message Randomization \& Selector Parsing (\texttt{H\_MSG})};
+
+\node[data, minimum width=2.95cm, minimum height=1.18cm] (inM) at (1.80, 13.38)
+  {\fontsize{7.9}{9.2}\selectfont\textbf{Message $M$ \& \texttt{ctx}}\\[-1pt]\fontsize{6.6}{7.8}\selectfont\color{muted}\texttt{ctxFrame(ctx, M)}\\[-1pt]\fontsize{6.5}{7.6}\selectfont\color{muted}$(|\texttt{ctx}|\le 255\,\text{B})$};
+
+\node[wire, minimum width=2.85cm, minimum height=1.18cm] (inR) at (5.35, 13.38)
+  {\fontsize{7.9}{9.2}\selectfont\textbf{Salt $R$ (32\,B)}\\[-1pt]\fontsize{6.6}{7.8}\selectfont raw wire \texttt{sig[0:32)}\\[-1pt]\fontsize{6.5}{7.6}\selectfont $R_{\text{msg}}\,(28)\parallel R_{\text{slot}}\,(4)$};
+
+\node[seal, minimum width=4.05cm, minimum height=1.22cm] (kmsg) at (9.60, 13.38)
+  {\fontsize{7.9}{9.2}\selectfont\textbf{\texttt{0xC:0 K\_MSG}} (\texttt{Mix64*})\\[-1pt]\fontsize{6.6}{7.8}\selectfont $P;\; R_{\text{msg}}\parallel\texttt{shape4}\parallel\texttt{root}$\\[-1pt]\fontsize{6.3}{7.4}\selectfont\bfseries 28\,B ctrl $\cdot$ $\ker(R_{0\text{C}})=0$};
+
+\node[msg, minimum width=3.60cm, minimum height=1.22cm] (hmsg) at (14.25, 13.38)
+  {\fontsize{7.9}{9.2}\selectfont\textbf{\texttt{H\_MSG} (\texttt{keyed\_hash})}\\[-1pt]\fontsize{6.6}{7.8}\selectfont $K_{\text{msg}};\; \texttt{ctxFrame(ctx, M)}$\\[-1pt]\fontsize{6.3}{7.4}\selectfont 1-pass streaming $\to D$ (32\,B)};
+
+\node[seal, minimum width=4.05cm, minimum height=1.22cm] (hfin) at (18.90, 13.38)
+  {\fontsize{7.9}{9.2}\selectfont\textbf{\texttt{0x1:0 H\_MSG\_X}} (\texttt{Mix64*})\\[-1pt]\fontsize{6.6}{7.8}\selectfont $P;\; D\,(32\,\text{B}) \parallel R\,(32\,\text{B})$\\[-1pt]\fontsize{6.3}{7.4}\selectfont\bfseries $R$ ctrl (32\,B) $\cdot$ $\ker(R_{0\text{C}})=0$};
+
+\node[data, minimum width=3.95cm, minimum height=1.22cm, draw=ink!75, line width=0.9pt] (parseX) at (23.88, 13.38)
+  {\fontsize{7.9}{9.2}\selectfont\textbf{Digest $X \to \operatorname{Parse}(X)$}\\[-1pt]\fontsize{6.6}{7.8}\selectfont\color{muted}16 FORS indices $x_0 \ldots x_{15}$\\[-1pt]\fontsize{6.6}{7.8}\selectfont\color{ink}\textbf{Hypertree slot $J \in [0, 2^H)$}};
+
+% Preamble arrows
+\draw[warr] (inR.east) -- (kmsg.west);
+\draw[arr]  (kmsg.east) -- node[above=1pt, font=\fontsize{6.4}{7}\selectfont, text=ink]{$K_{\text{msg}}$} (hmsg.west);
+\draw[arr]  (hmsg.east) -- node[above=1pt, font=\fontsize{6.4}{7}\selectfont, text=ink]{$D$} (hfin.west);
+\draw[arr]  (hfin.east) -- node[above=1pt, font=\fontsize{6.4}{7}\selectfont, text=ink]{$X$} (parseX.west);
+% M -> H_MSG routed cleanly along bottom of Tier 1
+\draw[arr, draw=msgstroke!85] (inM.south) -- ++(0,-0.25) -| (hmsg.south);
+% R -> 0x1:0 routed cleanly BELOW title (y = 14.34, well below title at 15.04!)
+\draw[warr] (inR.north) -- ++(0,0.36) -| ([xshift=-0.25cm]hfin.north);
+\node[font=\fontsize{6.3}{7}\selectfont, text=wiretext, fill=panelbg, inner sep=1.5pt] at (12.15, 14.33) {$R$ (32\,B, incl.\ $R_{\text{slot}}$)};
+
+% ====================================================================
+% TIER 2 (LEFT): FORS FOREST — 16 TREES AT SLOT J (x = 0.0 .. 11.25, y = 2.95 .. 11.90)
+% ====================================================================
+\filldraw[secpanel] (0.0, 2.95) rectangle (11.25, 11.90);
+\node[anchor=north west, font=\sffamily\bfseries\fontsize{8.0}{9}\selectfont, text=ink]
+  at (0.25, 11.75) {\textbf{b} \enspace FORS Forest at Slot $J$ ($k=16$ Trees, $2^a$ Leaves Each)};
+
+% Route x_0..x_15 from Parse(X) into FORS panel
+\draw[arr, line width=1.0pt] ([xshift=-0.7cm]parseX.south) -- ++(0,-0.34) -| (5.60, 11.90);
+\node[font=\sffamily\bfseries\fontsize{6.6}{7.4}\selectfont, text=ink, fill=white, inner sep=1.8pt]
+  at (14.4, 12.15) {indices $(x_0 \ldots x_{15},\, J)$};
+
+% Sub-panel for one FORS tree i in 0..15
+\filldraw[fill=white, draw=hairline, line width=0.7pt, rounded corners=3pt] (0.32, 5.22) rectangle (10.92, 11.15);
+\node[anchor=north west, font=\sffamily\bfseries\fontsize{7.2}{8.0}\selectfont, text=muted]
+  at (0.52, 11.01) {Tree $i \in \{0, \ldots, 15\}$ (repeated $\times 16$ in parallel)};
+
+% Leaf secret (wire) -> FORS_LEAF (sealed 1-child)
+\node[wire, minimum width=3.10cm, minimum height=0.92cm] (fsec) at (2.18, 10.05)
+  {\fontsize{7.5}{8.6}\selectfont\textbf{\texttt{sig.fors[i].s}} (16\,B)\\[-1pt]\fontsize{6.3}{7.2}\selectfont raw wire leaf secret at $x_i$};
+
+\node[seal, minimum width=4.65cm, minimum height=0.92cm] (fleaf) at (7.50, 10.05)
+  {\fontsize{7.5}{8.6}\selectfont\textbf{\texttt{FORS\_LEAF}} (1-child, 16\,B $\to$ \texttt{Mix64*})\\[-1pt]\fontsize{6.2}{7.2}\selectfont\bfseries $\ker(R_{0\text{C}})=0$ $\cdot$ 43/56 active $G$ $\cdot$ seals 1.5r};
+
+\draw[warr] (fsec.east) -- (fleaf.west);
+
+% 4-ary levels h = 1..4 (or pure 5q)
+\node[wire, minimum width=3.10cm, minimum height=1.20cm] (fsib4) at (2.18, 8.24)
+  {\fontsize{7.5}{8.6}\selectfont\textbf{3 Wire Siblings / Level}\\[-1pt]\fontsize{6.4}{7.4}\selectfont \textbf{48\,B raw wire} ($3{\times}16$\,B)\\[-1pt]\fontsize{6.1}{7.1}\selectfont at every 4-ary level $h$};
+
+\node[quad, minimum width=4.65cm, minimum height=1.20cm] (fnode4) at (7.50, 8.24)
+  {\fontsize{7.5}{8.6}\selectfont\textbf{\texttt{FORS\_NODE} (4-ary, $h = 1..4$)}\\[-1pt]\fontsize{6.4}{7.4}\selectfont 1 computed child (16\,B) + 3 wire sibs (48\,B)\\[-1pt]\fontsize{6.2}{7.2}\selectfont\bfseries 128\,b $\ker(R_{0\text{C}})$ $\cdot$ 15/56 $G$ $\cdot$ seals 2.0r};
+
+\draw[arr]  (fleaf.south) -- node[right=2pt, font=\fontsize{6.3}{7}\selectfont, text=ink]{$\mathrm{leaf}_0$ (16\,B)} (fnode4.north);
+\draw[warr] (fsib4.east) -- (fnode4.west);
+\draw[darr] ([yshift=0.22cm]fnode4.east) -- ++(0.42,0) |- node[pos=0.25, right=1pt, font=\fontsize{6.1}{7}\selectfont, text=quadtext]{$\times 4$} ([yshift=-0.22cm]fnode4.east);
+
+% Binary top levels h = 5..7
+\node[wire, minimum width=3.10cm, minimum height=1.02cm] (fsib2) at (2.18, 6.18)
+  {\fontsize{7.5}{8.6}\selectfont\textbf{1 Wire Sibling / Level}\\[-1pt]\fontsize{6.4}{7.4}\selectfont 16\,B raw wire ($h = 5..7$)\\[-1pt]\fontsize{6.0}{7.0}\selectfont (or all $a$ levels if binary)};
+
+\node[seal, minimum width=4.65cm, minimum height=1.02cm] (fnode2) at (7.50, 6.18)
+  {\fontsize{7.5}{8.6}\selectfont\textbf{\texttt{FORS\_NODE} (binary, $h = 5..7$)}\\[-1pt]\fontsize{6.4}{7.4}\selectfont 1 computed child (16\,B) + 1 wire sib (16\,B)\\[-1pt]\fontsize{6.2}{7.2}\selectfont\bfseries $\ker(R_{0\text{C}})=0$ $\cdot$ 33/56 $G$ $\cdot$ seals 1.5r};
+
+\draw[arr]  (fnode4.south) -- node[right=2pt, font=\fontsize{6.3}{7}\selectfont, text=ink]{$\mathrm{node}_4$ (16\,B)} (fnode2.north);
+\draw[warr] (fsib2.east) -- (fnode2.west);
+\draw[arr, draw=sealstroke, dashed] ([yshift=0.18cm]fnode2.east) -- ++(0.42,0) |- node[pos=0.25, right=1pt, font=\fontsize{6.1}{7}\selectfont, text=sealtext]{$\times 3$} ([yshift=-0.18cm]fnode2.east);
+
+% FORS_FOLD (QuadFold16) -> mu_0
+\node[quad, minimum width=6.10cm, minimum height=1.18cm] (ffold) at (3.55, 3.84)
+  {\fontsize{7.7}{8.8}\selectfont\textbf{\texttt{FORS\_FOLD} (\texttt{QuadFold16}: $16 \to 4 \to 1$, 5 calls)}\\[-1pt]\fontsize{6.4}{7.4}\selectfont folds 16 tree roots $\mathrm{root}_0 \ldots \mathrm{root}_{15}$ (4 children = 64\,B/call)\\[-1pt]\fontsize{6.2}{7.2}\selectfont\bfseries all inputs are hashed roots $\cdot$ 15/56 $G$ $\cdot$ seals 2.5r};
+
+\node[data, minimum width=3.15cm, minimum height=1.18cm, draw=ink!80, line width=0.9pt] (mu0) at (9.22, 3.84)
+  {\fontsize{8.0}{9.2}\selectfont\textbf{FORS Slot Root $\mu_0$}\\[-1pt]\fontsize{6.6}{7.6}\selectfont\color{muted}16\,B digest ($\mathrm{val}_0$)\\[-1pt]\fontsize{6.5}{7.5}\selectfont\color{ink}signed by Layer-0 WOTS};
+
+% Clean arrow from fnode2 -> ffold with non-overlapping label!
+\draw[arr] (fnode2.south) -- ++(0,-0.68) -| (ffold.north);
+\node[font=\fontsize{6.4}{7.2}\selectfont, text=ink, fill=panelbg, inner sep=1.5pt] at (5.52, 4.99) {16 tree roots $\mathrm{root}_{0..15}$};
+\draw[arr] (ffold.east) -- (mu0.west);
+
+% ====================================================================
+% TIER 3 (RIGHT): HYPERTREE LAYERS l = 0 .. d-1 -> VK.root (x = 12.15 .. 26.4, y = 2.95 .. 11.90)
+% ====================================================================
+\filldraw[secpanel] (12.15, 2.95) rectangle (26.4, 11.90);
+\node[anchor=north west, font=\sffamily\bfseries\fontsize{8.0}{9}\selectfont, text=ink]
+  at (12.40, 11.75) {\textbf{c} \enspace Hypertree Verification ($\ell = 0, \ldots, d{-}1$: \texttt{WOTS-MT} $\to$ \texttt{WOTS\_FOLD} $\to$ \texttt{HT\_NODE} $\to$ \texttt{VK.root})};
+
+% WOTS-MT CNS Encoder at top of Tier 3
+\node[data, minimum width=5.30cm, minimum height=1.08cm, draw=ink!75, line width=0.85pt] (wenc) at (15.55, 10.60)
+  {\fontsize{7.8}{8.9}\selectfont\textbf{\texttt{WOTS-MT} CNS Encoder ($\mu_\ell$)}\\[-1pt]\fontsize{6.5}{7.5}\selectfont\color{muted}16\,B root $\mu_\ell \mapsto$ verifier steps $v[0..63] \in \{0..4\}^{64}$\\[-1pt]\fontsize{6.3}{7.3}\selectfont fixed counts $(23, 14, 12, 9, 6)$, $\sum v_c = 89$ calls};
+
+% Route mu_0 cleanly through the dedicated white corridor x = 11.70!
+\draw[arr, line width=1.05pt] (mu0.east) -- (11.70, 3.84) -- (11.70, 10.60) -- (wenc.west);
+\node[font=\sffamily\bfseries\fontsize{6.7}{7.5}\selectfont, text=ink, fill=white, inner sep=1.8pt, rotate=90]
+  at (11.70, 7.25) {$\mu_0$ (FORS slot root)};
+
+% Route J from Parse(X) into Hypertree panel
+\draw[arr, line width=0.95pt] ([xshift=0.5cm]parseX.south) -- ++(0,-0.46) -| (21.6, 11.90);
+\node[font=\fontsize{6.4}{7.2}\selectfont, text=muted, fill=white, inner sep=1.4pt] at (23.35, 12.15) {slot $J \to (\mathrm{tree}_\ell, \mathrm{leaf}_\ell)$};
+
+% Two parallel channels exiting WOTS-MT (keeping right gutter x = 25.55..26.40 completely open!):
+\node[wire, minimum width=5.65cm, minimum height=1.52cm, line width=1.05pt] (vzero) at (15.32, 8.46)
+  {\fontsize{7.7}{8.8}\selectfont\textbf{23 Chains with $v[c] = 0$ (Zero Chain Steps!)}\\[-1pt]\fontsize{6.5}{7.5}\selectfont \texttt{sig.wots[c]} copied \textbf{RAW \& UNHASHED} to $y[c]$\\[-1pt]\fontsize{6.3}{7.3}\selectfont\bfseries 21.0\% of sigs: $\ge 1$ group has ALL 4 $v{=}0$ (64\,B raw wire)\\[-1pt]\fontsize{6.3}{7.3}\selectfont 95.4\% of sigs: $\ge 1$ group has $\ge 3$ $v{=}0$ ($\ge 48$\,B raw wire)};
+
+\node[seal, minimum width=6.15cm, minimum height=1.52cm] (vpos) at (21.95, 8.46)
+  {\fontsize{7.7}{8.8}\selectfont\textbf{41 Chains with $v[c] \in \{1..4\}$ (\texttt{WOTS\_CH})}\\[-1pt]\fontsize{6.5}{7.5}\selectfont \texttt{sig.wots[c]} (16\,B wire) hashed $v[c]\times$ (89 calls/layer)\\[-1pt]\fontsize{6.3}{7.3}\selectfont\bfseries 1-child 16\,B $\to$ \texttt{Mix64*} $\cdot$ $\ker(R_{0\text{C}})=0$\\[-1pt]\fontsize{6.3}{7.3}\selectfont 43/56 active $G$ $\cdot$ seals at 1.5r};
+
+\draw[warr, line width=1.0pt] ([xshift=-0.75cm]wenc.south) -- ++(0,-0.26) -| (vzero.north);
+\draw[arr, draw=sealstroke, line width=1.0pt] ([xshift=0.75cm]wenc.south) -- ++(0,-0.26) -| (vpos.north);
+
+% Both channels merge into WOTS_FOLD (QuadFold64), right edge strictly <= 25.05!
+\node[quad, minimum width=12.50cm, minimum height=1.34cm, line width=1.05pt] (wfold) at (18.75, 6.16)
+  {\fontsize{8.0}{9.2}\selectfont\textbf{\texttt{WOTS\_FOLD} (\texttt{QuadFold64}: $64 \to 16 \to 4 \to 1$, 21 single-block 64\,B calls)}\\[-1pt]\fontsize{6.6}{7.6}\selectfont Bottom 16 groups $q \in [0..15]$ hash $(y[4q]\parallel y[4q{+}1]\parallel y[4q{+}2]\parallel y[4q{+}3])$ through \texttt{Mix64*} $\to$ \texttt{BLAKE3f}\\[-1pt]\fontsize{6.4}{7.4}\selectfont\bfseries Worst-case all-4 $v{=}0$ group: 64\,B wire $\to$ \texttt{Mix64*}$^{-1}$ strips \texttt{Mix64*} $\cdot$ 256\,b $\ker(R_{0\text{C}})$ $\cdot$ 15/56 $G$ $\cdot$ seals 2.5r / 7.0r};
+
+\draw[warr, line width=1.0pt] (vzero.south) -- node[left=2pt, font=\fontsize{6.3}{7}\selectfont, text=wiretext]{23 raw $y[c]$} ([xshift=-3.43cm]wfold.north);
+\draw[arr, draw=sealstroke, line width=1.0pt] (vpos.south) -- node[right=2pt, font=\fontsize{6.3}{7}\selectfont, text=sealtext]{41 hashed $y[c]$} ([xshift=3.20cm]wfold.north);
+
+% WOTS_FOLD -> wpk -> HT_NODE (binary Merkle) -> mu_{l+1} -> Accept!
+\node[wire, minimum width=2.85cm, minimum height=1.18cm] (htsib) at (13.92, 3.84)
+  {\fontsize{7.5}{8.6}\selectfont\textbf{$h_\ell$ Wire Siblings}\\[-1pt]\fontsize{6.4}{7.4}\selectfont 16\,B raw wire / level\\[-1pt]\fontsize{6.3}{7.3}\selectfont binary Merkle path};
+
+\node[seal, minimum width=4.60cm, minimum height=1.18cm] (htnode) at (18.42, 3.84)
+  {\fontsize{7.7}{8.8}\selectfont\textbf{\texttt{HT\_NODE} (binary, $h_\ell$ calls)}\\[-1pt]\fontsize{6.4}{7.4}\selectfont $\mathrm{wpk}$ (16\,B) + 1 wire sib (16\,B) $\to$ \texttt{Mix64*}\\[-1pt]\fontsize{6.2}{7.2}\selectfont\bfseries $\ker(R_{0\text{C}})=0$ $\cdot$ 33/56 $G$ $\cdot$ seals 1.5r};
+
+\node[okbox, minimum width=3.85cm, minimum height=1.20cm] (accept) at (23.45, 3.84)
+  {\fontsize{8.0}{9.2}\selectfont\textbf{Accept iff $\mu_d = \texttt{VK.root}$}\\[-1pt]\fontsize{6.6}{7.6}\selectfont constant-time 16\,B check\\[-1pt]\fontsize{6.3}{7.3}\selectfont\bfseries 496 Ver (\texttt{4q+3b}) $\cdot$ 354 (\texttt{5q})};
+
+\draw[arr]  ([xshift=-0.33cm]wfold.south) -- node[right=2pt, font=\fontsize{6.4}{7.2}\selectfont, text=ink]{$\mathrm{wpk}$ (16\,B)} (htnode.north);
+\draw[warr] (htsib.east) -- (htnode.west);
+\draw[arr]  (htnode.east) -- node[above=1pt, font=\fontsize{6.4}{7.2}\selectfont, text=ink]{$\mu_{\ell+1}$} (accept.west);
+
+% Clean loop-back arrow routed completely in the open right gutter x = 25.88 (ZERO box crossings!)
+\draw[arr, draw=ink!70, dashed, line width=0.95pt]
+  ([xshift=0.58cm]htnode.east) -- ++(0, 1.02) -- (25.88, 4.86) -- (25.88, 10.60) -- (wenc.east);
+\node[font=\sffamily\bfseries\fontsize{6.4}{7.4}\selectfont, text=muted, fill=panelbg, inner sep=2pt]
+  at (22.15, 10.60) {next layer $\ell \leftarrow \ell{+}1$ (if $\ell < d{-}1$)};
+
+% ====================================================================
+% TIER 4 (BOTTOM): PUBLICATION LEGEND & WHITE-BOX SUMMARY STRIP (y = 0.0 .. 2.66)
+% ====================================================================
+\filldraw[fill=white, draw=hairline, line width=0.8pt, rounded corners=4pt] (0.0, 0.0) rectangle (26.4, 2.66);
+\node[anchor=north west, font=\sffamily\bfseries\fontsize{7.8}{8.8}\selectfont, text=ink]
+  at (0.25, 2.54) {\textbf{d} \enspace White-Box Security Margin Summary by Input-Control Class (\texttt{BLINCS} 7-Round \texttt{BLAKE3} with \texttt{Mix64*} vs.\ Generic \texttt{SLINCS[Keccak-f[1600]]})};
+
+% Color Legend (Left column)
+\node[wire, minimum width=0.45cm, minimum height=0.28cm, inner sep=0pt] at (0.55, 1.78) {};
+\node[anchor=west, font=\fontsize{6.9}{7.9}\selectfont, text=ink] at (0.90, 1.78) {\textbf{Raw wire bytes:} attacker-supplied, unhashed input};
+
+\node[seal, minimum width=0.45cm, minimum height=0.28cm, inner sep=0pt] at (0.55, 1.30) {};
+\node[anchor=west, font=\fontsize{6.9}{7.9}\selectfont, text=ink] at (0.90, 1.30) {\textbf{\texttt{Mix64*}-sealed ($\le 32$\,B ctrl):} $\ker(R_{0\text{C}})=0$, noise at 1.5r};
+
+\node[quad, minimum width=0.45cm, minimum height=0.28cm, inner sep=0pt] at (0.55, 0.82) {};
+\node[anchor=west, font=\fontsize{6.9}{7.9}\selectfont, text=ink] at (0.90, 0.82) {\textbf{4-ary 64\,B call (48--64\,B ctrl):} rests on 7r \texttt{BLAKE3} (15/56 $G$)};
+
+\node[msg, minimum width=0.45cm, minimum height=0.28cm, inner sep=0pt] at (0.55, 0.34) {};
+\node[anchor=west, font=\fontsize{6.9}{7.9}\selectfont, text=ink] at (0.90, 0.34) {\textbf{Streaming \texttt{keyed\_hash}:} per-signature key $K_{\text{msg}}$, $c < 2^{54}$};
+
+% Clean quantitative mini-table (Right side)
+\draw[hairline, line width=0.6pt] (9.15, 0.14) -- (9.15, 1.98);
+\node[anchor=north west, inner sep=0pt] at (9.42, 2.00) {
+  \fontsize{6.9}{9.4}\selectfont
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}l r r c c c c@{}}
+    \textbf{Verification Call Class} & \textbf{Wire Ctrl} & \textbf{$\ker(R_{0\text{C}})$} & \textbf{7r \texttt{drat-trim} $G$} & \textbf{\texttt{BLAKE3} Noise} & \textbf{Margin} & \textbf{\texttt{Keccak} Law~12} \\
+    \hline
+    \rule{0pt}{9pt}\texttt{FORS\_LEAF}, \texttt{WOTS\_CH} (1-child) & 16\,B & \textcolor{sealtext}{\textbf{0\,b}} & \textcolor{sealtext}{\textbf{43 / 56}} & 1.5r & 5.5r / 7r & Safe (2 lanes $\le 5$) \\
+    \texttt{HT\_NODE}, bin.\ \texttt{FORS\_NODE}, \texttt{0xC}/\texttt{0x1} & 16--32\,B & \textcolor{sealtext}{\textbf{0\,b}} & \textcolor{sealtext}{\textbf{33 / 56}} & 1.5r & 5.5r / 7r & Safe (4 lanes $\le 5$) \\
+    4-ary \texttt{FORS\_NODE} (3 raw sibs, \texttt{Mix64*}$_{\{7,12\}}$) & 48\,B & \textcolor{quadtext}{128\,b} & \textcolor{quadtext}{15 / 56} & 2.0r & 5.0r / 7r & \textcolor{wiretext}{\textbf{6 lanes (binary req.)}} \\
+    \texttt{WOTS\_FOLD} (all-4 $v{=}0$ group, 21\% of sigs) & 64\,B & \textcolor{wiretext}{256\,b} & \textcolor{quadtext}{15 / 56} & 2.5r & 4.5r / 7r & \textcolor{wiretext}{\textbf{8 lanes (binary req.)}} \\
+  \end{tabular}
+};
+
+\end{tikzpicture}
+\end{document}

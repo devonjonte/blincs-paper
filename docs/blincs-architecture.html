@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BLINCS Verification Dataflow &amp; White-Box Input-Control Anatomy</title>
+  <style>
+    :root {
+      --ink: #1e293b;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --quad: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 20px 56px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px 24px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .nav {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .nav a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .nav a:hover { text-decoration: underline; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .figure-frame {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      overflow-x: auto;
+    }
+    .figure-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 780px;
+    }
+    figcaption {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.92rem;
+      color: var(--muted);
+      max-width: 1120px;
+    }
+    figcaption strong { color: var(--ink); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>BLINCS Verification Dataflow &amp; White-Box Input-Control Anatomy</h1>
+      <div class="nav"><a href="index.html">&larr; Research Index</a> &middot; <a href="papers.html">Papers Shelf</a></div>
+    </header>
+
+    <div class="toolbar">
+      <a class="btn primary" href="figures/blincs_verification_architecture.pdf" target="_blank" rel="noopener">Vector PDF (Print / LaTeX)</a>
+      <a class="btn" href="figures/blincs_verification_architecture.svg" target="_blank" rel="noopener">Full-Screen Vector SVG</a>
+      <a class="btn" href="figures/blincs_verification_architecture.png" target="_blank" rel="noopener">High-DPI PNG (240 DPI)</a>
+      <a class="btn" href="figures/blincs_verification_architecture.tex" target="_blank" rel="noopener">TikZ / LaTeX Source</a>
+    </div>
+
+    <figure class="figure-frame" style="margin: 0;">
+      <a href="figures/blincs_verification_architecture.svg" target="_blank" rel="noopener" title="Open full-screen vector SVG">
+        <img src="figures/blincs_verification_architecture.svg"
+             alt="BLINCS Verification Dataflow and White-Box Input-Control Anatomy across Message Randomization, FORS Forest, and Hypertree Verification" />
+      </a>
+      <figcaption>
+        <strong>Figure | Complete single-pass BLINCS verification dataflow and white-box input-control anatomy.</strong>
+        <strong>a</strong>, Message randomization (<code>H_MSG</code>) derives a per-signature 32-byte key <code>K_msg</code> from public seed <code>P</code>, message salt <code>R_msg</code>, and key metadata via <code>Mix64*</code>-wrapped <code>0xC:0</code>, streams <code>ctxFrame(ctx, M)</code> through keyed <code>BLAKE3</code>, and finalizes via <code>0x1:0</code> into 16 FORS leaf indices <code>(x_0, ..., x_15)</code> and hypertree slot <code>J</code>.
+        <strong>b</strong>, Each of the 16 FORS trees hashes its 16-byte wire secret through <code>Mix64*</code>-sealed <code>FORS_LEAF</code>, climbs four 4-ary 64-byte <code>FORS_NODE</code> levels (48 bytes of raw wire siblings per level) plus optional binary top levels (16 bytes of raw wire sibling per level), and folds the 16 tree roots via <code>QuadFold16</code> into the FORS slot root <code>&mu;_0</code>.
+        <strong>c</strong>, Across hypertree layers <code>&ell; = 0, ..., d-1</code>, the table-free <code>WOTS-MT</code> Combinatorial Number System encoder maps <code>&mu;_&ell;</code> to 64 verifier step counts <code>v[0..63] &isin; {0..4}</code> with fixed multiplicities <code>(23, 14, 12, 9, 6)</code> summing to exactly 89 calls: for the 41 chains with <code>v[c] &ge; 1</code>, the verifier hashes <code>sig.wots[c]</code> forward <code>v[c]</code> times through <code>Mix64*</code>-sealed <code>WOTS_CH</code>; for the 23 chains with <code>v[c] = 0</code>, the signer already ran all 4 chain steps, so the verifier copies those 16 raw wire bytes untouched into <code>WOTS_FOLD</code> (<code>QuadFold64</code>). In 21.0% of signatures, at least one 4-chain group has all four <code>v[c] = 0</code> (64 raw wire bytes), stripping <code>Mix64*</code> by offline inversion and resting directly on full 7-round <code>BLAKE3</code>; <code>HT_NODE</code> climbs the binary Merkle authentication path to <code>VK.root</code>.
+        <strong>d</strong>, Quantitative white-box comparison across input-control classes for 7-round <code>BLAKE3</code> with <code>Mix64*</code> versus generic <code>SLINCS[Keccak-f[1600]]</code> (Law 12).
+      </figcaption>
+    </figure>
+  </div>
+</body>
+</html>
