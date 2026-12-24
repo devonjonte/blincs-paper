@@ -647,8 +647,8 @@
 
   function renderTable() {
     const rows = [
-      ["BLAKE3", "BLINCS (locked rev 2026-12-23: unmodified stock keyed BLAKE3, 32 B folded, QuadFold64)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r exact bijection & 1.5r blind SK.seed recovery (0.31 ms)", "slincs-blake3-attack.html"],
-      ["BLAKE3", "BLINCS (locked rev 2026-12-23)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "No full forgery or SK.seed recovery known from 2/7 (32 B folded blocks 64 B XOF PNB peeling; raw QuadFold64 has a 9.9σ distinguisher at 2.0r clearing by 2.5r, not forgery)", "slincs-blake3-stop.html"],
+      ["BLAKE3", "BLINCS (Option 3 + Design X: stock keyed BLAKE3, <=32 B folded, Fold11 + QuadFold64)", "1 / 7", "14.3%", "0", "O(1)", "0", "broken", "1.0r exact bijection & 1.5r blind SK.seed recovery (0.31 ms)", "slincs-blake3-attack.html"],
+      ["BLAKE3", "BLINCS (Option 3 + Design X)", "2 / 7", "28.6%", "≥ 128", "—", "≥ 128", "stopped", "No full forgery or SK.seed recovery known from 2/7 (counter-register tweak v[12..13] enters Round 0 columns & <=32 B folded blocks 64 B XOF PNB peeling; raw QuadFold64 has a 9.9σ distinguisher at 2.0r clearing by 2.5r, not forgery)", "slincs-blake3-stop.html"],
       ["BLAKE3", "SPHINCS+ (illustrative SHAKE-style PK||ADRS||SK)", "2 / 7", "28.6%", "32", "< 1 MiB", "32", "broken", "Live 2/7 full SK.seed recovery via beam search (2^32); safe from 3/7", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp"],
       ["BLAKE3", "Real-IV Collision (CR)", "3 / 7", "42.9%", "Prac.", "Unpub.", "Prac.", "cr", "Omer Goldzweig (Dec 2026) 129 B / 3-block real-IV full collision; 4r unbroken", "https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md"],
       ["SHA-256", "FIPS 205 SLH-DSA & SLINCS (raw single-pipe baseline)", "22 / 64", "34.4%", "96", "2D vOW", "121.5", "broken", "2D parallel vOW Double-Bridge target-collision forgery through 22/64; safe from 23/64", "slincs-sha256-stop.html"],

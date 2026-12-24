@@ -11,12 +11,11 @@
   <div class="topbar">
     <div><strong>BLINCS / SLINCS vs. SPHINCS+: Reduced-Round Margin</strong> · <a href="https://servil-software-factory.github.io/blincs-paper/">BLINCS Project Home</a></div>
     <nav class="nav-links" aria-label="Page navigation">
-      <a href="#how-to-read">Attack Bar &amp; Metric</a>
       <a href="#standard-hashes">Standard Hashes</a>
       <a href="#stress-tests">Stress Tests</a>
       <a href="#overview">Overview</a>
       <a href="#design-differences">Design Comparison</a>
-      <a href="#methodology">Modeling &amp; Exclusions</a>
+      <a href="#methodology">Methodology</a>
       <a href="#summary-table">Summary Table</a>
       <a href="#ledger">Cost Ledger</a>
     </nav>
@@ -24,24 +23,10 @@
 
   <h1>BLINCS / SLINCS vs. SPHINCS+ vs. Collision Resistance</h1>
   <p class="dek">
-    <strong>SLINCS</strong> is a stateless hash-based signature architecture in the <strong>SPHINCS+</strong> / FIPS&nbsp;205 <code>SLH-DSA</code> family; its flagship <code>BLAKE3</code> instantiation is <strong>BLINCS</strong> (unmodified stock keyed <code>BLAKE3</code>, 32-byte folded output, <code>QuadFold64</code>, <code>[19, 14]</code> 5,936&nbsp;B &amp; Core <code>[9, 10, 14]</code> 6,960&nbsp;B).
-    This page compares how many rounds of a reduced-round primitive break under three <strong>strict, apples-to-apples targets</strong>:
-    <strong>full real-IV collision resistance (CR)</strong>, <strong><code>SPHINCS+</code></strong> (labelled <code>FIPS 205 SLH-DSA</code> on standardized <code>SHA-2</code> / <code>SHA-3</code> primitives, and illustrative <code>SPHINCS+</code> wrapper templates on all other primitives), and <strong><code>BLINCS / SLINCS</code></strong>.
-    Every plotted signature point requires a <strong>real full <code>EUF-CMA</code> signature forgery or full <code>SK.seed</code> secret-key recovery</strong> below 2<sup>128</sup> 2D <code>A&times;T</code>—statistical distinguishers and <code>SK.prf</code>-only <code>PRF<sub>msg</sub></code> breaks are excluded from the forgery curves and documented separately below.
-    Under this strict bar, <code>BLINCS / SLINCS</code> never exceeds real-IV collision resistance on any primitive and matches or outperforms <code>SPHINCS+</code> across all fifteen families (winning strictly on 10 families and tying on 5).
+    <strong>SLINCS</strong> is a stateless hash-based signature architecture in the <strong>SPHINCS+</strong> / FIPS&nbsp;205 <code>SLH-DSA</code> family; its flagship <code>BLAKE3</code> instantiation is <strong>BLINCS</strong> (Option&nbsp;3 + Design&nbsp;X: unmodified stock keyed <code>BLAKE3</code>, strictly &le;32-byte folded output, binary FORS <code>F<sub>2</sub>(11&times;2<sup>12</sup>)</code> + <code>Fold11</code>, 21-call <code>QuadFold64</code>, 24-byte hashed <code>VK</code>, Persistent <code>[18, 13]</code> 4,900&nbsp;B / 402 Verify &amp; Volatile <code>[10, 10, 14]</code> 5,972&nbsp;B / 515 Verify).
+    Each chart compares the highest reduced round broken below 2<sup>128</sup> single-user 2D planar <code>A&times;T</code> for <strong>real-IV collision resistance (CR)</strong>, <strong><code>FIPS 205 SLH-DSA</code> / illustrative <code>SPHINCS+</code></strong>, and <strong><code>BLINCS / SLINCS</code></strong>—plotting full <code>EUF-CMA</code> forgery or full <code>SK.seed</code> recovery on the signature curves (statistical distinguishers and <code>SK.prf</code>-only breaks are listed in <a href="#methodology">Methodology</a>).
+    Across all fifteen primitives, <code>BLINCS / SLINCS</code> never exceeds real-IV collision resistance and matches or improves on <code>SPHINCS+</code> (10 wins, 5 ties).
   </p>
-
-  <div class="callout" id="how-to-read" style="margin-top:14px;">
-    <strong>Strict Apples-to-Apples Rules (updated December 23, 2026):</strong>
-    <ul style="margin:6px 0 0 18px;padding:0;">
-      <li><strong>Undeniable attack bar on every curve:</strong>
-        <strong>Red (CR)</strong> plots <em>full real-IV collisions</em> only (semi-free-start collisions are excluded and noted in text), against each primitive's true generic birthday ceiling (<code>2<sup>128</sup></code> for 256-bit hashes, <code>2<sup>80</sup></code> for <code>SHA-1</code>, and <code>2<sup>64</sup></code> for 128-bit hashes/ciphers).
-        <strong>Blue (<code>FIPS 205 SLH-DSA</code> / illustrative <code>SPHINCS+</code>)</strong> and <strong>Green (<code>BLINCS / SLINCS</code>)</strong> plot <em>full <code>EUF-CMA</code> signature forgery or full <code>SK.seed</code> key recovery</em> below <code>2<sup>128</sup></code> single-user 2D <code>A&times;T</code> only. Statistical distinguishers (e.g., <code>BLAKE2b</code> MAC biases, <code>SHAKE</code> 5r zero-cube distinguishers, <code>BLAKE3</code> raw 2.0r <code>QuadFold64</code> bias) and <code>SK.prf</code>-only deterministic <code>PRF<sub>msg</sub></code> breaks (e.g., 6–7r <code>SHA-3</code>/<code>TurboSHAKE</code>, which break randomness hedging without forging signatures) are excluded from the forgery curves and listed in <a href="#methodology">Modeling &amp; Exclusions</a>.</li>
-      <li><strong>Fair <code>SPHINCS+</code> / <code>FIPS 205 SLH-DSA</code> labelling:</strong> FIPS&nbsp;205 specifies only <code>SHA-2</code> and <code>SHAKE</code>. We label the blue curve <code>SLH-DSA</code> on <code>SHA-256</code>, <code>SHA-512/256</code>, and <code>SHA-3</code>, and <code>SPHINCS+</code> (illustrative wrapper applying the standard SPHINCS+ / Haraka template fairly) on all other primitives.</li>
-      <li><strong>Cost metric — 2D Planar Area &times; Time (<code>log<sub>2</sub>(A &times; T)</code>, Wiener 2004 / Bernstein 2009):</strong> Area <code>A</code> in pipelined primitive cores (<code>&rho; = 2<sup>&minus;8</sup></code> cores/128-bit SRAM entry, <code>&beta; = 1</code>, <code>c<sub>sort</sub> = 4</code>): 2D mesh-sorted MITM pays <code>max(T, 2<sup>&minus;3</sup> T&radic;M)</code>; 2D parallel vOW golden-collision search matching <code>b</code> bits pays <code>log<sub>2</sub>(A &times; T) = 0.625b + 1.5</code>.</li>
-      <li><strong>Limitations:</strong> Reduced-round margin is an empirical structural comparison, not a full-round proof. “Safe from round <em>r</em>” means no full forgery / <code>SK.seed</code> recovery below 2<sup>128</sup> is currently known from round <em>r</em> upward. Note also that <code>SLINCS</code> uses a 256-bit secret seed while <code>SPHINCS+-128s</code> / <code>SLH-DSA-128s</code> uses a 128-bit secret seed (explicitly noted where seed width drives the gap, notably on <code>Ascon</code>).</li>
-    </ul>
-  </div>
 
   <div class="controls" id="standard-hashes" style="margin-top:16px;">
     <div style="font-size:14px;font-weight:700;color:var(--ink);">Section 1 · Standard Hash Functions (10 Primitives — Core SPHINCS+ vs. BLINCS / SLINCS Showdown)</div>
@@ -62,8 +47,8 @@
       </div>
       <svg id="svg-blake3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="BLAKE3 reduced-round comparison"></svg>
       <p class="chart-caption">
-        <a href="slincs-blake3-attack.html">BLINCS (locked unmodified stock keyed BLAKE3, 32 B folded, QuadFold64): 1–1.5r SK.seed recovery; safe from 2/7</a> ·
-        SPHINCS+ (illustrative SHAKE-style): 2/7 beam key recovery (2<sup>32</sup>) ·
+        <a href="slincs-blake3-attack.html">BLINCS (Option 3 + Design X: tweak in counter <code>v[12..13]</code> before Round 0, zero message block, &le;32 B folded): 1–1.5r SK.seed recovery; safe from 2/7</a> ·
+        SPHINCS+ (illustrative message-block <code>ADRS</code> in <code>m[8..11]</code>, skipping Round 0 columns): 2/7 beam key recovery (2<sup>32</sup>) ·
         <a href="https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md">3/7 real-IV CR (Goldzweig 129 B)</a>
       </p>
     </section>
@@ -253,41 +238,41 @@
 
   <h2 id="design-differences">Five Design Choices Separating BLINCS / SLINCS From SPHINCS+ / FIPS 205</h2>
   <p style="font-size:14px;color:var(--muted);margin-top:0;">
-    Both architectures build stateless hash-based signatures from tweakable hashes, a message-randomizer PRF, and a hypertree of Merkle and WOTS trees. The locked <code>rev 2026-12-23</code> <strong>BLINCS</strong> specification keeps the symmetric primitive 100% unmodified stock keyed <code>BLAKE3</code> (zero custom pre-mixers and zero double-pass wrappers) while relying on five concrete choices:
+    Both architectures build stateless hash-based signatures from tweakable hashes, a message-randomizer PRF, and a hypertree of Merkle and WOTS trees. The locked <strong>Option&nbsp;3 + Design&nbsp;X BLINCS</strong> specification keeps the symmetric primitive 100% unmodified stock keyed <code>BLAKE3</code> (zero custom pre-mixers and zero double-pass wrappers) while relying on five concrete choices:
   </p>
   <table>
     <thead>
       <tr>
         <th>Design Choice</th>
         <th><code>SPHINCS+</code> / FIPS&nbsp;205 <code>SLH-DSA-128s</code></th>
-        <th><code>BLINCS</code> / <code>SLINCS</code> (Locked <code>rev 2026-12-23</code>)</th>
+        <th><code>BLINCS</code> / <code>SLINCS</code> (Option&nbsp;3 + Design&nbsp;X)</th>
         <th>Observed Security &amp; Speed Effect</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><strong>1. Unmodified stock keyed <code>BLAKE3</code> + universal 32&nbsp;B folded output</strong></td>
+        <td><strong>1. Unmodified stock keyed <code>BLAKE3</code> + strictly &le;32&nbsp;B folded output</strong></td>
         <td>Imposes no minimum hidden-state floor (admitting 0-hidden-bit single-pipe MD hashes, single-perm MMO AES, and 64&nbsp;B unfolded ChaCha / BLAKE3 XOF).</td>
-        <td>Uses unmodified stock keyed <code>BLAKE3</code> everywhere with <strong>universal 32-byte folded output</strong> (leaving 256 hidden internal state bits; Rule 1: <code>L<sub>out</sub> &le; W &minus; 2N</code> across all SLINCS families) and 21-call 4-ary <code>QuadFold64</code> for WOTS &amp; FORS roots.</td>
-        <td>32&nbsp;B folded output blocks backward PNB peeling (eliminating 2.0r–3.5r 64&nbsp;B XOF key-recovery breaks), cuts ChaCha 6/20 &rarr; 3/20, AES 6 &rarr; 3, and MD4/MD2 full-round breaks &rarr; 19/48 &amp; 8/18 via Dual-Pipe, while unlocking 16-wide AVX-512 and sparse <code>F<sub>2</sub></code>-R1CS (<strong>2.95M</strong> / <strong>3.85M</strong>).</td>
+        <td>Uses unmodified stock keyed <code>BLAKE3</code> everywhere with <strong>strictly &le;32-byte folded output</strong> (leaving 256 hidden internal state bits; Rule 1: <code>L<sub>out</sub> &le; W &minus; 2N</code> across all SLINCS families), counter-register tweaks in <code>v[12..13]</code> on zero-block PRFs, 4-call <code>Fold11</code>, and 21-call <code>QuadFold64</code>.</td>
+        <td>&le;32&nbsp;B folded output blocks backward PNB peeling (eliminating 2.0r–3.5r 64&nbsp;B XOF key-recovery breaks), counter-register tweaks close the 2r late-<code>m[8..11]</code> beam attack, and Dual-Pipe cuts ChaCha 6/20 &rarr; 3/20, AES 6 &rarr; 3, and MD4/MD2 full-round breaks &rarr; 19/48 &amp; 8/18, while compiling Volatile <code>[10,10,14]</code> into <code>95,744</code> <code>w64</code> words / <code>90,624</code> 64-lane <code>F<sub>2</sub></code>-R1CS gates (<code>2<sup>17</sup></code> <code>binius64</code>).</td>
       </tr>
       <tr>
         <td><strong>2. 3-call <code>Hedged-1-NMAC</code> &amp; 3-step CR-free <code>H<sub>msg</sub></code></strong></td>
         <td>Computes the per-signature randomizer in one pass: <code>PRF<sub>msg</sub>(SK.prf || opt_rand || M)</code> (deterministic signing places attacker message lanes next to <code>SK.prf</code>).</td>
-        <td>3-call <code>Hedged-1-NMAC</code> (<code>0x3</code> IN &rarr; streaming <code>keyed_hash</code> &rarr; <code>0x2</code> OUT) plus 3-step CR-free <code>H<sub>msg</sub></code> (<code>0xC:0</code> <code>K<sub>msg</sub></code> binding <code>R<sub>msg</sub> || shape<sub>4</sub> || PK.root</code> &rarr; <code>keyed_hash</code> &rarr; <code>0x1</code>).</td>
-        <td>Keeps raw <code>H<sub>SALT</sub></code> at weaker <code>AXU</code> if OS randomness fails, maintains clean secret-vs.-public isolation, avoids related-key HMAC padding, and keeps <code>R<sub>slot</sub></code> grinding at 1 compression/try even on streamed gigabyte inputs.</td>
+        <td>3-call <code>Hedged-1-NMAC</code> (<code>0x3</code> IN &rarr; streaming <code>keyed_hash</code> &rarr; <code>0x2</code> OUT) plus 3-step CR-free <code>H<sub>msg</sub></code> (60&nbsp;B <code>0xC:0</code> <code>K<sub>msg</sub></code> binding <code>R[0:28) || VK[24] || shape<sub>4</sub> || e<sub>hi</sub></code> &rarr; <code>keyed_hash</code> &rarr; <code>0x1:0</code>).</td>
+        <td>Keeps raw <code>H<sub>SALT</sub></code> at weaker <code>AXU</code> if OS randomness fails, maintains clean secret-vs.-public isolation, avoids related-key HMAC padding, and keeps <code>R</code> grinding at 1 compression/try even on streamed gigabyte inputs.</td>
       </tr>
       <tr>
-        <td><strong>3. 256-bit seeds, explicit <code>ctx</code>, &amp; optional <code>AuditKey</code></strong></td>
-        <td>Uses 128-bit <code>SK.seed</code>/<code>PK.seed</code> (<code>2<sup>78.2</sup></code> multi-user precomputation at <code>U = 10<sup>15</sup></code>) with no rollback/clone audit hook.</td>
-        <td>Uses 256-bit <code>SK.seed</code>/<code>PK.seed</code>, deterministic <code>0xE</code> derivation, explicit <code>ctx</code> (<code>0..255</code>&nbsp;B), and optional read-only <code>AuditKey</code> (<code>AK</code>) masking <code>(device_id || count)</code> inside <code>R</code>.</td>
-        <td>Eliminates 128-bit-seed cube breaks on <code>Ascon</code> (5/12 &rarr; 2/12), raises <code>U = 10<sup>15</sup></code> multi-user bound to <code>2<sup>206.2</sup></code>, and supports zero-extra-byte clone/rollback auditing without giving <code>AK</code> forgery power.</td>
+        <td><strong>3. 256-bit <code>master_seed</code>, 24&nbsp;B <code>VK</code>, explicit <code>ctx</code>, &amp; optional <code>AuditKey</code></strong></td>
+        <td>Uses 128-bit <code>SK.seed</code>/<code>PK.seed</code> (requiring 48&nbsp;B unexpanded / 64&nbsp;B FIPS&nbsp;205 SK, with <code>2<sup>78.2</sup></code> multi-user precomputation at <code>U = 10<sup>15</sup></code>) and no rollback/clone audit hook.</td>
+        <td>Uses a single 32-byte <code>master_seed</code> deriving shape-bound 256-bit <code>(P, sk_tree, sk_prf)</code> via <code>0xE:4/1/0</code>, a compact <strong>24-byte</strong> unkeyed <code>VK</code> (39-char Base32), explicit <code>ctx</code> (<code>0..255</code>&nbsp;B), and optional read-only <code>AuditKey</code>.</td>
+        <td>Eliminates 128-bit-seed cube breaks on <code>Ascon</code> (5/12 &rarr; 2/12), keeps multi-user key recovery at <code>2<sup>216</sup></code> at <code>U = 10<sup>12</sup></code>, and shrinks the verifying key to 24&nbsp;B while retaining full 256-bit public salt <code>P</code>.</td>
       </tr>
       <tr>
-        <td><strong>4. Self-describing <code>VK</code> &amp; <code>Stateless-Safe</code> <code>[19, 14]</code> + Core <code>[9, 10, 14]</code></strong></td>
+        <td><strong>4. Self-describing <code>shape4</code> header, binary FORS <code>F<sub>2</sub>(11&times;2<sup>12</sup>)</code>, &amp; <code>WOTS-MT</code></strong></td>
         <td>Hard-codes a 7-layer hypertree (<code>d = 7</code>, 7,856&nbsp;B sig, ~2,055 WOTS chain steps at p99).</td>
-        <td>Carries pure tree geometry in 4&nbsp;B of <code>VK</code>: one frozen verifier serves Epoch-Pinned <strong><code>[19, 14]</code> (5,936&nbsp;B, 341 Verify, 7,913 direct / 8,533 amort. Sign)</strong> with volatile-RAM <code>SubtreeCache + SlotFilter</code> and pure stateless Core <strong><code>[9, 10, 14]</code> (6,960&nbsp;B, 451 Verify)</strong>, both with 4-ary FORS <code>(H = 33, k = 16, a = 8)</code>.</td>
-        <td>Compact signatures (&minus;24% / &minus;11% vs. FIPS&nbsp;205), ~2&nbsp;KiB streaming Verify stack via bucket-ordered WOTS-MT wire + global level-major XOR-ordered FORS siblings, and an explicit fail-soft floor under total cache wipe.</td>
+        <td>Carries pure tree geometry in 4&nbsp;B <code>shape4</code> (<code>8 &le; H &le; 46</code>): one shared verifier serves <strong>Persistent <code>[18, 13]</code> (4,900&nbsp;B, 402 Verify)</strong> and stateless <strong>Volatile <code>[10, 10, 14]</code> (5,972&nbsp;B, 515 Verify)</strong>, both using binary FORS <code>F<sub>2</sub>(11&times;2<sup>12</sup>)</code> + <code>Fold11</code> (2,288&nbsp;B) and fixed-sum <code>WOTS-MT</code> (<code>w = 5, L = 64, S = 89</code>).</td>
+        <td>Compact signatures (&minus;38% / &minus;24% vs. FIPS&nbsp;205 128s), ~2.25&nbsp;KiB zero-alloc streaming Verify stack via level-major FORS + 4-wave lockstep SIMD WOTS-MT, and 16/56 active <code>G</code> on binary 32&nbsp;B <code>FORS_NODE</code>.</td>
       </tr>
       <tr>
         <td><strong>5. Rotated Row-0 tweak &amp; binary <code>k &le; 2</code> on sponges (general <code>SLINCS</code>)</strong></td>
@@ -297,9 +282,11 @@
       </tr>
     </tbody>
   </table>
-  <h2 id="methodology">Modeling, Fairness to SPHINCS+, &amp; Excluded Non-Forgery Breaks</h2>
+  <h2 id="methodology">Methodology, Cost Metric, &amp; Excluded Non-Forgery Breaks</h2>
   <div class="callout" id="slhdsa-callout">
-    Every chart uses <strong>single-user</strong> 2D <code>log<sub>2</sub>(A &times; T)</code> so that <code>SPHINCS+-128s</code> / <code>SLH-DSA-128s</code>'s 128-bit <code>PK.seed</code> (which reduces <code>U = 10<sup>15</sup></code> multi-user precomputation to 2<sup>78.2</sup> vs. 2<sup>206.2</sup> for 256-bit <code>PK.seed</code>) does not obscure single-key reduced-round behavior. Because FIPS&nbsp;205 prescribes only <code>SHA-2</code> and <code>SHAKE</code>, we label non-FIPS primitives <strong><code>SPHINCS+</code> (illustrative)</strong> to compare the general SPHINCS+ scientific framework fairly against <code>BLINCS / SLINCS</code>:
+    <strong>Attack bar &amp; cost metric:</strong> Every chart uses <strong>single-user</strong> 2D planar Area &times; Time (<code>log<sub>2</sub>(A &times; T)</code>, Wiener 2004 / Bernstein 2009: <code>&rho; = 2<sup>&minus;8</sup></code> cores/128-bit SRAM entry, <code>&beta; = 1</code>, <code>c<sub>sort</sub> = 4</code>; 2D mesh-sorted MITM pays <code>max(T, 2<sup>&minus;3</sup> T&radic;M)</code>; 2D parallel vOW golden-collision search matching <code>b</code> bits pays <code>0.625b + 1.5</code>).
+    <strong>Red (CR)</strong> plots full real-IV collisions only against each primitive's true generic birthday ceiling (<code>2<sup>128</sup></code> for 256-bit hashes, <code>2<sup>80</sup></code> for <code>SHA-1</code>, <code>2<sup>64</sup></code> for 128-bit hashes/ciphers).
+    <strong>Blue</strong> (<code>FIPS 205 SLH-DSA</code> on <code>SHA-2</code> / <code>SHA-3</code>; illustrative <code>SPHINCS+</code> wrapper template elsewhere) and <strong>Green (<code>BLINCS / SLINCS</code>)</strong> plot full <code>EUF-CMA</code> forgery or full <code>SK.seed</code> recovery below <code>2<sup>128</sup></code>. Reduced-round margin is an empirical structural comparison, not a full-round proof; where <code>SLINCS</code>'s 256-bit seed vs. <code>SPHINCS+-128s</code>'s 128-bit seed drives a gap (notably <code>Ascon</code>), it is called out directly.
     <ul style="margin:6px 0 0 18px;padding:0;">
       <li><strong>Why 6–7r Keccak <code>PRF<sub>msg</sub></code> breaks &amp; 5r zero-cube distinguishers are excluded from forgery curves:</strong> On <code>SHA-3</code>, <code>TurboSHAKE128</code>, and <code>MiniSHAKE128</code>, deterministic <code>SPHINCS+</code> / FIPS&nbsp;205 <code>PRF<sub>msg</sub>(SK.prf || PK.seed || M)</code> places attacker message lanes in <code>ker(&theta;)</code> beside <code>SK.prf</code>, enabling 6–7r conditional-cube recovery of <code>SK.prf</code> (<code>2<sup>36</sup>–2<sup>68</sup></code>, Huang et al. EUROCRYPT 2017), and hedged <code>PRF</code> admits a 5r zero-cube distinguisher (<code>2<sup>17</sup></code>). However, recovering <code>SK.prf</code> breaks per-signature randomness hedging rather than producing an <code>EUF-CMA</code> forgery (which requires <code>SK.seed</code> or a tree/FORS collision). Under our strict full-forgery / <code>SK.seed</code> bar, both <code>SLH-DSA</code> and <code>SLINCS</code> stop at 4 rounds on Keccak.</li>
       <li><strong>Other distinguishers excluded from plotted forgery curves:</strong> <code>BLAKE2b</code> late-<code>m[15]</code> MAC biases at 2–3r (<code>857&sigma;</code> / <code>38.9&sigma;</code>) and early-block 1.5r bias (<code>26.5&sigma;</code>); <code>BLAKE3</code> raw 2.0r <code>QuadFold64</code> 32&nbsp;B-folded bias (<code>9.9&sigma;</code> on <code>m[15]</code>, clearing to noise by 2.5r); <code>SHA-512/256</code> <code>W[15]</code> 20-step DL bias; and <code>MD2</code> Floyd <code>PRF</code> distinguishers (plotted <code>MD2</code> points reflect <code>SM-TCR</code> target-collision forgery only).</li>
@@ -323,7 +310,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr style="background:#eff6ff;"><td><strong>BLAKE3</strong> (7 r)</td><td><strong>BLINCS</strong> (locked): unmodified stock keyed <code>BLAKE3</code>, 32&nbsp;B folded, <code>QuadFold64</code></td><td class="num">3/7</td><td class="num">2/7 (illus.)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>1/7 (14.3%)</strong></td><td>1.0r bijection / 1.5r blind <code>SK.seed</code> recovery; safe from 2/7 for forgery/key recovery (32&nbsp;B folded blocks 64&nbsp;B XOF PNB peeling; raw 2.0r <code>QuadFold64</code> 9.9&sigma; bias is a distinguisher only). Real-IV 3r CR exhibited (Goldzweig 129&nbsp;B); 4r unbroken.</td></tr>
+      <tr style="background:#eff6ff;"><td><strong>BLAKE3</strong> (7 r)</td><td><strong>BLINCS</strong> (Option&nbsp;3 + Design&nbsp;X): stock keyed <code>BLAKE3</code>, &le;32&nbsp;B folded, <code>Fold11</code> + <code>QuadFold64</code></td><td class="num">3/7</td><td class="num">2/7 (illus.)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>1/7 (14.3%)</strong></td><td>1.0r bijection / 1.5r blind <code>SK.seed</code> recovery; safe from 2/7 for forgery/key recovery (tweak enters counter <code>v[12..13]</code> before Round 0 on an empty block, closing the 2r late-<code>m[8..11]</code> beam attack, and &le;32&nbsp;B folded blocks 64&nbsp;B XOF PNB peeling; raw 2.0r <code>QuadFold64</code> 9.9&sigma; bias is a distinguisher only). Real-IV 3r CR exhibited (Goldzweig 129&nbsp;B); 4r unbroken.</td></tr>
       <tr><td><strong>SHA-256</strong> (64 s)</td><td>Baseline raw single-pipe <code>SHA-256</code></td><td class="num">39/64</td><td class="num">22/64 (FIPS)</td><td class="num"><strong>22/64 (34.4%)</strong></td><td>Both break 22/64 via 2D vOW target-collision forgery (<code>2<sup>121.5</sup></code>), safe from 23/64 (+17 steps below 39/64 CR).</td></tr>
       <tr style="background:#eff6ff;"><td><strong>SHA-512/256</strong> (80 s)</td><td>Keyed-IV + early <code>W[1..8]</code> (256&nbsp;b hidden)</td><td class="num">39/80</td><td class="num">22/80 (FIPS)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>15/80 (18.8%)</strong></td><td>Early block placement + Keyed-IV cuts 2D vOW forgery from 22/80 to 15/80 (+7 steps ahead of <code>SLH-DSA</code>, +24 steps below 39/80 CR).</td></tr>
       <tr><td><strong>SHA-3</strong> (24 r)</td><td><code>SHA3-256</code> + rotated Row-0 tweak + binary <code>k &le; 2</code></td><td class="num">6/24</td><td class="num">4/24 (FIPS)</td><td class="num"><strong>4/24 (16.7%)</strong></td><td>Strict <code>SK.seed</code>/forgery bar: both 4/24 (safe 5/24, below 6/24 CR). FIPS&nbsp;205 6–7r det. <code>PRF<sub>msg</sub></code> recovers <code>SK.prf</code> only &amp; 5r is a distinguisher (excluded).</td></tr>
@@ -371,6 +358,6 @@
 </div>
 
 <div id="tooltip" class="tooltip" role="status"></div>
-<script src="slincs-sufficiency.js?v=20261223-strict-bar"></script>
+<script src="slincs-sufficiency.js?v=20261224-opt3"></script>
 </body>
 </html>
