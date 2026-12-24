@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BLINCS / SLINCS vs. SPHINCS+ vs. Collision Resistance: Reduced-Round Margin</title>
-<link rel="stylesheet" href="slincs-sufficiency.css?v=20261223-strict-bar">
+<link rel="stylesheet" href="slincs-sufficiency.css?v=20261224-why">
 </head>
 <body>
 <div class="wrap">
@@ -47,10 +47,18 @@
       </div>
       <svg id="svg-blake3" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="BLAKE3 reduced-round comparison"></svg>
       <p class="chart-caption">
-        <a href="slincs-blake3-attack.html">BLINCS (Option 3 + Design X: tweak in counter <code>v[12..13]</code> before Round 0, zero message block, &le;32 B folded): 1–1.5r SK.seed recovery; safe from 2/7</a> ·
-        SPHINCS+ (illustrative message-block <code>ADRS</code> in <code>m[8..11]</code>, skipping Round 0 columns): 2/7 beam key recovery (2<sup>32</sup>) ·
+        <a href="slincs-blake3-attack.html">BLINCS: 1–1.5r SK.seed recovery; safe from 2/7</a> ·
+        SPHINCS+ (illustrative): 2/7 beam key recovery (2<sup>32</sup>) ·
         <a href="https://github.com/devonjonte/hash-collision-frontier/blob/main/POSTMORTEM_BLAKE3_R3.md">3/7 real-IV CR (Goldzweig 129 B)</a>
       </p>
+      <details class="why-panel">
+        <summary>Why is SLINCS forgery-resistant with 2-round BLAKE3, while SPHINCS+ requires 3-round BLAKE3?</summary>
+        <div class="why-body">
+          <p><strong>Where the address enters Round 0:</strong> In XMSS/SPHINCS+ (and FIPS&nbsp;205), every hash call carries a 32-byte domain-separation <em>Address</em> structure (<code>ADRS</code>: layer, tree, hash type, key-pair, height, and index). An illustrative SHAKE-style <code>SPHINCS+</code> wrapper on BLAKE3 places varying <code>ADRS</code> words in message slots <code>m[8..11]</code>. In BLAKE3's round schedule, <code>m[8..15]</code> skip Round&nbsp;0's four Column quarter-rounds and only enter in Round&nbsp;0's Diagonal half-round—leaving just <strong>1.5 effective rounds</strong> before the 2-round output. Flipping bits of <code>m[9]</code> or <code>m[11]</code> leaks the secret internal sum bit-by-bit via carry-dependent differential-linear correlation across Round&nbsp;1, yielding live <code>SK.seed</code> recovery in ~2<sup>32</sup> evaluations (<a href="https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/full_break_b3_r2_beam.cpp"><code>full_break_b3_r2_beam.cpp</code></a>).</p>
+          <p><strong>How BLINCS closes it:</strong> On secret key-derivation PRFs (<code>WOTS_PRF</code> and <code>FORS_PRF</code>), BLINCS hashes an all-zero empty message block (<code>m[0..15] = 0</code>) and packs its 64-bit tweak directly into BLAKE3's initial counter registers (<code>v[12..13]</code>) <em>before</em> Round&nbsp;0 starts. Every tweak bit enters Round&nbsp;0's Column quarter-rounds immediately—a full <strong>+0.5 rounds</strong> of diffusion (true 2.0 rounds)—while strictly &le;32-byte folded output blocks backward PNB peeling (which breaks 64-byte XOF through 3.0 rounds).</p>
+          <p><em>Note:</em> FIPS&nbsp;205 standardizes only <code>SHA-2</code> and <code>SHAKE</code>, so the blue BLAKE3 curve reflects a standard message-block <code>SPHINCS+</code> wrapper; a custom BLAKE3 <code>SPHINCS+</code> wrapper that moved <code>ADRS</code> into BLAKE3's counter registers would avoid this specific 2-round attack too.</p>
+        </div>
+      </details>
     </section>
 
     <section class="chart-card" aria-labelledby="ch-s256-title">

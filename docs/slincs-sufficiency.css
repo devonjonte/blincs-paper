@@ -130,6 +130,35 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   background: var(--surface); border-left: 3px solid var(--slincs);
   padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 14px 0; font-size: 14px;
 }
+.why-panel {
+  margin-top: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 12.8px;
+  color: var(--muted);
+}
+.why-panel summary {
+  cursor: pointer;
+  padding: 6px 10px;
+  font-weight: 600;
+  color: var(--slincs);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.why-panel summary::-webkit-details-marker { display: none; }
+.why-panel summary::before {
+  content: "▸";
+  font-size: 11px;
+  transition: transform 0.15s ease;
+}
+.why-panel[open] summary::before { transform: rotate(90deg); }
+.why-panel[open] summary { border-bottom: 1px solid var(--rule); }
+.why-panel .why-body { padding: 8px 11px 10px; line-height: 1.5; }
+.why-panel .why-body p { margin: 0 0 6px; }
+.why-panel .why-body p:last-child { margin-bottom: 0; }
 .callout.stop { border-left-color: var(--stop); background: var(--stop-soft); }
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
