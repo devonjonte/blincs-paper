@@ -23,7 +23,7 @@
 
   <h1>BLINCS / SLINCS vs. SPHINCS+ vs. Collision Resistance</h1>
   <p class="dek">
-    <strong>SLINCS</strong> is a stateless hash-based signature architecture in the <strong>SPHINCS+</strong> / FIPS&nbsp;205 <code>SLH-DSA</code> family; its flagship <code>BLAKE3</code> instantiation is <strong>BLINCS</strong> (Option&nbsp;3 + Design&nbsp;X: unmodified stock keyed <code>BLAKE3</code>, strictly &le;32-byte folded output, binary FORS <code>F<sub>2</sub>(11&times;2<sup>12</sup>)</code> + <code>Fold11</code>, 21-call <code>QuadFold64</code>, 24-byte hashed <code>VK</code>, Persistent <code>[18, 13]</code> 4,900&nbsp;B / 402 Verify &amp; Volatile <code>[10, 10, 14]</code> 5,972&nbsp;B / 515 Verify).
+    <strong>SLINCS</strong> is a stateless hash-based signature architecture in the <strong>SPHINCS+</strong> / FIPS&nbsp;205 <code>SLH-DSA</code> family; its flagship <code>BLAKE3</code> instantiation is <strong>BLINCS</strong>.
     Each chart compares the highest reduced round broken below 2<sup>128</sup> single-user 2D planar <code>A&times;T</code> for <strong>real-IV collision resistance (CR)</strong>, <strong><code>FIPS 205 SLH-DSA</code> / illustrative <code>SPHINCS+</code></strong>, and <strong><code>BLINCS / SLINCS</code></strong>—plotting full <code>EUF-CMA</code> forgery or full <code>SK.seed</code> recovery on the signature curves (statistical distinguishers and <code>SK.prf</code>-only breaks are listed in <a href="#methodology">Methodology</a>).
     Across all fifteen primitives, <code>BLINCS / SLINCS</code> never exceeds real-IV collision resistance and matches or improves on <code>SPHINCS+</code> (10 wins, 5 ties).
   </p>
