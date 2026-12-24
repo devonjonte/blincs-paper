@@ -44,7 +44,7 @@
   </div>
 
   <div class="controls" id="standard-hashes" style="margin-top:16px;">
-    <div style="font-size:14px;font-weight:700;color:var(--ink);">Section 1 · Standard Hash Functions (9 Primitives — Core SPHINCS+ vs. BLINCS / SLINCS Showdown)</div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink);">Section 1 · Standard Hash Functions (10 Primitives — Core SPHINCS+ vs. BLINCS / SLINCS Showdown)</div>
     <div class="legend">
       <span class="legend-item"><span class="swatch swatch-slincs"></span> BLINCS / SLINCS (Forgery / SK.seed)</span>
       <span class="legend-item"><span class="swatch swatch-naive"></span> FIPS 205 SLH-DSA / SPHINCS+ (Forgery / SK.seed)</span>
@@ -115,6 +115,18 @@
       </p>
     </section>
 
+    <section class="chart-card" aria-labelledby="ch-ms-title">
+      <div class="chart-head">
+        <h2 id="ch-ms-title" class="chart-title" style="border:0;margin:0;padding:0;">MiniSHAKE128 / Keccak-f[800] (12 rounds)</h2>
+        <span class="chart-meta">Broken through: SLINCS 4/12 · SPHINCS+ 4/12 · CR 5/12</span>
+      </div>
+      <svg id="svg-minishake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MiniSHAKE128 reduced-round comparison"></svg>
+      <p class="chart-caption">
+        Strict forgery / SK.seed bar: both broken through 4/12 (live 3.52&nbsp;s), safe from 5/12 (CR broken 5/12, 2<sup>34.01</sup>).
+        <em>Excluded note:</em> 5/12 zero-cube is a distinguisher &amp; 6/12 det. <code>PRF<sub>msg</sub></code> recovers <code>SK.prf</code> only.
+      </p>
+    </section>
+
     <section class="chart-card" aria-labelledby="ch-b2b-title">
       <div class="chart-head">
         <h2 id="ch-b2b-title" class="chart-title" style="border:0;margin:0;padding:0;">BLAKE2b (12 rounds)</h2>
@@ -165,8 +177,8 @@
   </div>
 
   <div class="controls" id="stress-tests" style="margin-top:26px;">
-    <div style="font-size:14px;font-weight:700;color:var(--ink);">Section 2 · Experimental &amp; Cipher Stress Tests (6 Primitives — Illustrative SPHINCS+ vs. SLINCS)</div>
-    <div style="font-size:12.5px;color:var(--muted);">Lightweight sponges, stream/block ciphers in MMO/Sum-of-PRPs modes, and RFC&nbsp;1319 MD2 — stress-testing wrapper rules (hidden state, seed width, tweak layout).</div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink);">Section 2 · Experimental &amp; Cipher Stress Tests (5 Primitives — Illustrative SPHINCS+ vs. SLINCS)</div>
+    <div style="font-size:12.5px;color:var(--muted);">Lightweight sponge (Ascon), stream/block ciphers in MMO/Sum-of-PRPs modes, and RFC&nbsp;1319 MD2 — stress-testing wrapper rules (hidden state, seed width, tweak layout).</div>
   </div>
 
   <div class="charts-grid">
@@ -215,18 +227,6 @@
       <p class="chart-caption">
         <a href="#summary-table">SLINCS DualKey-XOR: 3/10 live universal leaf forgery (2<sup>8</sup>), safe from 4/10</a> ·
         <a href="slincs-aes-attacks.html">SPHINCS+ MMO: 6/10 (2<sup>120</sup>); MMO 128-bit CR hits 2<sup>64</sup> ceiling at 7/10</a>
-      </p>
-    </section>
-
-    <section class="chart-card" aria-labelledby="ch-ms-title">
-      <div class="chart-head">
-        <h2 id="ch-ms-title" class="chart-title" style="border:0;margin:0;padding:0;">MiniSHAKE128 / Keccak-f[800] (12 rounds)</h2>
-        <span class="chart-meta">Broken through: SLINCS 4/12 · SPHINCS+ 4/12 · CR 5/12</span>
-      </div>
-      <svg id="svg-minishake" class="frontier-svg" viewBox="0 0 560 350" role="img" aria-label="MiniSHAKE128 reduced-round comparison"></svg>
-      <p class="chart-caption">
-        Strict forgery / SK.seed bar: both broken through 4/12 (live 3.52&nbsp;s), safe from 5/12 (CR broken 5/12, 2<sup>34.01</sup>).
-        <em>Excluded note:</em> 5/12 zero-cube is a distinguisher &amp; 6/12 det. <code>PRF<sub>msg</sub></code> recovers <code>SK.prf</code> only.
       </p>
     </section>
 
@@ -328,6 +328,7 @@
       <tr style="background:#eff6ff;"><td><strong>SHA-512/256</strong> (80 s)</td><td>Keyed-IV + early <code>W[1..8]</code> (256&nbsp;b hidden)</td><td class="num">39/80</td><td class="num">22/80 (FIPS)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>15/80 (18.8%)</strong></td><td>Early block placement + Keyed-IV cuts 2D vOW forgery from 22/80 to 15/80 (+7 steps ahead of <code>SLH-DSA</code>, +24 steps below 39/80 CR).</td></tr>
       <tr><td><strong>SHA-3</strong> (24 r)</td><td><code>SHA3-256</code> + rotated Row-0 tweak + binary <code>k &le; 2</code></td><td class="num">6/24</td><td class="num">4/24 (FIPS)</td><td class="num"><strong>4/24 (16.7%)</strong></td><td>Strict <code>SK.seed</code>/forgery bar: both 4/24 (safe 5/24, below 6/24 CR). FIPS&nbsp;205 6–7r det. <code>PRF<sub>msg</sub></code> recovers <code>SK.prf</code> only &amp; 5r is a distinguisher (excluded).</td></tr>
       <tr><td><strong>TurboSHAKE128</strong> (12 r)</td><td><code>TurboSHAKE128</code> + rotated Row-0 tweak + binary <code>k &le; 2</code></td><td class="num">5/12</td><td class="num">4/12 (illus.)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>Strict <code>SK.seed</code>/forgery bar: both 4/12 (live 4.18&nbsp;s, safe 5/12, below 5/12 CR). 6–7r <code>PRF<sub>msg</sub></code> (<code>SK.prf</code>) &amp; 5r distinguisher excluded.</td></tr>
+      <tr><td><strong>MiniSHAKE128</strong> (12 r)</td><td><code>Keccak-f[800]</code> + rotated tweak + <code>&le;5</code> lanes</td><td class="num">5/12</td><td class="num">4/12 (illus.)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>Strict bar: both 4/12 live <code>SK.seed</code> recovery (3.52&nbsp;s), safe 5/12; CR broken 5/12 (<code>2<sup>34.01</sup></code>).</td></tr>
       <tr><td><strong>BLAKE2b</strong> (12 r)</td><td>64&nbsp;B folded output (512&nbsp;b hidden)</td><td class="num">3/12</td><td class="num">1/12 (illus.)</td><td class="num"><strong>1/12 (8.3%)</strong></td><td>Strict bar: both 1/12 inversion (2–3r MAC biases are distinguishers only). Real-IV CR broken 3/12 (4/12 literature is SFS only).</td></tr>
       <tr><td><strong>SHA-1</strong> (80 s)</td><td>Dual-Pipe <code>SHA-1</code> (256&nbsp;b key/hidden)</td><td class="num" style="color:#b91c1c;font-weight:700;">80/80 (full)</td><td class="num">31/80 (illus.)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>17/80 (21.3%)</strong></td><td>Dual-Pipe 2D vOW forgery stops at 17/80 vs. single-pipe 31/80 (+14 steps); full 80/80 CR broken (<code>2<sup>63.1</sup></code> vs. <code>2<sup>80</sup></code> birthday).</td></tr>
       <tr><td><strong>MD5</strong> (64 s)</td><td>Dual-Pipe <code>MD5</code> (256&nbsp;b key/hidden)</td><td class="num" style="color:#b91c1c;font-weight:700;">64/64 (full)</td><td class="num">46/64 (illus.)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>22/64 (34.4%)</strong></td><td>Dual-Pipe 2D MITM forgery stops at 22/64 vs. single-pipe 46/64 (+24 steps); full 64/64 CR broken (<code>2<sup>18</sup></code> vs. <code>2<sup>64</sup></code> birthday).</td></tr>
@@ -335,7 +336,6 @@
       <tr><td><strong>Ascon</strong> (12 r · stress)</td><td><code>Ascon-Hash256</code> (256&nbsp;b seed)</td><td class="num">4/12</td><td class="num">5/12 (128&nbsp;b seed)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>2/12 (16.7%)</strong></td><td>128-bit <code>SK.seed</code> enables 5/12 sparse-cube full seed recovery (<code>2<sup>109</sup></code>); 256-bit seed stops at 2/12.</td></tr>
       <tr><td><strong>ChaCha</strong> (20 r · stress)</td><td>32&nbsp;B folded <code>ChaCha</code> (256&nbsp;b hidden)</td><td class="num">6/20 (MMO)</td><td class="num">6/20 (64&nbsp;B unf.)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>3/20 (15.0%)</strong></td><td>32&nbsp;B folded stops at 3/20 live <code>SK.seed</code> recovery vs. 6/20 unfolded PNB full key recovery.</td></tr>
       <tr><td><strong>AES-256 / 128</strong> (14/10 r)</td><td>Sum-of-PRPs / DualKey-XOR (128&nbsp;b hidden)</td><td class="num">6/14 (6/10)</td><td class="num">6/14 (6/10 MMO)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>3/14 (3/10)</strong></td><td>3r live universal leaf forgery vs. 6r MMO preimage forgery; MMO 128-bit CR hits <code>2<sup>64</sup></code> birthday ceiling at 7r.</td></tr>
-      <tr><td><strong>MiniSHAKE128</strong> (12 r)</td><td><code>Keccak-f[800]</code> + rotated tweak + <code>&le;5</code> lanes</td><td class="num">5/12</td><td class="num">4/12 (illus.)</td><td class="num"><strong>4/12 (33.3%)</strong></td><td>Strict bar: both 4/12 live <code>SK.seed</code> recovery (3.52&nbsp;s), safe 5/12; CR broken 5/12 (<code>2<sup>34.01</sup></code>).</td></tr>
       <tr style="background:#ecfdf5;"><td><strong>MD2</strong> (18 r · stress)</td><td>Dual-Pipe <code>MD2</code> (256&nbsp;b key, 512&nbsp;b hidden)</td><td class="num" style="color:#b91c1c;font-weight:700;">18/18 (full)</td><td class="num" style="color:#b91c1c;font-weight:700;">18/18 (full)</td><td class="num" style="color:#0f766e;font-weight:700;"><strong>8/18 (44.4%)</strong></td><td>Dual-Pipe <code>SM-TCR</code> forgery stops at 8/18 (<code>2<sup>112</sup></code>, safe 9/18) vs. full 18/18 single-pipe Muller preimage (<code>2<sup>104</sup></code>).</td></tr>
     </tbody>
   </table>

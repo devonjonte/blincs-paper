@@ -571,22 +571,22 @@
     if (!svg) return;
     svg.innerHTML = "";
     const items = [
-      // Section 1: Standard Hash Functions (9)
+      // Section 1: Standard Hash Functions (10)
       { key: "blake3",     label: "BLAKE3 (7 r)",          full: 7,  cr: 3,  naive: 2,  hard: 1,  bTag: "SPHINCS+", gTag: "BLINCS" },
       { key: "sha256",     label: "SHA-256 (64 s)",        full: 64, cr: 39, naive: 22, hard: 22, bTag: "SLH-DSA",  gTag: "SLINCS" },
       { key: "sha512_256", label: "SHA-512/256 (80 s)",    full: 80, cr: 39, naive: 22, hard: 15, bTag: "SLH-DSA",  gTag: "SLINCS" },
       { key: "sha3",       label: "SHA-3 (24 r)",          full: 24, cr: 6,  naive: 4,  hard: 4,  bTag: "SLH-DSA",  gTag: "SLINCS" },
       { key: "turboshake", label: "TurboSHAKE128 (12 r)",  full: 12, cr: 5,  naive: 4,  hard: 4,  bTag: "SPHINCS+", gTag: "SLINCS" },
+      { key: "minishake",  label: "MiniSHAKE128 (12 r)",   full: 12, cr: 5,  naive: 4,  hard: 4,  bTag: "SPHINCS+", gTag: "SLINCS" },
       { key: "blake2b",    label: "BLAKE2b (12 r)",        full: 12, cr: 3,  naive: 1,  hard: 1,  bTag: "SPHINCS+", gTag: "SLINCS" },
       { key: "sha1",       label: "SHA-1 (80 s)",          full: 80, cr: 80, naive: 31, hard: 17, bTag: "SPHINCS+", gTag: "SLINCS" },
       { key: "md5",        label: "MD5 (64 s)",            full: 64, cr: 64, naive: 46, hard: 22, bTag: "SPHINCS+", gTag: "SLINCS" },
       { key: "md4",        label: "MD4 (48 s)",            full: 48, cr: 48, naive: 48, hard: 19, bTag: "SPHINCS+", gTag: "SLINCS" },
-      // Section 2: Experimental & Cipher Stress Tests (6)
+      // Section 2: Experimental & Cipher Stress Tests (5)
       { key: "ascon",      label: "Ascon (12 r)",          full: 12, cr: 4,  naive: 5,  hard: 2,  bTag: "SPHINCS+", gTag: "SLINCS", sep: true },
       { key: "chacha",     label: "ChaCha (20 r)",         full: 20, cr: 6,  naive: 6,  hard: 3,  bTag: "SPHINCS+", gTag: "SLINCS" },
       { key: "aes256",     label: "AES-256 (14 r)",        full: 14, cr: 6,  naive: 6,  hard: 3,  bTag: "SPHINCS+", gTag: "SLINCS" },
       { key: "aes",        label: "AES-128 (10 r)",        full: 10, cr: 6,  naive: 6,  hard: 3,  bTag: "SPHINCS+", gTag: "SLINCS" },
-      { key: "minishake",  label: "MiniSHAKE128 (12 r)",   full: 12, cr: 5,  naive: 4,  hard: 4,  bTag: "SPHINCS+", gTag: "SLINCS" },
       { key: "md2",        label: "MD2 (18 r, RFC 1319)",  full: 18, cr: 18, naive: 18, hard: 8,  bTag: "SPHINCS+", gTag: "SLINCS" }
     ];
     const W = 1120, H = 980, pad = { l: 170, r: 160, t: 48, b: 40 };
@@ -660,6 +660,8 @@
       ["SHA-3 (SHA3-256)", "Real-IV Collision (CR)", "6 / 24", "25.0%", "111.87", "1 MiB", "111.87", "cr", "6-round SHA3-256 real-IV collision; 7r unbroken", "https://github.com/servil-software-factory/blincs-paper/issues/123"],
       ["TurboSHAKE128", "SPHINCS+ & SLINCS (strict EUF-CMA / SK.seed bar)", "4 / 12", "33.3%", "24–29", "16 MiB", "24–36.0", "broken", "Live 4/12 cube full SK.seed recovery (4.18 s); safe from 5/12 (5r distinguisher & 6–7r SK.prf-only PRF_msg excluded)", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/forge_turbo_mini_exact.cpp"],
       ["TurboSHAKE128", "Real-IV Collision (CR)", "5 / 12", "41.7%", "46", "< 1 MiB", "46", "cr", "5-round Keccak[1344,256] real-IV collision (QSLG); 6r unbroken", "https://github.com/devonjonte/bench-hashes/blob/b2821df34/2026-12-12-overnight-cryptanalysis-breakthroughs/README.md"],
+      ["MiniSHAKE128", "SPHINCS+ & SLINCS (strict EUF-CMA / SK.seed bar)", "4 / 12", "33.3%", "24–29", "16 MiB", "24–36.0", "broken", "Live 4/12 full SK.seed recovery (3.52 s); safe from 5/12 (5r zero-cube distinguisher & 6r SK.prf-only PRF_msg excluded)", "https://github.com/devonjonte/bench-hashes/issues/6"],
+      ["MiniSHAKE128", "Real-IV Collision (CR)", "5 / 12", "41.7%", "34.01", "128 KiB", "34.01", "cr", "Live 5-round Keccak-f[800] real-IV 256-bit collision (415 s, 2^34.01); 6r unbroken", "https://github.com/devonjonte/bench-hashes/issues/6"],
       ["BLAKE2b", "SPHINCS+ & SLINCS (strict bar)", "1 / 12", "8.3%", "0", "O(1)", "0", "broken", "1r direct inversion full key recovery; safe from 2/12 (2–3r MAC biases are distinguishers only)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md"],
       ["BLAKE2b", "Real-IV Collision (CR)", "3 / 12", "25.0%", "56", "< 1 MiB", "56", "cr", "2.5–3r real-IV collision frontier (4r literature attack is semi-free-start only)", "https://github.com/devonjonte/hash-collision-frontier/blob/main/GUIDE.md"],
       ["SHA-1", "SLINCS Dual-Pipe vs. SPHINCS+ single-pipe", "17 vs 31 / 80", "21.3%", "96", "2D vOW / MITM", "121.5 / 125.0", "broken", "Dual-Pipe safe from 18/80 vs. single-pipe safe from 32/80 (+14 steps); full 80/80 CR broken (SHAttered, 2^63.1 vs 2^80 birthday)", "slincs-sha1-stop.html"],
@@ -668,7 +670,6 @@
       ["Ascon (stress test)", "SLINCS (256-bit seed) vs. SPHINCS+ (128-bit seed)", "2 vs 5 / 12", "16.7%", "103 / 109", "O(1)", "103 / 109", "broken", "256-bit seed stops at 2/12 vs. 128-bit seed sparse-cube full key recovery at 5/12; CR broken 4/12", "slincs-ascon-stop.html"],
       ["ChaCha (stress test)", "SLINCS (32 B folded) vs. SPHINCS+ (64 B unfolded)", "3 vs 6 / 20", "15.0%", "26.9 / 77.4", "4 MiB", "32.9 / 77.4", "broken", "32 B folded stops at 3/20 vs. 64 B unfolded PNB full key recovery at 6/20; MMO CR 6/20", "slincs-chacha-stop.html"],
       ["AES-256 / AES-128 (stress test)", "SLINCS Sum-of-PRPs vs. SPHINCS+ MMO", "3 vs 6 / 14 (10)", "21.4%", "8 / 120", "O(1)", "8 / 120", "broken", "3r live universal leaf forgery vs. 6r MMO preimage forgery; MMO 128-bit CR hits 2^64 birthday ceiling at 7r", "slincs-aes256-stop.html"],
-      ["MiniSHAKE128 (stress test)", "SPHINCS+ & SLINCS (strict bar)", "4 / 12", "33.3%", "24–29", "16 MiB", "24–36.0", "broken", "Live 4/12 full SK.seed recovery (3.52 s); safe from 5/12; CR broken 5/12 (2^34.01)", "https://github.com/devonjonte/bench-hashes/issues/6"],
       ["MD2 (stress test)", "SLINCS Dual-Pipe vs. SPHINCS+ single-pipe", "8 vs 18 / 18", "44.4%", "112 / 104", "O(1)", "112 / 104", "broken", "Dual-Pipe SM-TCR forgery stops at 8/18 (safe 9/18) vs. single-pipe full 18/18 Muller preimage; full 18/18 CR broken (2^63.3 vs 2^64 birthday)", "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/frontier-cryptanalysis-2026-12-13/wave60-md2-rfc1319-t-carry-bottleneck-live-breaks-lean4"]
     ];
     const tb = document.querySelector("#ledger-table tbody");
